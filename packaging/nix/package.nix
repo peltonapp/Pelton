@@ -27,7 +27,7 @@ buildGoModule (finalAttrs: {
 
   proxyVendor = true;
 
-  vendorHash = "sha256-G2xtQFLnxL08WtIVhZAu1EvJic7YMvVHrqC4TMCLF3Q=";
+  vendorHash = "sha256-dWKTyp2YZWBwV9tlPtgaCKYcwVsIOfokvrldbBHYaqY=";
 
   overrideModAttrs = {
     preBuild = ''
@@ -61,7 +61,7 @@ buildGoModule (finalAttrs: {
       src = "${finalAttrs.src}/frontend";
       pnpm = pnpm_10;
       fetcherVersion = 3;
-      hash = "sha256-uOmD2qDhLX2rtA1C07p43JFZg5LpIlJUIUt7OKqt2g4=";
+      hash = "sha256-mtT2tWiPEQCqvo9d904iVjhFg0RbvZ2920JmTWOzfkM=";
     };
     pnpmRoot = "frontend";
   };
