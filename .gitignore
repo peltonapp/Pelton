@@ -2,6 +2,14 @@ build/bin
 node_modules
 frontend/dist
 
+# what the mobile build tasks generate (see Taskfile.yml)
+.task/
+build/ios/xcode/
+build/android/.gradle/
+build/android/app/build/
+build/android/build/
+build/android/local.properties
+
 # what scripts/build.sh generates for a Windows build: the resource .syso next
 # to main.go, and the NSIS defines and WebView2 bootstrapper the installer
 # project includes.
