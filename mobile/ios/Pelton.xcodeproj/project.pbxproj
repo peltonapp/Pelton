@@ -1,0 +1,260 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 60;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		5E1700000000000000000011 /* main.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000001 /* main.m */; };
+		5E1700000000000000000012 /* PeltonNotifications.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000002 /* PeltonNotifications.m */; };
+		5E1700000000000000000013 /* PeltonBackground.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000003 /* PeltonBackground.m */; };
+		5E1700000000000000000014 /* PeltonKeychain.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000004 /* PeltonKeychain.m */; };
+		5E1700000000000000000015 /* PeltonPrivacyCover.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000005 /* PeltonPrivacyCover.m */; };
+		5E1700000000000000000018 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000008 /* LaunchScreen.storyboard */; };
+		5E1700000000000000000019 /* Pelton.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000009 /* Pelton.icon */; };
+		5E170000000000000000001A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5E170000000000000000000A /* PrivacyInfo.xcprivacy */; };
+		5E170000000000000000001E /* libpelton.a in Frameworks */ = {isa = PBXBuildFile; fileRef = 5E170000000000000000000E /* libpelton.a */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXFileReference section */
+		5E1700000000000000000001 /* main.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = main.m; sourceTree = "<group>"; };
+		5E1700000000000000000002 /* PeltonNotifications.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeltonNotifications.m; sourceTree = "<group>"; };
+		5E1700000000000000000003 /* PeltonBackground.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeltonBackground.m; sourceTree = "<group>"; };
+		5E1700000000000000000004 /* PeltonKeychain.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeltonKeychain.m; sourceTree = "<group>"; };
+		5E1700000000000000000005 /* PeltonPrivacyCover.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeltonPrivacyCover.m; sourceTree = "<group>"; };
+		5E1700000000000000000006 /* PeltonNative.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PeltonNative.h; sourceTree = "<group>"; };
+		5E1700000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		5E1700000000000000000008 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
+		5E1700000000000000000009 /* Pelton.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = Pelton.icon; sourceTree = "<group>"; };
+		5E170000000000000000000A /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		5E170000000000000000000B /* Pelton.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Pelton.xcconfig; sourceTree = "<group>"; };
+		5E170000000000000000000C /* Version.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = ../Version.xcconfig; sourceTree = "<group>"; };
+		5E170000000000000000000D /* Pelton.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Pelton.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		5E170000000000000000000E /* libpelton.a */ = {isa = PBXFileReference; explicitFileType = archive.ar; includeInIndex = 0; path = libpelton.a; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		5E1700000000000000000042 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E170000000000000000001E /* libpelton.a in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		5E1700000000000000000020 = {
+			isa = PBXGroup;
+			children = (
+				5E1700000000000000000021 /* Pelton */,
+				5E1700000000000000000023 /* Config */,
+				5E1700000000000000000024 /* Go */,
+				5E1700000000000000000022 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		5E1700000000000000000021 /* Pelton */ = {
+			isa = PBXGroup;
+			children = (
+				5E1700000000000000000001 /* main.m */,
+				5E1700000000000000000006 /* PeltonNative.h */,
+				5E1700000000000000000002 /* PeltonNotifications.m */,
+				5E1700000000000000000003 /* PeltonBackground.m */,
+				5E1700000000000000000004 /* PeltonKeychain.m */,
+				5E1700000000000000000005 /* PeltonPrivacyCover.m */,
+				5E1700000000000000000007 /* Info.plist */,
+				5E170000000000000000000A /* PrivacyInfo.xcprivacy */,
+				5E1700000000000000000008 /* LaunchScreen.storyboard */,
+				5E1700000000000000000009 /* Pelton.icon */,
+			);
+			path = Pelton;
+			sourceTree = "<group>";
+		};
+		5E1700000000000000000022 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				5E170000000000000000000D /* Pelton.app */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		5E1700000000000000000023 /* Config */ = {
+			isa = PBXGroup;
+			children = (
+				5E170000000000000000000B /* Pelton.xcconfig */,
+				5E170000000000000000000C /* Version.xcconfig */,
+			);
+			name = Config;
+			sourceTree = "<group>";
+		};
+		5E1700000000000000000024 /* Go */ = {
+			isa = PBXGroup;
+			children = (
+				5E170000000000000000000E /* libpelton.a */,
+			);
+			name = Go;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		5E1700000000000000000030 /* Pelton */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 5E1700000000000000000050 /* Build configuration list for PBXNativeTarget "Pelton" */;
+			buildPhases = (
+				5E1700000000000000000040 /* Build Go */,
+				5E1700000000000000000041 /* Sources */,
+				5E1700000000000000000042 /* Frameworks */,
+				5E1700000000000000000043 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = Pelton;
+			productName = Pelton;
+			productReference = 5E170000000000000000000D /* Pelton.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		5E1700000000000000000031 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 2700;
+				ORGANIZATIONNAME = "Stellar Foundry GmbH";
+				TargetAttributes = {
+					5E1700000000000000000030 = {
+						CreatedOnToolsVersion = 27.2;
+					};
+				};
+			};
+			buildConfigurationList = 5E1700000000000000000051 /* Build configuration list for PBXProject "Pelton" */;
+			compatibilityVersion = "Xcode 15.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = 5E1700000000000000000020;
+			productRefGroup = 5E1700000000000000000022 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				5E1700000000000000000030 /* Pelton */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		5E1700000000000000000043 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E1700000000000000000018 /* LaunchScreen.storyboard in Resources */,
+				5E1700000000000000000019 /* Pelton.icon in Resources */,
+				5E170000000000000000001A /* PrivacyInfo.xcprivacy in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		5E1700000000000000000040 /* Build Go */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Build Go";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+				"$(PELTON_GO_ARCHIVE)",
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "exec sh \"$SRCROOT/build-go.sh\"\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		5E1700000000000000000041 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				5E1700000000000000000011 /* main.m in Sources */,
+				5E1700000000000000000012 /* PeltonNotifications.m in Sources */,
+				5E1700000000000000000013 /* PeltonBackground.m in Sources */,
+				5E1700000000000000000014 /* PeltonKeychain.m in Sources */,
+				5E1700000000000000000015 /* PeltonPrivacyCover.m in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin XCBuildConfiguration section */
+		5E1700000000000000000060 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5E170000000000000000000B /* Pelton.xcconfig */;
+			buildSettings = {
+			};
+			name = Debug;
+		};
+		5E1700000000000000000061 /* Release */ = {
+			isa = XCBuildConfiguration;
+			baseConfigurationReference = 5E170000000000000000000B /* Pelton.xcconfig */;
+			buildSettings = {
+			};
+			name = Release;
+		};
+		5E1700000000000000000062 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SDKROOT = iphoneos;
+			};
+			name = Debug;
+		};
+		5E1700000000000000000063 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				SDKROOT = iphoneos;
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		5E1700000000000000000050 /* Build configuration list for PBXNativeTarget "Pelton" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E1700000000000000000060 /* Debug */,
+				5E1700000000000000000061 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		5E1700000000000000000051 /* Build configuration list for PBXProject "Pelton" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				5E1700000000000000000062 /* Debug */,
+				5E1700000000000000000063 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = 5E1700000000000000000031 /* Project object */;
+}

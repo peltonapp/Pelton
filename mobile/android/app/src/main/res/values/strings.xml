@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Pelton</string>
+    <string name="channel_new_mail">New mail</string>
+    <string name="channel_new_mail_description">A notification for each new message in your inboxes.</string>
+    <string name="channel_connection">Instant notifications</string>
+    <string name="channel_connection_description">The quiet notification Android requires while Pelton keeps the connection to your mail server open.</string>
+    <string name="connection_notification">Watching for new mail</string>
+    <string name="new_mail_summary">New mail</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- the neutral surface the desktop window opens with, shown until the page paints -->
+    <color name="window_background">#111214</color>
+    <color name="brand">#465AF2</color>
+    <color name="ic_launcher_background">#465AF2</color>
+</resources>
