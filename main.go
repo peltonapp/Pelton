@@ -61,7 +61,7 @@ func main() {
 	// --potatoes-are-nice launches a purely-cosmetic demo mode used for website
 	// screenshots: the ui shows fixed potato-themed sample data instead of real
 	// accounts and mail. Nothing else changes.
-	demoMode := slices.Contains(os.Args[1:], "--potatoes-are-nice") || os.Getenv("PELTON_DEMO") != ""
+	demoMode := demoByDefault || slices.Contains(os.Args[1:], "--potatoes-are-nice") || os.Getenv("PELTON_DEMO") != ""
 
 	tray := trayIcon
 	if channel == storage.ChannelNightly {

@@ -22,6 +22,12 @@ else
   set -- -gcflags "all=-l" -ldflags "-X main.version=$MARKETING_VERSION"
 fi
 
+# a debug build opens with the sample inbox; PELTON_REAL_MAIL=1 builds one
+# that uses real mailboxes instead.
+if [ -n "$PELTON_REAL_MAIL" ]; then
+  TAGS="$TAGS,realmail"
+fi
+
 CC="$(xcrun --sdk "$PLATFORM_NAME" --find clang)"
 export CC CGO_ENABLED=1 GOOS=ios
 
