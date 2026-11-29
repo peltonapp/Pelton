@@ -13,6 +13,8 @@ func mobileShareFile(string) {}
 
 func mobileOpenURL(string) {}
 
+func mobileStatusBar(uint8, uint8, uint8, bool) {}
+
 func postMobileNotification(string, string) {}
 
 func (a *App) watchForeground() {}

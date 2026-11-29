@@ -1192,6 +1192,15 @@ export function openExternalURL(url: string): Promise<void> {
   return App.OpenExternalURL(url)
 }
 
+/**
+ * setMobileChrome paints the strips a phone keeps around the page (behind the
+ * status bar and the home indicator) in the given colour and picks status bar
+ * text to match. dark says the page is dark. It does nothing on a desktop.
+ */
+export function setMobileChrome(red: number, green: number, blue: number, dark: boolean): Promise<void> {
+  return App.SetMobileChrome(red, green, blue, dark)
+}
+
 // syncAccountNow syncs one account, for the retry on a failed mailbox. It
 // rejects with what went wrong this time.
 export function syncAccountNow(accountId: number): Promise<void> {

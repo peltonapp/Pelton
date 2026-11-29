@@ -4865,6 +4865,16 @@ export function SetMailActionsEnabled(enabled: boolean): $CancellablePromise<voi
 }
 
 /**
+ * SetMobileChrome paints the strips the phone keeps around the page (behind
+ * the status bar and the home indicator) in the page's own background colour,
+ * and picks light or dark status bar text to match. dark says the page is
+ * dark. It does nothing on a desktop.
+ */
+export function SetMobileChrome(red: number, green: number, blue: number, dark: boolean): $CancellablePromise<void> {
+    return $Call.ByID(2875142658, red, green, blue, dark);
+}
+
+/**
  * SetPinned pins or unpins a message, and with conversation set the whole
  * conversation it belongs to: pinning one message pins its conversation, and
  * unpinning a conversation unpins every message in it. The pin is stored on

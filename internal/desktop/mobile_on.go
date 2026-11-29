@@ -95,6 +95,24 @@ func mobileOpenURL(link string) {
 	application.Mobile.OpenURL(link)
 }
 
+// mobileStatusBar sets the status bar text to suit the page: light text over
+// a dark page, dark text over a light one. Android also takes the colour.
+func mobileStatusBar(red, green, blue uint8, dark bool) {
+	style := "dark"
+	if dark {
+		style = "light"
+	}
+	payload, err := json.Marshal(map[string]any{
+		"style":  style,
+		"hidden": false,
+		"color":  fmt.Sprintf("#%02X%02X%02X", red, green, blue),
+	})
+	if err != nil {
+		return
+	}
+	application.Mobile.SetStatusBar(string(payload))
+}
+
 // mobileNotificationPayload is the JSON both platforms take for a local
 // notification.
 func mobileNotificationPayload(title, body string) string {
