@@ -494,3 +494,34 @@
      them; the app replaces it with the measured value once it knows. */
   --titlebar-lights-center: calc(11px / var(--ui-scale, 1));
 }
+
+/* the phone interface (index.html puts the class on the root). it is read at
+   arm's length and pressed with a finger, so text and controls grow to phone
+   sizes; colours stay the theme's own. listed last so it wins over the density
+   and corner variants above, which are tuned for a desktop window. */
+:root.mobile {
+  --fz-meta: 13px;
+  --fz-label: 15px;
+  --fz-list: 16px;
+  --fz-body: 17px;
+  --fz-heading: 20px;
+  --fz-title: 30px;
+
+  --row-pad-y: 12px;
+  --row-pad-x: 16px;
+  --row-gap: 3px;
+  --list-line-height: 1.35;
+  --pane-pad: 16px;
+  --control-height: 44px;
+  --stack-gap: 12px;
+  --target-min: 44px;
+  --compose-label-width: 56px;
+  --compose-send-width: 84px;
+  --popover-width: 300px;
+
+  /* phone geometry: the height of a top or bottom bar, the list avatar and
+     the width of the mailbox drawer. */
+  --mobile-bar-height: 48px;
+  --mobile-avatar: 40px;
+  --mobile-drawer-width: min(86%, 360px);
+}
