@@ -8,6 +8,13 @@ set -e
 PROJECT="${1:-build/ios/xcode/main.xcodeproj/project.pbxproj}"
 [ -f "$PROJECT" ] || exit 0
 
+# the generated Info.plist names a fixed executable that the project does not
+# produce, and a device refuses a bundle whose executable it cannot find.
+PLIST="$(dirname "$(dirname "$PROJECT")")/main/Info.plist"
+if [ -f "$PLIST" ]; then
+  perl -pi -e 's{<string>wailsapp</string>}{<string>\$(EXECUTABLE_NAME)</string>}' "$PLIST"
+fi
+
 # already adjusted
 if grep -q 'ios,production,goolm' "$PROJECT"; then
   exit 0
