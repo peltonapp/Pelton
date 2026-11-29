@@ -284,6 +284,7 @@ tasks:
       - build/ios/xcode/project.pbxproj
     cmds:
       - wails3 ios xcode:gen -outdir build/ios/xcode -config build/config.yml
+      - sh build/ios/fix-xcodeproj.sh
 
   run:
     summary: Run the application in iOS Simulator
