@@ -15,6 +15,26 @@ func mobileOpenURL(string) {}
 
 func mobileStatusBar(uint8, uint8, uint8, bool) {}
 
-func postMobileNotification(string, string) {}
+func postMobileNotification(notification) {}
 
 func (a *App) watchForeground() {}
+
+func (a *App) phoneStarted() {}
+
+func (a *App) phoneFrontendReady() {}
+
+func (a *App) applyBackgroundCheck() {}
+
+func mobileNotificationStatus() string { return notificationPermissionUnsupported }
+
+func mobileRequestNotifications() bool { return false }
+
+func mobileOpenBatterySettings() {}
+
+func mobileBatteryExempt() bool { return false }
+
+func setPhonePrivacyCover(bool) {}
+
+func (a *App) energySaving() bool { return false }
+
+func mobileHaptic(string) {}

@@ -340,6 +340,9 @@ func (a *App) SyncContacts() error {
 // is most of them, starts no goroutine at all rather than one that wakes up to
 // find nothing to do.
 func (a *App) syncContactsInBackground() {
+	if a.energySaving() {
+		return
+	}
 	books, err := a.store.ListAddressBooks(a.ctx)
 	if err != nil || len(books) == 0 {
 		if err != nil {

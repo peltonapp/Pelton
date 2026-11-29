@@ -329,6 +329,7 @@ func (a *App) StartAccountSync(accountID int64) error {
 		return err
 	}
 	a.startAccountWorker(accountID)
+	a.applyBackgroundCheck()
 	return nil
 }
 

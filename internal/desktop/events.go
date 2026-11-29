@@ -91,6 +91,9 @@ const (
 	// to one message to be opened in a composer. Today that is the Reply
 	// button of a new-mail notification.
 	EventReplyMessage = "message:reply"
+	// EventEnergySaving fires on a phone when the system's energy saving (Low
+	// Power Mode, Battery Saver, while not charging) starts or ends.
+	EventEnergySaving = "energy:saving"
 	// EventCalendarSync fires as calendars sync, and once more with Running
 	// false when the run ends, carrying any error.
 	EventCalendarSync = "calendar:sync"
@@ -180,6 +183,11 @@ type TaskReminderEvent struct {
 	ListID  int64  `json:"listId"`
 	Summary string `json:"summary"`
 	Due     string `json:"due"`
+}
+
+// EnergySavingEvent is the payload for EventEnergySaving.
+type EnergySavingEvent struct {
+	Active bool `json:"active"`
 }
 
 // OpenMessageEvent is the payload for EventOpenMessage.

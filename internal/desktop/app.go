@@ -471,6 +471,7 @@ func (a *App) startup(ctx context.Context) {
 	// the tray icon (Windows and Linux; no-op elsewhere). started after the
 	// store is up so its menu labels can follow the language setting.
 	a.startTray()
+	a.phoneStarted()
 
 	// demo mode is purely cosmetic: the frontend renders fixed sample data, so we
 	// skip everything that would touch the network or mutate the store (sync, idle,
@@ -553,6 +554,7 @@ func (a *App) domReady() {
 	<-a.storeReady
 	a.keepOnScreen()
 	a.applyNativeTheme(a.stringSetting(storage.SettingTheme, defaultTheme))
+	a.phoneFrontendReady()
 }
 
 // shutdown runs when the app is quitting, before the window is torn down. It

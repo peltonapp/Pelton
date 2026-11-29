@@ -335,6 +335,7 @@ var vaultExempt = map[string]string{
 	"FetchOlderMessages": "fetches from the server into storage, which seals vaulted folders on insert",
 	"ExportMessagesEML":  "asks for a folder first, then reads each message without an audience",
 	"SaveAttachmentsTo":  "asks for a folder first, then resolves each attachment through findAttachment",
+	"BackgroundMail":     "the phone's background check settings, no mail",
 }
 
 func TestLockedVaultIsAbsentEverywhere(t *testing.T) {

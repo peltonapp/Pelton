@@ -393,6 +393,7 @@ func (a *App) ImportData(path string, categories []string, credentialPassword st
 		for _, acc := range ready {
 			a.startAccountWorker(acc.ID)
 		}
+		a.applyBackgroundCheck()
 	}
 	if want[backupCategorySignatures] {
 		if err := a.importSignatures(doc.Signatures); err != nil {
