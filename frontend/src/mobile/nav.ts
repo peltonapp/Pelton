@@ -8,7 +8,7 @@
 import { get, writable, type Readable } from 'svelte/store'
 
 /** One thing stacked over the message list. */
-export type Layer = 'reader' | 'drawer' | 'search' | 'compose'
+export type Layer = 'reader' | 'drawer' | 'search' | 'compose' | 'settings' | 'settingsPage'
 
 /** pushLayer puts a layer on top. One already open moves to the top instead of opening twice. */
 export function pushLayer(stack: readonly Layer[], layer: Layer): Layer[] {

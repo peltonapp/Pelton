@@ -2,6 +2,8 @@
 // row, pulling the list down, dragging the reader back to the list) and how
 // long the phone's own transitions run.
 
+import { isEnergySaving } from './energy'
+
 /** How far a row travels before letting go acts on it, in px. */
 export const swipeCommit = 88
 
@@ -59,9 +61,9 @@ export function backDragDone(dx: number, width: number, velocity: number): boole
   return dx > width / 3 || (dx > dragSlop * 3 && velocity > 0.5)
 }
 
-/** phoneDuration is how long a phone transition runs: ms, or none when reduced motion is asked for. */
+/** phoneDuration is how long a phone transition runs: ms, or none with reduced motion or while saving energy. */
 export function phoneDuration(ms: number): number {
-  if (document.documentElement.hasAttribute('data-reduce-motion')) {
+  if (isEnergySaving() || document.documentElement.hasAttribute('data-reduce-motion')) {
     return 0
   }
   if (typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches) {

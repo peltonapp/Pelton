@@ -1,9 +1,11 @@
 <script lang="ts">
   // the phone interface: mail only, one screen at a time. The message list is
-  // always underneath; the reader, the mailbox drawer and the composer stack
-  // over it (nav.ts), and the system back closes the top one. It loads and
-  // listens the way App.svelte does for the desktop, on the same stores, so
-  // both read and change the same state.
+  // always underneath; the reader, the mailbox drawer, settings and the
+  // composer stack over it (nav.ts), and the system back closes the top one.
+  // It loads and listens the way App.svelte does for the desktop, on the same
+  // stores, so both read and change the same state. It registers no keyboard
+  // shortcuts.
+  import './phone.css'
   import { onDestroy, onMount } from 'svelte'
   import { get } from 'svelte/store'
   import Toasts from '../components/common/Toasts.svelte'
@@ -32,19 +34,31 @@
   import { onFoldersChanged, onMailBodyFailed, onMailNew, onMailUpdated, onOutboxChanged, onSyncState, type Unsubscribe } from '../lib/events'
   import { liabilityAccepted } from '../lib/liability'
   import { setDemoActive } from '../lib/demo'
-  import { loadOnboarding, loadSetup } from '../lib/lazyload'
+  import { withStrings } from '../lib/lazyload'
   import { t } from '../lib/i18n'
+  import type { SettingsPage } from '../lib/settings2'
   import type { EditorMode } from '../lib/types'
-  import { closeLayer, layers, openLayer, watchHistory, type Layer } from './nav'
+  import { closeLayer, layers, openLayer, topLayer, watchHistory, type Layer } from './nav'
+  import type { WelcomeMode } from './welcome'
+  import { chromeToken, paintChrome } from './chrome'
+  import { watchViewport } from './viewport'
+  import { watchStylesheets } from './hover'
   import { icons } from './icons'
 
+  const loadSettings = withStrings(['settings'], () => import('./MobileSettings.svelte'))
+  const loadWelcome = withStrings(['onboarding', 'wizard'], () => import('./MobileWelcome.svelte'))
+
   let ready = false
-  let onboarding: 'none' | 'setup' | 'classic' = 'none'
+  // the first run on screen, and why, or null once it is done.
+  let welcome: WelcomeMode | null = null
   let legal = false
   let wizardOpen = false
+  let settingsPage: SettingsPage | null = null
+  let phoneEl: HTMLDivElement
   const unsubscribers: Unsubscribe[] = []
 
   onMount(async () => {
+    unsubscribers.push(watchViewport(phoneEl), watchStylesheets())
     const demo = await isDemoMode().catch(() => false)
     setDemoActive(demo)
     await initPrefs()
@@ -62,17 +76,20 @@
     void loadOutbox()
 
     if (!demo) {
+      legal = !(await liabilityAccepted().catch(() => true))
       try {
         const done = await getSetting(SettingKeys.onboarded)
-        if (!(done.found && done.value === 'true')) {
-          onboarding = get(prefs).design === 'classic' ? 'classic' : 'setup'
-        }
+        welcome = done.found && done.value === 'true' ? (legal ? 'legal' : null) : 'first'
       } catch {
-        onboarding = 'none'
+        welcome = legal ? 'legal' : null
       }
-      legal = !(await liabilityAccepted().catch(() => true))
     }
     ready = true
+
+    // the strips around the page follow the theme as well as the screen.
+    const themeWatch = new MutationObserver(() => repaint())
+    themeWatch.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'style', 'class'] })
+    unsubscribers.push(() => themeWatch.disconnect())
 
     unsubscribers.push(
       onMailNew(() => {
@@ -140,6 +157,20 @@
 
   $: drawerOpen = $layers.includes('drawer')
   $: readerOpen = $layers.includes('reader') && $openMessageId !== null
+  $: settingsOpen = $layers.includes('settings')
+  $: if (!$layers.includes('settingsPage')) {
+    settingsPage = null
+  }
+
+  $: onboardingShown = !ready || welcome !== null || noAccounts
+  $: chrome = chromeToken(topLayer($layers), onboardingShown)
+  $: if (ready) {
+    paintChrome(chrome)
+  }
+
+  function repaint(): void {
+    paintChrome(chrome)
+  }
 
   // a layer closed by the system back also takes its state with it; the
   // composer asks first and stays open meanwhile.
@@ -159,6 +190,8 @@
       openMessageId.set(null)
     } else if (layer === 'search') {
       clearSearch()
+    } else if (layer === 'settingsPage') {
+      settingsPage = null
     }
   }
 
@@ -179,8 +212,29 @@
     openCompose(accountId, $prefs.defaultEditorMode as EditorMode)
   }
 
+  function openSettings(): void {
+    closeLayer('drawer')
+    openLayer('settings')
+  }
+
+  function openSettingsPage(page: SettingsPage): void {
+    settingsPage = page
+    openLayer('settingsPage')
+  }
+
+  function closeSettings(): void {
+    back('settingsPage')
+    closeLayer('settings')
+  }
+
+  // setup run again from About: settings make way for it.
+  function rerunSetup(): void {
+    closeSettings()
+    welcome = 'rerun'
+  }
+
   function finishOnboarding(): void {
-    onboarding = 'none'
+    welcome = null
     legal = false
     void setSetting(SettingKeys.onboarded, 'true')
     void refreshSidebar()
@@ -192,23 +246,12 @@
   }
 </script>
 
-<div class="phone">
+<div class="phone" bind:this={phoneEl}>
   {#if !ready}
     <div class="center"><Spinner label={$t('common.spinner.loading')} /></div>
-  {:else if onboarding === 'classic'}
-    {#await loadOnboarding() then m}
-      <svelte:component this={m.default} keyboard={false} on:finish={finishOnboarding} on:added={() => void refreshSidebar()} />
-    {/await}
-  {:else if onboarding === 'setup'}
-    {#await loadSetup() then m}
-      <svelte:component
-        this={m.default}
-        {legal}
-        keyboard={false}
-        on:finish={finishOnboarding}
-        on:added={() => void refreshSidebar()}
-        on:classic={() => (onboarding = 'classic')}
-      />
+  {:else if welcome}
+    {#await loadWelcome() then m}
+      <svelte:component this={m.default} {legal} mode={welcome} on:finish={finishOnboarding} />
     {/await}
   {:else if noAccounts}
     <div class="center">
@@ -226,7 +269,19 @@
       <MobileReader {backLabel} on:back={() => back('reader')} />
     {/if}
     {#if drawerOpen}
-      <MobileDrawer on:close={() => closeLayer('drawer')} />
+      <MobileDrawer on:close={() => closeLayer('drawer')} on:settings={openSettings} />
+    {/if}
+    {#if settingsOpen}
+      {#await loadSettings() then m}
+        <svelte:component
+          this={m.default}
+          page={settingsPage}
+          on:open={(e) => openSettingsPage(e.detail)}
+          on:back={() => back('settingsPage')}
+          on:close={closeSettings}
+          on:rerunOnboarding={rerunSetup}
+        />
+      {/await}
     {/if}
     {#if composing}
       <MobileCompose session={composing} />
@@ -250,7 +305,10 @@
 
 <style>
   .phone {
-    position: relative;
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
     height: 100%;
     overflow: hidden;
     background: var(--surface-raised);
@@ -262,26 +320,5 @@
     justify-content: center;
     height: 100%;
     padding: env(safe-area-inset-top) var(--pane-pad) env(safe-area-inset-bottom);
-  }
-
-  :global(html.mobile),
-  :global(html.mobile body) {
-    overscroll-behavior: none;
-    -webkit-text-size-adjust: 100%;
-  }
-
-  /* key caps in reused screens (the setup summary, dialogs) name keys a phone
-     does not have. */
-  :global(html.mobile kbd) {
-    display: none;
-  }
-
-  /* toasts sit centred above the bottom bar rather than in a desktop corner. */
-  :global(html.mobile #app .stack) {
-    left: 0;
-    right: 0;
-    bottom: calc(env(safe-area-inset-bottom) + var(--mobile-bar-height));
-    transform: none;
-    align-items: center;
   }
 </style>

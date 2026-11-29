@@ -25,7 +25,9 @@
   import { t } from '../lib/i18n'
   import type { EditorMode, MessageDetail } from '../lib/types'
   import MobileSheet, { type SheetAction } from './MobileSheet.svelte'
-  import { backDragDone, dragAxis, phoneDuration } from './gesture'
+  import { loadEncryptionIndicator, loadTrustLine } from '../lib/lazyload'
+  import { phoneDuration } from './gesture'
+  import { edgeBack } from './edgeback'
   import { icons } from './icons'
 
   /** What the back button names: the list the reader returns to. */
@@ -55,84 +57,14 @@
     ]
   }
 
-  // --- dragging back from the left edge ---
-
   let scroller: HTMLDivElement
-  let screenEl: HTMLElement
-  let edgePointer: number | null = null
-  let edgeStart = 0
-  let edgeStartY = 0
-  let edgeTime = 0
-  let edgeAxis: 'x' | 'y' | null = null
-  let shift = 0
-  let settling = false
-
-  function onPointerDown(event: PointerEvent): void {
-    if (event.pointerType === 'mouse' || event.clientX > 24) {
-      return
-    }
-    edgePointer = event.pointerId
-    edgeStart = event.clientX
-    edgeStartY = event.clientY
-    edgeTime = event.timeStamp
-    edgeAxis = null
-    settling = false
-  }
-
-  function onPointerMove(event: PointerEvent): void {
-    if (event.pointerId !== edgePointer) {
-      return
-    }
-    const dx = event.clientX - edgeStart
-    if (edgeAxis === null) {
-      edgeAxis = dragAxis(dx, event.clientY - edgeStartY)
-      if (edgeAxis === 'x') {
-        screenEl.setPointerCapture(event.pointerId)
-      } else if (edgeAxis === 'y') {
-        edgePointer = null
-        return
-      }
-    }
-    if (edgeAxis === 'x') {
-      shift = Math.max(0, dx)
-    }
-  }
-
-  function onPointerUp(event: PointerEvent): void {
-    if (event.pointerId !== edgePointer) {
-      return
-    }
-    edgePointer = null
-    if (edgeAxis !== 'x') {
-      return
-    }
-    const velocity = shift / Math.max(1, event.timeStamp - edgeTime)
-    settling = true
-    if (backDragDone(shift, screenEl.offsetWidth, velocity)) {
-      shift = screenEl.offsetWidth
-      setTimeout(() => dispatch('back'), phoneDuration(170))
-      return
-    }
-    shift = 0
-  }
 </script>
 
 <section
   class="screen"
-  class:settling
   aria-label={detail?.subject || $t('detail.noSubject')}
-  style:transform={shift > 0 ? `translateX(${shift}px)` : undefined}
-  bind:this={screenEl}
   transition:fly={{ x: 400, opacity: 1, duration: phoneDuration(260) }}
-  on:pointerdown={onPointerDown}
-  on:pointermove={onPointerMove}
-  on:pointerup={onPointerUp}
-  on:pointercancel={() => {
-    edgePointer = null
-    settling = true
-    shift = 0
-  }}
-  on:transitionend={() => (settling = false)}
+  use:edgeBack={{ onBack: () => dispatch('back') }}
 >
   <header class="bar">
     <button type="button" class="tool back" on:click={() => dispatch('back')}>
@@ -182,9 +114,18 @@
           </div>
         {/if}
 
+        {#await loadTrustLine() then m}
+          <div class="trust"><svelte:component this={m.default} {detail} /></div>
+        {/await}
+
         <div class="body">
           {#if detail.phishing.level !== 'none'}
             <PhishingNotice report={detail.phishing} messageId={detail.id} />
+          {/if}
+          {#if detail.encryption}
+            {#await loadEncryptionIndicator() then m}
+              <svelte:component this={m.default} encryption={detail.encryption} messageId={detail.id} />
+            {/await}
           {/if}
           {#if detail.pgpState !== '' && detail.pgpState !== 'open'}
             <ProtectedNotice state={detail.pgpState} messageId={detail.id} on:opened={() => detail && void loadMessage(detail.id)} />
@@ -249,10 +190,6 @@
     background: var(--surface-raised);
     border-inline-start: var(--hairline) solid var(--border-default);
     touch-action: pan-y;
-  }
-
-  .screen.settling {
-    transition: transform var(--motion-base) var(--ease-out);
   }
 
   .bar,
@@ -406,6 +343,11 @@
   }
 
   .body {
+    min-width: 0;
+  }
+
+  .trust {
+    margin: calc(-1 * var(--space-3)) 0 var(--space-4);
     min-width: 0;
   }
 

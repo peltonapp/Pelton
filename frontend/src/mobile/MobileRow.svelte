@@ -1,8 +1,9 @@
 <script lang="ts">
   // one message in the phone's list: sender, time, subject and snippet, with
   // the unread, flag and attachment marks. A row can be swiped: left to
-  // archive (further to delete), right to mark it read or unread.
-  import { createEventDispatcher } from 'svelte'
+  // archive (further to delete), right to mark it read or unread. Holding it
+  // asks for the rest of its actions.
+  import { createEventDispatcher, onDestroy } from 'svelte'
   import Avatar from '../components/common/Avatar.svelte'
   import Ph from '../components/common/Ph.svelte'
   import { formatListDate, displayName } from '../lib/format'
@@ -21,7 +22,37 @@
   /** Whether the row can be swiped. */
   export let swipeable = true
 
-  const dispatch = createEventDispatcher<{ open: MessageSummary } & Record<SwipeAction, MessageSummary>>()
+  const dispatch = createEventDispatcher<{ open: MessageSummary; more: MessageSummary } & Record<SwipeAction, MessageSummary>>()
+
+  // holding a row still asks for its actions, as a right click does on the
+  // desktop.
+  const holdMs = 480
+  let holdTimer: ReturnType<typeof setTimeout> | undefined
+
+  function hold(): void {
+    holdTimer = undefined
+    pointer = null
+    swallowClick = true
+    dispatch('more', message)
+  }
+
+  function cancelHold(): void {
+    clearTimeout(holdTimer)
+    holdTimer = undefined
+  }
+
+  onDestroy(cancelHold)
+
+  // Android also reports a long press as a context menu, after or before the
+  // timer; whichever comes first opens the actions once.
+  function onContextMenu(event: MouseEvent): void {
+    event.preventDefault()
+    if (swallowClick) {
+      return
+    }
+    cancelHold()
+    hold()
+  }
 
   $: sender = displayName(message.fromName, message.fromAddress)
   $: when = formatListDate(message.date, $prefs.timeFormat as TimeFormat)
@@ -42,7 +73,7 @@
   $: pending = swipeAction(dx)
 
   function onPointerDown(event: PointerEvent): void {
-    if (!swipeable || leaving || (event.pointerType === 'mouse' && event.button !== 0)) {
+    if (leaving || (event.pointerType === 'mouse' && event.button !== 0)) {
       return
     }
     pointer = event.pointerId
@@ -50,6 +81,9 @@
     startY = event.clientY
     axis = null
     settling = false
+    swallowClick = false
+    cancelHold()
+    holdTimer = setTimeout(hold, holdMs)
   }
 
   function onPointerMove(event: PointerEvent): void {
@@ -60,21 +94,25 @@
     const my = event.clientY - startY
     if (axis === null) {
       axis = dragAxis(mx, my)
-      if (axis === 'x') {
+      if (axis !== null) {
+        cancelHold()
+      }
+      if (axis === 'x' && swipeable) {
         rowEl.setPointerCapture?.(event.pointerId)
       }
     }
-    if (axis === 'x') {
+    if (axis === 'x' && swipeable) {
       dx = mx
     }
   }
 
   function onPointerUp(event: PointerEvent): void {
+    cancelHold()
     if (event.pointerId !== pointer) {
       return
     }
     pointer = null
-    if (axis !== 'x') {
+    if (axis !== 'x' || !swipeable) {
       return
     }
     swallowClick = true
@@ -90,6 +128,7 @@
   }
 
   function onPointerCancel(event: PointerEvent): void {
+    cancelHold()
     if (event.pointerId === pointer) {
       pointer = null
       snapBack()
@@ -151,6 +190,7 @@
     on:pointermove={onPointerMove}
     on:pointerup={onPointerUp}
     on:pointercancel={onPointerCancel}
+    on:contextmenu={onContextMenu}
     on:transitionend={() => (settling = false)}
     on:click={onClick}
   >

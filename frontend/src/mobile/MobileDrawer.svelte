@@ -17,7 +17,7 @@
   import { phoneDuration } from './gesture'
   import { icons, roleIcon } from './icons'
 
-  const dispatch = createEventDispatcher<{ close: void }>()
+  const dispatch = createEventDispatcher<{ close: void; settings: void }>()
 
   function chooseView(view: UnifiedView): void {
     selectView(view.key as ViewKey, unifiedViewLabel(view.key))
@@ -99,6 +99,12 @@
         {/each}
       {/if}
     </div>
+    <footer class="foot">
+      <button type="button" class="item" on:click={() => dispatch('settings')}>
+        <Ph svg={icons.settings} size={22} />
+        <span class="name">{$t('settings.title')}</span>
+      </button>
+    </footer>
   </nav>
 </div>
 
@@ -160,7 +166,14 @@
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior-y: contain;
-    padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-5));
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: var(--space-5);
+  }
+
+  .foot {
+    flex-shrink: 0;
+    padding: var(--space-2) var(--space-3) calc(env(safe-area-inset-bottom) + var(--space-2));
+    border-top: var(--hairline) solid var(--border-default);
   }
 
   section + section {

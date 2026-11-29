@@ -10,6 +10,8 @@ import flag from '@phosphor-icons/core/assets/regular/flag.svg?raw'
 import flagFilled from '@phosphor-icons/core/assets/fill/flag-fill.svg?raw'
 import folder from '@phosphor-icons/core/assets/regular/folder-simple.svg?raw'
 import forward from '@phosphor-icons/core/assets/regular/arrow-bend-up-right.svg?raw'
+import forwardChevron from '@phosphor-icons/core/assets/regular/caret-right.svg?raw'
+import settings from '@phosphor-icons/core/assets/regular/gear-six.svg?raw'
 import inbox from '@phosphor-icons/core/assets/regular/tray.svg?raw'
 import junk from '@phosphor-icons/core/assets/regular/warning.svg?raw'
 import mailboxes from '@phosphor-icons/core/assets/regular/sidebar-simple.svg?raw'
@@ -17,6 +19,7 @@ import markRead from '@phosphor-icons/core/assets/regular/envelope-simple-open.s
 import markUnread from '@phosphor-icons/core/assets/regular/envelope-simple.svg?raw'
 import move from '@phosphor-icons/core/assets/regular/folder-simple-dashed.svg?raw'
 import paperclip from '@phosphor-icons/core/assets/regular/paperclip.svg?raw'
+import qrCode from '@phosphor-icons/core/assets/regular/qr-code.svg?raw'
 import reply from '@phosphor-icons/core/assets/regular/arrow-bend-up-left.svg?raw'
 import replyAll from '@phosphor-icons/core/assets/regular/arrow-bend-double-up-left.svg?raw'
 import search from '@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw'
@@ -33,14 +36,17 @@ export const icons = {
   flagFilled,
   folder,
   forward,
+  forwardChevron,
   mailboxes,
   markRead,
   markUnread,
   move,
   paperclip,
+  qrCode,
   reply,
   replyAll,
   search,
+  settings,
   trash,
 }
 

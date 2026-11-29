@@ -17,7 +17,9 @@
   import { prefs } from '../stores/prefs'
   import { openDraftSession } from '../stores/compose'
   import { errorMessage, toastError } from '../stores/toast'
-  import { archive, markSeen, trashMessage } from '../lib/messageactions'
+  import { archive, markFlagged, markSeen, trashMessage } from '../lib/messageactions'
+  import { openMove } from '../stores/move'
+  import MobileSheet, { type SheetAction } from './MobileSheet.svelte'
   import { buildFilter } from '../lib/searchquery'
   import { openDraft, setSeen, triggerSync } from '../lib/api'
   import { formatClockTime, type TimeFormat } from '../lib/format'
@@ -113,6 +115,19 @@
         toastError(errorMessage(err))
       }
     }
+  }
+
+  // the actions a held row offers, in a sheet.
+  let actionsFor: MessageSummary | null = null
+
+  function rowActions(item: MessageSummary): SheetAction[] {
+    return [
+      { label: item.seen ? $t('shortcut.markUnread') : $t('shortcut.markRead'), icon: item.seen ? icons.markUnread : icons.markRead, run: () => void markSeen(item, !item.seen) },
+      { label: item.flagged ? $t('messageList.unflag') : $t('messageList.flag'), icon: item.flagged ? icons.flagFilled : icons.flag, run: () => void markFlagged(item, !item.flagged) },
+      { label: $t('detail.moveDialog.title'), icon: icons.move, run: () => openMove(item) },
+      { label: $t('action.archive'), icon: icons.archive, run: () => void archive(item) },
+      { label: $t('action.delete'), icon: icons.trash, danger: true, run: () => void trashMessage(item) },
+    ]
   }
 
   // --- search ---
@@ -281,7 +296,11 @@
             bind:value={query}
             type="search"
             enterkeyhint="search"
+            inputmode="search"
             autocomplete="off"
+            autocapitalize="off"
+            autocorrect="off"
+            spellcheck="false"
             placeholder={$t('mobile.search')}
             aria-label={$t('messageList.search.placeholder')}
             on:focus={() => (searchFocused = true)}
@@ -322,6 +341,7 @@
               on:archive={(e) => void archive(e.detail)}
               on:delete={(e) => void trashMessage(e.detail)}
               on:toggleRead={(e) => void markSeen(e.detail, !e.detail.seen)}
+              on:more={(e) => (actionsFor = e.detail)}
             />
           </div>
         {/each}
@@ -343,6 +363,10 @@
     </button>
   </footer>
 </section>
+
+{#if actionsFor}
+  <MobileSheet label={actionsFor.subject || $t('messageList.noSubject')} actions={rowActions(actionsFor)} on:close={() => (actionsFor = null)} />
+{/if}
 
 <style>
   .screen {

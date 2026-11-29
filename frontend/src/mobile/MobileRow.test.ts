@@ -6,7 +6,7 @@ import { messageDetail } from '../test/fixtures'
 import type { MessageSummary } from '../lib/types'
 
 function renderRow(patch: Partial<MessageSummary> = {}, props: Record<string, unknown> = {}) {
-  const events = { open: vi.fn(), archive: vi.fn(), delete: vi.fn(), toggleRead: vi.fn() }
+  const events = { open: vi.fn(), archive: vi.fn(), delete: vi.fn(), toggleRead: vi.fn(), more: vi.fn() }
   const message = messageDetail({ subject: 'Q4 potato numbers', fromName: 'Marina Tuber', fromAddress: 'marina@example.com', snippet: 'Yields are up', ...patch })
   render(MobileRow, { props: { message, ...props }, events })
   return events
@@ -77,6 +77,38 @@ describe('MobileRow', () => {
     drag(screen.getByRole('button'), 120)
     expect(events.toggleRead).toHaveBeenCalledTimes(1)
     expect(events.archive).not.toHaveBeenCalled()
+  })
+
+  it('asks for its actions when held, and does not open', () => {
+    vi.useFakeTimers()
+    const events = renderRow()
+    const row = screen.getByRole('button')
+    fireEvent.pointerDown(row, { pointerId: 1, clientX: 100, clientY: 50, pointerType: 'touch' })
+    vi.advanceTimersByTime(600)
+    fireEvent.pointerUp(row, { pointerId: 1, clientX: 100, clientY: 50, pointerType: 'touch' })
+    fireEvent.click(row)
+    expect(events.more).toHaveBeenCalledTimes(1)
+    expect(events.open).not.toHaveBeenCalled()
+  })
+
+  it('asks once when a long press also raises a context menu', () => {
+    vi.useFakeTimers()
+    const events = renderRow()
+    const row = screen.getByRole('button')
+    fireEvent.pointerDown(row, { pointerId: 1, clientX: 100, clientY: 50, pointerType: 'touch' })
+    vi.advanceTimersByTime(600)
+    fireEvent.contextMenu(row)
+    expect(events.more).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not count a scroll as a hold', () => {
+    vi.useFakeTimers()
+    const events = renderRow()
+    const row = screen.getByRole('button')
+    fireEvent.pointerDown(row, { pointerId: 1, clientX: 100, clientY: 50, pointerType: 'touch' })
+    fireEvent.pointerMove(row, { pointerId: 1, clientX: 101, clientY: 90, pointerType: 'touch' })
+    vi.advanceTimersByTime(600)
+    expect(events.more).not.toHaveBeenCalled()
   })
 
   it('does nothing on a swipe when swiping is off', () => {
