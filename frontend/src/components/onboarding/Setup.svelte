@@ -57,6 +57,8 @@
   export let blocked = false
   /** The warranty and liability acknowledgement is owed, so it comes first. */
   export let legal = false
+  /** The device has a keyboard; off (on a phone) leaves out the keyboard step and the key hints. */
+  export let keyboard = true
 
   let legalTicked = false
   let legalError = ''
@@ -80,7 +82,7 @@
     chatSignedIn: $chatSignedIn,
   } satisfies SetupState
   $: chosen = progress ? spacesFor(progress.purpose, progress.custom) : []
-  $: steps = planSteps(chosen, legal)
+  $: steps = planSteps(chosen, legal, keyboard)
   $: step = progress?.step ?? 'purpose'
   $: index = steps.indexOf(step)
   let counted: SetupStep[] = []
@@ -111,7 +113,7 @@
       stored = null
     }
     const start = stored ?? startProgress(rerun, shownSpaces($prefs.hiddenSpaces, $prefs.chatEnabled))
-    const plan = planSteps(spacesFor(start.purpose, start.custom), legal)
+    const plan = planSteps(spacesFor(start.purpose, start.custom), legal, keyboard)
     progress = { ...start, rerun: start.rerun || rerun, step: resumeStep(start, plan) }
     visited = new Set([progress.step])
     persist()
@@ -378,7 +380,7 @@
         {#if index > 0}
           <FlowButton variant="quiet" on:click={back}>{$t('onboarding.back')}</FlowButton>
         {/if}
-        <span class="keys" aria-hidden="true">{step === 'mailbox' ? '' : $t('setup.keysHint')}</span>
+        <span class="keys" aria-hidden="true">{step === 'mailbox' || !keyboard ? '' : $t('setup.keysHint')}</span>
         <FlowButton variant={action === 'skip' ? 'secondary' : 'primary'} disabled={step === 'legal' && !legalTicked} on:click={next}>{primaryLabel}</FlowButton>
       </footer>
     {/if}

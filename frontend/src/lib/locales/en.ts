@@ -6678,6 +6678,7 @@ const en: Record<string, string> = {
   'mobile.thread': '{count} in conversation',
   'mobile.noAccounts.title': 'No mailbox yet',
   'mobile.noAccounts.detail': 'Add a mailbox to read and send mail on this phone.',
+  'mobile.addMailboxLater': 'You can add a mailbox any time.',
 }
 
 export default en

@@ -35,15 +35,7 @@
 
   $: activeView = !$activeSearch && $selection.kind === 'view' ? $selection.view : null
   $: activeFolder = !$activeSearch && $selection.kind === 'folder' ? $selection.folderId : null
-
-  function onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
-      dispatch('close')
-    }
-  }
 </script>
-
-<svelte:window on:keydown={onKeydown} />
 
 <div class="layer">
   <button

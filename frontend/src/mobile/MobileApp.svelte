@@ -48,6 +48,10 @@
     const demo = await isDemoMode().catch(() => false)
     setDemoActive(demo)
     await initPrefs()
+    // a phone has no keyboard to hint at: menus, buttons and empty states
+    // reused from the desktop leave their shortcuts out. Only this window's
+    // copy changes; the stored preference stays as it is.
+    prefs.update((p) => ({ ...p, showShortcutHints: false }))
     await initComposePrefs()
     void loadSignatures()
     await loadSidebar()
@@ -193,13 +197,14 @@
     <div class="center"><Spinner label={$t('common.spinner.loading')} /></div>
   {:else if onboarding === 'classic'}
     {#await loadOnboarding() then m}
-      <svelte:component this={m.default} on:finish={finishOnboarding} on:added={() => void refreshSidebar()} />
+      <svelte:component this={m.default} keyboard={false} on:finish={finishOnboarding} on:added={() => void refreshSidebar()} />
     {/await}
   {:else if onboarding === 'setup'}
     {#await loadSetup() then m}
       <svelte:component
         this={m.default}
         {legal}
+        keyboard={false}
         on:finish={finishOnboarding}
         on:added={() => void refreshSidebar()}
         on:classic={() => (onboarding = 'classic')}
@@ -263,6 +268,12 @@
   :global(html.mobile body) {
     overscroll-behavior: none;
     -webkit-text-size-adjust: 100%;
+  }
+
+  /* key caps in reused screens (the setup summary, dialogs) name keys a phone
+     does not have. */
+  :global(html.mobile kbd) {
+    display: none;
   }
 
   /* toasts sit centred above the bottom bar rather than in a desktop corner. */
