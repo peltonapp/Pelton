@@ -1,0 +1,5 @@
+{
+  "Replace": {
+    "/Users/arnekock/Github/Pelton/main_android.gen.go": "/Users/arnekock/Github/Pelton/build/android/gen/main_android.gen.go"
+  }
+}
