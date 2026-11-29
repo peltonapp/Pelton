@@ -39,6 +39,11 @@ if [ "$TYPE" = "release" ]; then
   set -- -trimpath -ldflags "-w -s -X main.version=$VERSION" -- "$@"
 else
   TAGS="android,debug,goolm"
+  # a debug build opens with the sample inbox; PELTON_REAL_MAIL=1 builds one
+  # that uses real mailboxes instead.
+  if [ -n "${PELTON_REAL_MAIL:-}" ]; then
+    TAGS="$TAGS,realmail"
+  fi
   set -- -gcflags "all=-l" -ldflags "-X main.version=$VERSION" -- "$@"
 fi
 
