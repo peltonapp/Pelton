@@ -31,9 +31,6 @@
   import logo from '../../assets/images/icons/pelton-logo.png'
   import type { Account, DesignPref } from '../../lib/types'
 
-  /** The device has a keyboard; off (on a phone) leaves out the key hints. */
-  export let keyboard = true
-
   const dispatch = createEventDispatcher<{ finish: void; added: Account }>()
 
   type Step = 'welcome' | 'liability' | 'design' | 'layout' | 'nav' | 'look' | 'list' | 'mailbox' | 'done'
@@ -302,9 +299,7 @@
               </button>
             {:else if step === 'done'}
               <p class="lede">
-                {#if skippedMailbox && !keyboard}
-                  {$t('mobile.addMailboxLater')}
-                {:else if skippedMailbox}
+                {#if skippedMailbox}
                   {$t('onboarding.doneLedeSkippedBefore')} <kbd>{addMailboxHint}</kbd> {$t('onboarding.doneLedeSkippedAfter')}
                 {:else}
                   {$t('onboarding.doneLedeDefault')}
@@ -337,7 +332,7 @@
       {#if position > 0}
         <FlowButton variant="quiet" on:click={back}>{$t('onboarding.back')}</FlowButton>
       {/if}
-      <span class="keys" aria-hidden="true">{keyboard ? $t('onboarding.v2.keys') : ''}</span>
+      <span class="keys" aria-hidden="true">{$t('onboarding.v2.keys')}</span>
       {#if step === 'mailbox'}
         <FlowButton on:click={skipMailbox}>{mailboxEmail ? $t('onboarding.continue') : $t('onboarding.skipForNow')}</FlowButton>
       {:else}

@@ -79,10 +79,9 @@ export function hiddenFor(chosen: readonly Space[]): string {
 /**
  * The steps that apply to a choice of spaces, in the order they run. legal puts
  * the warranty and liability acknowledgement first, for an install that has
- * not given it for the current terms. keyboard false leaves out the keyboard
- * step, for a device without one.
+ * not given it for the current terms.
  */
-export function planSteps(chosen: readonly Space[], legal = false, keyboard = true): SetupStep[] {
+export function planSteps(chosen: readonly Space[], legal = false): SetupStep[] {
   const has = (k: Space): boolean => chosen.includes(k)
   const steps: SetupStep[] = legal ? ['legal'] : []
   steps.push('purpose', 'language', 'look', 'mailbox')
@@ -95,10 +94,7 @@ export function planSteps(chosen: readonly Space[], legal = false, keyboard = tr
   if (has('chat')) {
     steps.push('chat')
   }
-  if (keyboard) {
-    steps.push('keys')
-  }
-  steps.push('summary')
+  steps.push('keys', 'summary')
   return steps
 }
 

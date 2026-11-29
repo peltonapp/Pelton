@@ -81,10 +81,6 @@ describe('step planner', () => {
     expect(planSteps(['mail'], false)[0]).toBe('purpose')
   })
 
-  it('leaves out the keyboard step on a device without a keyboard', () => {
-    expect(planSteps(['mail'], false, false)).toEqual(['purpose', 'language', 'look', 'mailbox', 'summary'])
-  })
-
   it('follows a custom pick', () => {
     expect(planSteps(spacesFor('custom', ['feeds']))).toEqual(['purpose', 'language', 'look', 'mailbox', 'keys', 'summary'])
     expect(planSteps(spacesFor('custom', ['notes']))).toEqual(['purpose', 'language', 'look', 'mailbox', 'notes', 'keys', 'summary'])

@@ -249,11 +249,4 @@ describe('setup flow', () => {
     expect(classic).toHaveBeenCalled()
     expect(api.setSetting).toHaveBeenCalledWith('design', 'classic')
   })
-
-  it('shows no key hints and no keyboard step without a keyboard', async () => {
-    storeProgress({ step: 'look', purpose: 'mail', custom: ['mail'] })
-    render(Setup, { props: { keyboard: false } })
-    await screen.findByText('3 of 4')
-    expect(screen.queryByText('Enter continues')).not.toBeInTheDocument()
-  })
 })
