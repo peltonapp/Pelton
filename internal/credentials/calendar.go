@@ -20,7 +20,7 @@ func StoreCalendarPassword(accountID int64, password string) error {
 		return DeleteCalendarPassword(accountID)
 	}
 	remember(password)
-	if err := keyring.Set(service, calendarKey(accountID), password); err != nil {
+	if err := backend.Set(service, calendarKey(accountID), password); err != nil {
 		return fmt.Errorf("credentials: store calendar account %d password: %w", accountID, err)
 	}
 	return nil
@@ -29,7 +29,7 @@ func StoreCalendarPassword(accountID int64, password string) error {
 // LoadCalendarPassword returns a calendar account's stored password, or ""
 // when none is set.
 func LoadCalendarPassword(accountID int64) (string, error) {
-	raw, err := keyring.Get(service, calendarKey(accountID))
+	raw, err := backend.Get(service, calendarKey(accountID))
 	if errors.Is(err, keyring.ErrNotFound) {
 		return "", nil
 	}
@@ -43,7 +43,7 @@ func LoadCalendarPassword(accountID int64) (string, error) {
 // DeleteCalendarPassword removes a calendar account's password. A missing
 // entry is not an error.
 func DeleteCalendarPassword(accountID int64) error {
-	err := keyring.Delete(service, calendarKey(accountID))
+	err := backend.Delete(service, calendarKey(accountID))
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete calendar account %d password: %w", accountID, err)
 	}

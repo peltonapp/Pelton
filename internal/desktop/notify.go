@@ -76,6 +76,10 @@ func notifyDataID(data map[string]any, key string) (int64, bool) {
 // stored answer is used without asking again. The sound is off on purpose:
 // what Pelton should make a noise about is its own question (#240).
 func (a *App) deliverNotification(n notification) error {
+	if onMobile {
+		postMobileNotification(n.title, n.body)
+		return nil
+	}
 	if a.notifier == nil || !a.notifyReady.Load() {
 		return nil
 	}

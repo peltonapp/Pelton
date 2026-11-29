@@ -687,6 +687,9 @@ func (a *App) SaveAttachment(messageID, attachmentID int64) (string, error) {
 		return "", err
 	}
 	a.emit(EventAttachmentProgress, done)
+	if onMobile {
+		mobileShareFile(dest)
+	}
 	return dest, nil
 }
 
