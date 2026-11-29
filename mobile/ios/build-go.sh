@@ -24,7 +24,7 @@ fi
 
 # a debug build opens with the sample inbox; PELTON_REAL_MAIL=1 builds one
 # that uses real mailboxes instead.
-if [ -n "$PELTON_REAL_MAIL" ]; then
+if [ -n "${PELTON_REAL_MAIL:-}" ]; then
   TAGS="$TAGS,realmail"
 fi
 
