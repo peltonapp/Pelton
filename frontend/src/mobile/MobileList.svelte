@@ -1,0 +1,552 @@
+<script lang="ts">
+  // the phone's message list: the selected mailbox (the unified inbox unless
+  // another was picked) or a search over it. It runs on the same stores as the
+  // desktop list: the selection says what to list, the messages store loads
+  // and pages it, and the search store says what is being searched for.
+  import { createEventDispatcher, onDestroy, onMount } from 'svelte'
+  import Ph from '../components/common/Ph.svelte'
+  import Spinner from '../components/common/Spinner.svelte'
+  import EmptyState from '../components/common/EmptyState.svelte'
+  import ErrorState from '../components/common/ErrorState.svelte'
+  import MobileRow from './MobileRow.svelte'
+  import { selection, openMessage } from '../stores/selection'
+  import { messageList, loadList, loadMore, runSearch, patchInList } from '../stores/messages'
+  import { activeSearch, clearSearch, setDraftText, submitSearch, searchOpenedId, type SearchState } from '../stores/search'
+  import { sidebar, refreshSidebar } from '../stores/accounts'
+  import { syncing, lastSynced } from '../stores/outbox'
+  import { prefs } from '../stores/prefs'
+  import { openDraftSession } from '../stores/compose'
+  import { errorMessage, toastError } from '../stores/toast'
+  import { archive, markSeen, trashMessage } from '../lib/messageactions'
+  import { buildFilter } from '../lib/searchquery'
+  import { openDraft, setSeen, triggerSync } from '../lib/api'
+  import { formatClockTime, type TimeFormat } from '../lib/format'
+  import { t } from '../lib/i18n'
+  import type { MessageSummary, Selection } from '../lib/types'
+  import { listAction, selectionKey, type ListShown } from './mail'
+  import { pullCommit, pullOffset } from './gesture'
+  import { icons } from './icons'
+
+  const dispatch = createEventDispatcher<{ mailboxes: void; compose: void }>()
+
+  // --- what the list shows ---
+
+  let shown: ListShown | null = null
+  $: syncList($selection, $activeSearch)
+
+  function syncList(sel: Selection, search: SearchState | null): void {
+    const key = selectionKey(sel)
+    const action = listAction(shown, key, search)
+    const moved = shown !== null && shown.key !== key
+    shown = { key, search: moved ? null : search }
+    if (action === 'none') {
+      return
+    }
+    scroller?.scrollTo({ top: 0 })
+    if (moved && search) {
+      clearSearch()
+      void loadList(sel)
+      return
+    }
+    if (action === 'search' && search) {
+      void runSearch(search.text, buildFilter(search.chips))
+      return
+    }
+    void loadList(sel)
+  }
+
+  $: items = $messageList.data?.items ?? []
+  $: threads = $messageList.data?.threads
+  $: searching = $messageList.data?.searching ?? false
+  $: hasMore = searching
+    ? !($messageList.data?.exhausted ?? false) && ($messageList.data?.loadedHits ?? items.length) < ($messageList.data?.total ?? 0)
+    : items.length < ($messageList.data?.total ?? 0)
+  $: canLoadOlder = !hasMore && !searching && ($messageList.data?.hasOlder ?? false) && $prefs.syncAutoBackfill
+  $: backfilling = $messageList.data?.backfilling ?? false
+  $: busy = $messageList.status === 'loading'
+  $: firstLoad = busy && $messageList.data === null
+
+  $: title = $activeSearch ? $t('search.results.title') : $selection.label
+  $: unread = unreadFor($selection, $sidebar.data)
+
+  function unreadFor(sel: Selection, data: typeof $sidebar.data): number {
+    if (!data) {
+      return 0
+    }
+    if (sel.kind === 'view') {
+      return data.views.find((v) => v.key === sel.view)?.unreadCount ?? 0
+    }
+    if (sel.kind === 'folder') {
+      return data.foldersByAccount[sel.accountId]?.find((f) => f.id === sel.folderId)?.unreadCount ?? 0
+    }
+    return 0
+  }
+
+  $: status = $syncing
+    ? $t('common.statusBar.syncing')
+    : $lastSynced
+      ? $t('mobile.updatedAt').replace('{time}', formatClockTime(new Date($lastSynced), $prefs.timeFormat as TimeFormat))
+      : ''
+
+  // --- opening and swiping rows ---
+
+  async function open(item: MessageSummary): Promise<void> {
+    const folder = $sidebar.data?.foldersByAccount[item.accountId]?.find((f) => f.id === item.folderId)
+    if (folder?.role === 'drafts') {
+      try {
+        const draft = await openDraft(item.id)
+        if (draft.id !== 0) {
+          openDraftSession(draft)
+          return
+        }
+      } catch (err) {
+        toastError(errorMessage(err))
+      }
+    }
+    searchOpenedId.set(searching ? item.id : null)
+    openMessage(item.id)
+    if (!item.seen && $prefs.markReadOnOpen) {
+      patchInList(item.id, { seen: true })
+      try {
+        await setSeen(item.id, true)
+      } catch (err) {
+        toastError(errorMessage(err))
+      }
+    }
+  }
+
+  // --- search ---
+
+  let query = $activeSearch?.text ?? ''
+  let searchFocused = false
+  let searchInput: HTMLInputElement
+  $: searchOpen = searchFocused || $activeSearch !== null
+
+  function onSearchSubmit(): void {
+    setDraftText(query)
+    submitSearch()
+    searchInput?.blur()
+  }
+
+  function cancelSearch(): void {
+    query = ''
+    clearSearch()
+    searchInput?.blur()
+  }
+
+  // the field follows a search started or ended elsewhere (the back gesture)
+  // while it is not being typed in.
+  $: if (!searchFocused) {
+    query = $activeSearch?.text ?? ''
+  }
+
+  // --- scrolling, paging and pull to refresh ---
+
+  let scroller: HTMLDivElement
+  let sentinel: HTMLDivElement
+  let scrolled = false
+  let observer: IntersectionObserver | null = null
+
+  function onScroll(): void {
+    scrolled = scroller.scrollTop > 40
+  }
+
+  onMount(() => {
+    if (typeof IntersectionObserver === 'undefined') {
+      return
+    }
+    observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((e) => e.isIntersecting)) {
+          nearEnd()
+        }
+      },
+      { root: scroller, rootMargin: '0px 0px 600px 0px' },
+    )
+    observer.observe(sentinel)
+  })
+
+  onDestroy(() => observer?.disconnect())
+
+  function nearEnd(): void {
+    if (!busy && !backfilling && (hasMore || canLoadOlder)) {
+      void loadMore()
+    }
+  }
+
+  // a page that landed without filling the screen leaves the sentinel in view,
+  // which the observer does not report again; ask once more after each page.
+  $: if (!busy && items.length > 0 && sentinel && scroller) {
+    queueMicrotask(() => {
+      if (sentinel.getBoundingClientRect().top < scroller.getBoundingClientRect().bottom + 600) {
+        nearEnd()
+      }
+    })
+  }
+
+  let pull = 0
+  let pullStart: number | null = null
+  let refreshing = false
+
+  function onTouchStart(event: TouchEvent): void {
+    pullStart = scroller.scrollTop <= 0 && !refreshing ? event.touches[0].clientY : null
+  }
+
+  function onTouchMove(event: TouchEvent): void {
+    if (pullStart === null) {
+      return
+    }
+    const dy = event.touches[0].clientY - pullStart
+    if (dy <= 0 || scroller.scrollTop > 0) {
+      pull = 0
+      return
+    }
+    pull = pullOffset(dy)
+    if (event.cancelable) {
+      event.preventDefault()
+    }
+  }
+
+  function onTouchEnd(): void {
+    if (pullStart === null) {
+      return
+    }
+    pullStart = null
+    if (pull >= pullCommit) {
+      void refresh()
+    }
+    pull = 0
+  }
+
+  async function refresh(): Promise<void> {
+    refreshing = true
+    syncing.set(true)
+    try {
+      await triggerSync()
+      await refreshSidebar()
+      if ($activeSearch) {
+        await runSearch($activeSearch.text, buildFilter($activeSearch.chips))
+      } else {
+        await loadList($selection)
+      }
+      lastSynced.set(Date.now())
+    } catch (err) {
+      toastError(errorMessage(err))
+    } finally {
+      syncing.set(false)
+      refreshing = false
+    }
+  }
+</script>
+
+<section class="screen" aria-label={title}>
+  <header class="bar" class:scrolled>
+    <button type="button" class="tool labelled" on:click={() => dispatch('mailboxes')}>
+      <Ph svg={icons.mailboxes} size={22} />
+      <span>{$t('mobile.mailboxes')}</span>
+    </button>
+    <span class="bar-title" aria-hidden={!scrolled}>{title}</span>
+    <span class="tool-space" aria-hidden="true"></span>
+  </header>
+
+  <!-- the touch handlers only watch for a pull at the top; scrolling is native. -->
+  <!-- svelte-ignore a11y-no-static-element-interactions -->
+  <div
+    class="scroll"
+    bind:this={scroller}
+    on:scroll={onScroll}
+    on:touchstart={onTouchStart}
+    on:touchmove|nonpassive={onTouchMove}
+    on:touchend={onTouchEnd}
+    on:touchcancel={onTouchEnd}
+  >
+    <div class="pull" class:held={refreshing} class:dragging={pullStart !== null} style:height={refreshing ? `${pullCommit}px` : `${pull}px`} aria-live="polite">
+      {#if refreshing}
+        <Spinner inline label={$t('mobile.refreshing')} />
+      {:else if pull > 0}
+        <span class="pull-text">{pull >= pullCommit ? $t('mobile.release') : $t('mobile.pull')}</span>
+      {/if}
+    </div>
+
+    <div class="head">
+      <h1>{title}</h1>
+      {#if unread > 0 && !$activeSearch}
+        <p class="sub">{$t('list.header.unread').replace('{count}', String(unread))}</p>
+      {/if}
+      <form class="search" class:open={searchOpen} role="search" on:submit|preventDefault={onSearchSubmit}>
+        <label class="field">
+          <Ph svg={icons.search} size={18} />
+          <input
+            bind:this={searchInput}
+            bind:value={query}
+            type="search"
+            enterkeyhint="search"
+            autocomplete="off"
+            placeholder={$t('mobile.search')}
+            aria-label={$t('messageList.search.placeholder')}
+            on:focus={() => (searchFocused = true)}
+            on:blur={() => (searchFocused = false)}
+          />
+        </label>
+        {#if searchOpen}
+          <button type="button" class="cancel" on:pointerdown|preventDefault on:click={cancelSearch}>{$t('mobile.cancel')}</button>
+        {/if}
+      </form>
+    </div>
+
+    {#if firstLoad}
+      <div class="state">
+        <Spinner label={$t('common.spinner.loading')} />
+      </div>
+    {:else if $messageList.status === 'error'}
+      <div class="state">
+        <ErrorState message={$messageList.error} onRetry={() => loadList($selection)} />
+      </div>
+    {:else if items.length === 0 && !busy}
+      <div class="state">
+        <EmptyState
+          icon={$activeSearch ? icons.search : icons.mailboxes}
+          title={$activeSearch ? $t('messageList.empty.noMatch') : $t('messageList.empty.noMessages')}
+          detail={$activeSearch ? $t('messageList.empty.tryDifferentSearch') : $t('messageList.empty.viewEmpty')}
+        />
+      </div>
+    {:else}
+      <div class="rows" role="list">
+        {#each items as item (item.id)}
+          <div role="listitem">
+            <MobileRow
+              message={item}
+              threadCount={threads?.[item.id]?.count ?? 0}
+              swipeable={$prefs.swipeEnabled}
+              on:open={(e) => void open(e.detail)}
+              on:archive={(e) => void archive(e.detail)}
+              on:delete={(e) => void trashMessage(e.detail)}
+              on:toggleRead={(e) => void markSeen(e.detail, !e.detail.seen)}
+            />
+          </div>
+        {/each}
+      </div>
+    {/if}
+
+    <div class="end" bind:this={sentinel}>
+      {#if items.length > 0 && (busy || backfilling)}
+        <Spinner inline label={$t('common.spinner.loading')} />
+      {/if}
+    </div>
+  </div>
+
+  <footer class="bottom">
+    <span class="tool-space" aria-hidden="true"></span>
+    <span class="status" aria-live="polite">{status}</span>
+    <button type="button" class="tool" aria-label={$t('action.compose')} on:click={() => dispatch('compose')}>
+      <Ph svg={icons.compose} size={24} />
+    </button>
+  </footer>
+</section>
+
+<style>
+  .screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    background: var(--surface-raised);
+  }
+
+  .bar,
+  .bottom {
+    flex-shrink: 0;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline: max(var(--space-2), env(safe-area-inset-left)) max(var(--space-2), env(safe-area-inset-right));
+    background: var(--surface-raised);
+  }
+
+  .bar {
+    min-height: calc(var(--mobile-bar-height) + env(safe-area-inset-top));
+    padding-top: env(safe-area-inset-top);
+    border-bottom: var(--hairline) solid transparent;
+    transition: border-color var(--motion-fast) var(--ease-out);
+  }
+
+  .bar.scrolled {
+    border-bottom-color: var(--border-default);
+  }
+
+  .bar-title {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font-size: var(--fz-list);
+    font-weight: var(--fw-semibold);
+    opacity: 0;
+    transition: opacity var(--motion-fast) var(--ease-out);
+  }
+
+  .bar.scrolled .bar-title {
+    opacity: 1;
+  }
+
+  .bottom {
+    min-height: calc(var(--mobile-bar-height) + env(safe-area-inset-bottom));
+    padding-bottom: env(safe-area-inset-bottom);
+    border-top: var(--hairline) solid var(--border-default);
+  }
+
+  .tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-2);
+    min-width: var(--target-min);
+    height: var(--target-min);
+    padding: 0 var(--space-2);
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--accent);
+    font-size: var(--fz-list);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .tool:active {
+    background: var(--surface-hover);
+  }
+
+  .tool.labelled {
+    flex-shrink: 0;
+    width: auto;
+  }
+
+  .tool-space {
+    flex-shrink: 0;
+    width: var(--target-min);
+  }
+
+  .bar .tool-space {
+    width: calc(var(--target-min) * 2.6);
+  }
+
+  .status {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: center;
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
+  }
+
+  .scroll {
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .pull {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    color: var(--text-tertiary);
+    font-size: var(--fz-meta);
+    transition: height var(--motion-base) var(--ease-out);
+  }
+
+  .pull.dragging {
+    transition: none;
+  }
+
+  .head {
+    padding: var(--space-2) var(--pane-pad) var(--space-4);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: var(--fz-title);
+    font-weight: var(--fw-bold);
+    line-height: 1.15;
+    letter-spacing: -0.01em;
+    overflow-wrap: anywhere;
+  }
+
+  .sub {
+    margin: var(--space-1) 0 0;
+    font-size: var(--fz-label);
+    color: var(--text-tertiary);
+  }
+
+  .search {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    margin-top: var(--space-4);
+  }
+
+  .field {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    height: calc(var(--target-min) - var(--space-2));
+    padding: 0 var(--space-4);
+    border-radius: var(--radius-card);
+    background: var(--surface-sunken);
+    color: var(--text-tertiary);
+  }
+
+  .field input {
+    flex: 1;
+    min-width: 0;
+    height: 100%;
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: var(--fz-list);
+    color: var(--text-primary);
+    -webkit-appearance: none;
+    appearance: none;
+  }
+
+  .field input::placeholder {
+    color: var(--text-tertiary);
+  }
+
+  .field:focus-within {
+    outline: 2px solid var(--selection-bg-strong);
+  }
+
+  .cancel {
+    height: var(--target-min);
+    padding: 0 var(--space-2);
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: var(--fz-list);
+  }
+
+  .rows {
+    border-top: var(--hairline) solid var(--border-subtle);
+  }
+
+  .state {
+    display: flex;
+    justify-content: center;
+    padding: var(--space-6) var(--pane-pad);
+    min-height: 40%;
+  }
+
+  .end {
+    display: flex;
+    justify-content: center;
+    min-height: var(--target-min);
+    padding: var(--space-4) 0 var(--space-6);
+  }
+</style>

@@ -51,7 +51,7 @@ export const stringAreas: Record<StringArea, string[]> = {
     'list.header', 'list.selectAll', 'mailboxes.cancel', 'mailboxes.colorHint',
     'mailboxes.export.failed', 'mailboxes.fromNameHint', 'mailboxes.localLabel',
     'mailboxes.localLabelHint', 'mailboxes.passwordPrompt.marker', 'mailboxes.route',
-    'mailboxes.save', 'mailvault', 'menu', 'menuBar', 'messageList', 'modal', 'mute', 'myday',
+    'mailboxes.save', 'mailvault', 'menu', 'menuBar', 'messageList', 'mobile', 'modal', 'mute', 'myday',
     'nav', 'navHistory', 'network', 'newsletters.freq', 'newsletters.keywords', 'newsletters.title',
     'note', 'notes', 'onboarding.avatar', 'onboarding.continue', 'onboarding.density',
     'onboarding.row', 'onboarding.theme', 'outbox', 'palette', 'panes', 'passport', 'phishing',

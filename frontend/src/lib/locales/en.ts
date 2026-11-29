@@ -6665,6 +6665,19 @@ const en: Record<string, string> = {
   'timeblock.announce.dismissed': 'Proposal dismissed',
   'timeblock.announce.dismissedMany': '{n} proposals dismissed',
   'timeblock.announce.undone': 'Time blocks removed',
+  'mobile.mailboxes': 'Mailboxes',
+  'mobile.back': 'Back',
+  'mobile.cancel': 'Cancel',
+  'mobile.search': 'Search',
+  'mobile.pull': 'Pull to refresh',
+  'mobile.release': 'Release to refresh',
+  'mobile.refreshing': 'Refreshing',
+  'mobile.updatedAt': 'Updated {time}',
+  'mobile.more': 'More',
+  'mobile.move': 'Move',
+  'mobile.thread': '{count} in conversation',
+  'mobile.noAccounts.title': 'No mailbox yet',
+  'mobile.noAccounts.detail': 'Add a mailbox to read and send mail on this phone.',
 }
 
 export default en
