@@ -3429,6 +3429,14 @@ export function OpenDraft(messageID: number): $CancellablePromise<$models.DraftD
 }
 
 /**
+ * OpenExternalURL opens a link outside the app: in the system browser on a
+ * desktop, through the phone's own handler on mobile.
+ */
+export function OpenExternalURL(link: string): $CancellablePromise<void> {
+    return $Call.ByID(3332692950, link);
+}
+
+/**
  * OpenICSFile asks for an .ics file and reads it for import. A cancelled
  * dialog returns an empty name.
  */

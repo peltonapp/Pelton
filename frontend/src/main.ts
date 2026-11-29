@@ -75,7 +75,11 @@ const app = mount(Root, {
   },
 })
 
-initSmoothCaret()
+// the drawn caret follows a desktop text cursor; a phone positions its own
+// around the on-screen keyboard and the two drift apart.
+if (view !== 'mobile') {
+  initSmoothCaret()
+}
 
 // from here on an error is the app's to show, not the splash's.
 ;(window as unknown as { peltonBooted?: boolean }).peltonBooted = true

@@ -11,6 +11,8 @@ func mobileSavePath(string) (string, error) { return "", nil }
 
 func mobileShareFile(string) {}
 
+func mobileOpenURL(string) {}
+
 func postMobileNotification(string, string) {}
 
 func (a *App) watchForeground() {}

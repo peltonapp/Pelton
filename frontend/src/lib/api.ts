@@ -1184,6 +1184,14 @@ export function accountSyncStates(): Promise<AccountSyncState[]> {
   return App.AccountSyncStates().then((list) => (list ?? []) as unknown as AccountSyncState[])
 }
 
+/**
+ * openExternalURL opens a link outside the app through the backend, which is
+ * the only way that works on a phone.
+ */
+export function openExternalURL(url: string): Promise<void> {
+  return App.OpenExternalURL(url)
+}
+
 // syncAccountNow syncs one account, for the retry on a failed mailbox. It
 // rejects with what went wrong this time.
 export function syncAccountNow(accountId: number): Promise<void> {

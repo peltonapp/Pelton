@@ -89,6 +89,12 @@ func mobileShareFile(path string) {
 	application.Mobile.Share(string(payload))
 }
 
+// mobileOpenURL hands a link to the phone, which opens it in the browser or
+// the app registered for it.
+func mobileOpenURL(link string) {
+	application.Mobile.OpenURL(link)
+}
+
 // mobileNotificationPayload is the JSON both platforms take for a local
 // notification.
 func mobileNotificationPayload(title, body string) string {
