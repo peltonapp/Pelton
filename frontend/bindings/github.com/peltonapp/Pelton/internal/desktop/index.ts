@@ -36,6 +36,7 @@ export {
     AutoEncryptQuery,
     AutoEncryptSettingsDTO,
     AutoEncryptStatusDTO,
+    BackgroundMailDTO,
     BackupInfoDTO,
     BlockProposalDTO,
     BulkArchiveDTO,

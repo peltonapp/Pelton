@@ -1201,6 +1201,69 @@ export function setMobileChrome(red: number, green: number, blue: number, dark: 
   return App.SetMobileChrome(red, green, blue, dark)
 }
 
+/**
+ * unlockWithBiometrics shows the phone's Face ID, Touch ID or fingerprint
+ * prompt (falling back to the passcode) and resolves to whether the app lock
+ * opened.
+ */
+export async function unlockWithBiometrics(reason = ''): Promise<boolean> {
+  const res = await unlockWithSystem(reason)
+  return res.ok
+}
+
+/**
+ * requestNotificationPermission asks the phone, once, to allow notifications
+ * and resolves to whether they are allowed. Later calls only report.
+ */
+export function requestNotificationPermission(): Promise<boolean> {
+  return App.RequestNotificationPermission()
+}
+
+/**
+ * notificationPermission reports "granted", "denied", "undetermined" (not
+ * asked yet) or "unsupported" (a desktop).
+ */
+export function notificationPermission(): Promise<string> {
+  return App.NotificationPermission()
+}
+
+/**
+ * hapticFeedback plays a short haptic on a phone: selection, light, medium,
+ * success, warning or error. Elsewhere it does nothing.
+ */
+export function hapticFeedback(kind: string): Promise<void> {
+  return App.HapticFeedback(kind)
+}
+
+/**
+ * energySaving reports whether the phone saves energy (Low Power Mode or
+ * Battery Saver, while not charging); mail is then not checked in the
+ * background. The "energy:saving" event ({active}) reports changes.
+ */
+export function energySaving(): Promise<boolean> {
+  return App.EnergySaving()
+}
+
+/** backgroundMail returns how the phone looks for mail in the background. */
+export function backgroundMail(): Promise<desktop.BackgroundMailDTO> {
+  return App.BackgroundMail()
+}
+
+/** setBackgroundCheck turns the periodic background check on or off. */
+export function setBackgroundCheck(on: boolean): Promise<void> {
+  return App.SetBackgroundCheck(on)
+}
+
+/** setInstantNotifications turns Android's always open connection on or off. */
+export function setInstantNotifications(on: boolean): Promise<void> {
+  return App.SetInstantNotifications(on)
+}
+
+/** openBatterySettings opens Android's battery optimisation settings. */
+export function openBatterySettings(): Promise<void> {
+  return App.OpenBatterySettings()
+}
+
 // syncAccountNow syncs one account, for the retry on a failed mailbox. It
 // rejects with what went wrong this time.
 export function syncAccountNow(accountId: number): Promise<void> {

@@ -1627,6 +1627,60 @@ export class AutoEncryptStatusDTO {
 }
 
 /**
+ * BackgroundMailDTO is how the phone looks for new mail while Pelton is not
+ * on screen.
+ */
+export class BackgroundMailDTO {
+    /**
+     * BackgroundCheck lets the system wake Pelton now and then to check.
+     */
+    "backgroundCheck": boolean;
+
+    /**
+     * InstantNotifications keeps a connection to the mail server open (Android
+     * only), shown by an ongoing notification.
+     */
+    "instantNotifications": boolean;
+
+    /**
+     * InstantAvailable is true where InstantNotifications can be turned on.
+     */
+    "instantAvailable": boolean;
+
+    /**
+     * BatteryExempt is true when Android leaves Pelton out of its battery
+     * optimisation, which instant notifications need to stay reliable.
+     */
+    "batteryExempt": boolean;
+
+    /** Creates a new BackgroundMailDTO instance. */
+    constructor($$source: Partial<BackgroundMailDTO> = {}) {
+        if (!("backgroundCheck" in $$source)) {
+            this["backgroundCheck"] = false;
+        }
+        if (!("instantNotifications" in $$source)) {
+            this["instantNotifications"] = false;
+        }
+        if (!("instantAvailable" in $$source)) {
+            this["instantAvailable"] = false;
+        }
+        if (!("batteryExempt" in $$source)) {
+            this["batteryExempt"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BackgroundMailDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BackgroundMailDTO {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BackgroundMailDTO($$parsedSource as Partial<BackgroundMailDTO>);
+    }
+}
+
+/**
  * BackupInfoDTO describes a picked backup file so the import ui can show what it
  * holds (and when it was made) before the user commits to importing.
  */
