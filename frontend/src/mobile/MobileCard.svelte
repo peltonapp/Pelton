@@ -43,10 +43,10 @@
       </span>
       {#if open && detail}
         {#if detail.fromName && detail.fromAddress}
-          <span class="meta">{detail.fromAddress}</span>
+          <span class="meta selectable">{detail.fromAddress}</span>
         {/if}
-        {#if detail.toAddresses}<span class="meta">{$t('detail.header.to')} {detail.toAddresses}</span>{/if}
-        {#if detail.ccAddresses}<span class="meta">{$t('detail.header.cc')} {detail.ccAddresses}</span>{/if}
+        {#if detail.toAddresses}<span class="meta selectable">{$t('detail.header.to')} {detail.toAddresses}</span>{/if}
+        {#if detail.ccAddresses}<span class="meta selectable">{$t('detail.header.cc')} {detail.ccAddresses}</span>{/if}
       {:else if !open}
         <span class="snippet">{message.snippet}</span>
       {/if}
@@ -69,7 +69,7 @@
             <button type="button" class="link" on:click={() => detail && void retryBodyFetch(detail.id)}>{$t('detail.bodyFetchRetry')}</button>
           </div>
         {/if}
-        <div class="body">
+        <div class="body selectable">
           {#if detail.phishing.level !== 'none'}
             <PhishingNotice report={detail.phishing} messageId={detail.id} />
           {/if}

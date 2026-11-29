@@ -12,6 +12,24 @@ export function fitArea(view: Pick<VisualViewport, 'height' | 'offsetTop'> | nul
 }
 
 /**
+ * stopPinchZoom keeps the interface at its own scale. The viewport tag and
+ * touch-action already say so; WebKit still starts its own pinch gesture from
+ * gesturestart, which is cancelled here. Returns the cleanup.
+ */
+export function stopPinchZoom(doc: Document = document): () => void {
+  const stop = (event: Event): void => event.preventDefault()
+  const kinds = ['gesturestart', 'gesturechange', 'gestureend']
+  for (const kind of kinds) {
+    doc.addEventListener(kind, stop, { passive: false })
+  }
+  return () => {
+    for (const kind of kinds) {
+      doc.removeEventListener(kind, stop)
+    }
+  }
+}
+
+/**
  * watchViewport sizes and places an element to the visual viewport as the
  * keyboard comes and goes. Returns the cleanup.
  */

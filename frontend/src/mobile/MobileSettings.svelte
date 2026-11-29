@@ -369,6 +369,45 @@
     min-height: var(--target-min);
   }
 
+  /* nothing on a settings page may be wider than the phone: flex and grid
+     children shrink below their content (a long address or server name
+     ellipsises or wraps instead of pushing the page sideways), and segmented
+     choices share the width and wrap their labels. */
+  .page :global(*) {
+    min-width: 0;
+  }
+
+  .page :global(.row),
+  .page :global(.group),
+  .page :global(.box),
+  .page :global(.row > .control > *) {
+    max-width: 100%;
+  }
+
+  .page :global(.label),
+  .page :global(.hint),
+  .page :global(code),
+  .page :global(pre) {
+    overflow-wrap: anywhere;
+  }
+
+  .page :global(pre) {
+    white-space: pre-wrap;
+  }
+
+  .page :global(.segmented) {
+    display: grid;
+    width: 100%;
+  }
+
+  .page :global(.segmented button) {
+    height: auto;
+    min-height: calc(var(--control-height) - var(--space-2));
+    padding-block: var(--space-2);
+    line-height: 1.2;
+    white-space: normal;
+  }
+
   .page :global([hidden]) {
     display: none !important;
   }

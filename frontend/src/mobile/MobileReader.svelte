@@ -231,7 +231,7 @@
   <!-- the pointer handlers only watch for a sideways swipe; scrolling is native. -->
   <!-- svelte-ignore a11y-no-static-element-interactions -->
   <div
-    class="scroll selectable"
+    class="scroll"
     bind:this={scroller}
     on:pointerdown={onSwipeDown}
     on:pointermove={onSwipeMove}
@@ -250,7 +250,7 @@
         in:fly={{ x: enterFrom * 120, opacity: 0, duration: enterFrom === 0 ? 0 : phoneDuration(260) }}
       >
         {#if detail}
-          <h1>{detail.subject || $t('detail.noSubject')}</h1>
+          <h1 class="selectable">{detail.subject || $t('detail.noSubject')}</h1>
           {#if messages.length > 1}
             <p class="count">{$t('thread.count').replace('{count}', String(messages.length))}</p>
           {/if}
@@ -397,11 +397,6 @@
     overflow-y: auto;
     overscroll-behavior-y: contain;
     -webkit-overflow-scrolling: touch;
-  }
-
-  .selectable {
-    -webkit-user-select: text;
-    user-select: text;
   }
 
   .page {

@@ -146,7 +146,7 @@
         if (!phone) { return }
         var meta = document.createElement('meta')
         meta.name = 'viewport'
-        meta.content = 'width=device-width, initial-scale=1, viewport-fit=cover'
+        meta.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'
         document.head.appendChild(meta)
         document.documentElement.classList.add('mobile')
         var splash = document.getElementById('splash')

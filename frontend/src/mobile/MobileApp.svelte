@@ -54,7 +54,7 @@
   import type { WelcomeMode } from './welcome'
   import { phoneLayout } from './layout'
   import { chromeToken, paintChrome } from './chrome'
-  import { watchViewport } from './viewport'
+  import { stopPinchZoom, watchViewport } from './viewport'
   import { watchStylesheets } from './hover'
   import { setEnergySaving } from './energy'
   import { notifyPermission } from './native'
@@ -97,6 +97,7 @@
         }
       }),
       onEnergySaving(setEnergySaving),
+      stopPinchZoom(),
       watchViewport(phoneEl),
       watchStylesheets(),
     )

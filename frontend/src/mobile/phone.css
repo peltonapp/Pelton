@@ -5,34 +5,38 @@
   Colours, sizes and spacing come from tokens.css as everywhere else.
 */
 
-/* the page itself never scrolls, bounces or zooms; only lists scroll. */
+/* the page itself never scrolls, bounces or zooms; only lists scroll, and
+   never sideways. pan-x pan-y lets fingers scroll but not pinch the page. */
 html.mobile,
 html.mobile body {
   overscroll-behavior: none;
+  overflow-x: hidden;
   -webkit-text-size-adjust: 100%;
   text-size-adjust: 100%;
+  touch-action: pan-x pan-y;
 }
 
-/* chrome is not text: no selection, no press callout, no grey tap flash and
-   no double tap zoom. Mail text and fields opt back in below. */
-html.mobile body {
+/* chrome is not text: nothing selects, nothing opens a press callout, no grey
+   tap flash. WebKit on a phone selects any text it is long pressed on unless
+   the element itself says otherwise, so every element says so; mail text,
+   the reader's addresses and subject, and fields opt back in below. */
+html.mobile *,
+html.mobile *::before,
+html.mobile *::after {
+  -webkit-user-select: none;
+  user-select: none;
   -webkit-touch-callout: none;
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-}
-
-html.mobile button,
-html.mobile a,
-html.mobile [role="button"],
-html.mobile [role="menuitem"] {
-  touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
 
 html.mobile .selectable,
+html.mobile .selectable *,
+html.mobile [role="alert"],
+html.mobile [role="alert"] *,
 html.mobile input,
 html.mobile textarea,
-html.mobile [contenteditable="true"] {
+html.mobile [contenteditable="true"],
+html.mobile [contenteditable="true"] * {
   -webkit-user-select: text;
   user-select: text;
   -webkit-touch-callout: default;
