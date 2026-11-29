@@ -2,8 +2,43 @@
 // a component: which list a selection and a search stand for, how a mailbox's
 // folders nest, and which count a mailbox row shows.
 
-import type { Folder, Selection, UnifiedView } from '../lib/types'
+import type { Folder, MessageSummary, Selection, ThreadMessage, UnifiedView } from '../lib/types'
 import type { SearchState } from '../stores/search'
+import { sameMessage } from '../lib/threadrows'
+
+/**
+ * conversation is what the reader shows for an opened message: its thread,
+ * oldest first, or the message alone until the thread has loaded. A thread
+ * that left the opened message out (it sits in Trash) still gets it, in date
+ * order.
+ */
+export function conversation(members: readonly ThreadMessage[] | undefined, opened: MessageSummary): ThreadMessage[] {
+  const own: ThreadMessage = { ...opened, folderRole: '', fromMe: false }
+  if (!members || members.length === 0) {
+    return [own]
+  }
+  if (members.some((m) => sameMessage(m, opened))) {
+    return [...members]
+  }
+  return [...members, own].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+}
+
+/** startsOpen tells whether a message of a conversation is shown whole at first: the newest, the opened one and anything unread. */
+export function startsOpen(message: ThreadMessage, list: readonly ThreadMessage[], opened: MessageSummary): boolean {
+  return message.id === list[list.length - 1]?.id || !message.seen || sameMessage(message, opened)
+}
+
+/**
+ * foldedRun is how many closed messages at the start of a conversation fold
+ * into one line: the leading run of closed ones, when it is longer than two.
+ */
+export function foldedRun(list: readonly ThreadMessage[], open: ReadonlySet<number>): number {
+  let run = 0
+  while (run < list.length && !open.has(list[run].id)) {
+    run++
+  }
+  return run > 2 ? run : 0
+}
 
 /** selectionKey names what a selection lists, so a change of it can be told from a relabel. */
 export function selectionKey(sel: Selection): string {
@@ -79,6 +114,20 @@ export function folderRows(folders: readonly Folder[]): FolderRow[] {
   }
   walk(roots, 0)
   return out
+}
+
+/**
+ * stepInList is the message next to id in the list order: step 1 is the one
+ * below (older in a list newest first), -1 the one above. null at either end
+ * or for an id not in the list; unlike the reader's move after an archive it
+ * never turns round.
+ */
+export function stepInList(items: readonly { id: number }[], id: number, step: 1 | -1): number | null {
+  const at = items.findIndex((m) => m.id === id)
+  if (at < 0) {
+    return null
+  }
+  return items[at + step]?.id ?? null
 }
 
 /** viewCount is the number a unified view's row shows: totals for flagged and drafts, unread otherwise. */

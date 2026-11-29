@@ -14,12 +14,13 @@
 
 <script lang="ts">
   // a short list of choices that rises from the bottom edge, over a dimmed
-  // screen. A choice or a tap outside closes it.
+  // screen. A choice, a tap outside or pulling it down closes it.
   import { createEventDispatcher } from 'svelte'
   import { fade, fly } from 'svelte/transition'
   import Ph from '../components/common/Ph.svelte'
   import { t } from '../lib/i18n'
   import { phoneDuration } from './gesture'
+  import { dragDismiss } from './drag'
 
   /** The choices, top to bottom. */
   export let actions: SheetAction[]
@@ -36,7 +37,8 @@
 
 <div class="layer">
   <button type="button" class="scrim" aria-label={$t('action.close')} transition:fade={{ duration: phoneDuration(170) }} on:click={() => dispatch('close')}></button>
-  <div class="sheet" role="menu" aria-label={label} transition:fly={{ y: 240, opacity: 1, duration: phoneDuration(260) }}>
+  <div class="sheet" role="menu" aria-label={label} transition:fly={{ y: 240, opacity: 1, duration: phoneDuration(260) }} use:dragDismiss={{ direction: 'down', onDismiss: () => dispatch('close') }}>
+    <span class="grip" aria-hidden="true"></span>
     {#each actions as action (action.label)}
       <button type="button" class="choice" class:danger={action.danger} role="menuitem" on:click={() => choose(action)}>
         <Ph svg={action.icon} size={22} />
@@ -71,6 +73,16 @@
     border-top: var(--hairline) solid var(--border-default);
     border-radius: var(--radius-card) var(--radius-card) 0 0;
     background: var(--surface-overlay);
+    touch-action: none;
+  }
+
+  .grip {
+    align-self: center;
+    width: calc(var(--space-6) + var(--space-4));
+    height: var(--space-2);
+    margin-bottom: var(--space-2);
+    border-radius: var(--space-1);
+    background: var(--border-strong);
   }
 
   .choice {

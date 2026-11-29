@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { Folder, UnifiedView } from '../lib/types'
-import { folderCount, folderRows, listAction, selectionKey, viewCount } from './mail'
+import type { Folder, ThreadMessage, UnifiedView } from '../lib/types'
+import { messageDetail } from '../test/fixtures'
+import { conversation, folderCount, folderRows, foldedRun, listAction, selectionKey, startsOpen, stepInList, viewCount } from './mail'
 
 function folder(id: number, patch: Partial<Folder> = {}): Folder {
   return {
@@ -70,6 +71,55 @@ describe('folderRows', () => {
   it('leaves out a locked vault folder that hides itself', () => {
     const rows = folderRows([folder(1, { vaultLocked: true, vaultHidden: true }), folder(2, { vaultLocked: true })])
     expect(rows.map((r) => r.folder.id)).toEqual([2])
+  })
+})
+
+function member(id: number, date: string, seen = true): ThreadMessage {
+  return { ...messageDetail({ id, date, seen, subject: `m${id}`, fromAddress: `${id}@x.example` }), folderRole: '', fromMe: false }
+}
+
+describe('conversation', () => {
+  it('is the opened message alone until the thread is there', () => {
+    const opened = messageDetail({ id: 7 })
+    expect(conversation(undefined, opened).map((m) => m.id)).toEqual([7])
+  })
+
+  it('is the thread when it holds the opened message', () => {
+    const list = [member(1, '2026-01-01'), member(7, '2026-01-02')]
+    expect(conversation(list, messageDetail({ id: 7 })).map((m) => m.id)).toEqual([1, 7])
+  })
+
+  it('puts an opened message the thread left out in date order', () => {
+    const list = [member(1, '2026-01-01'), member(3, '2026-01-03')]
+    const opened = messageDetail({ id: 9, date: '2026-01-02', subject: 'other' })
+    expect(conversation(list, opened).map((m) => m.id)).toEqual([1, 9, 3])
+  })
+})
+
+describe('startsOpen and foldedRun', () => {
+  const list = [member(1, 'a'), member(2, 'b'), member(3, 'c', false), member(4, 'd'), member(5, 'e')]
+  const opened = list[3]
+
+  it('opens the newest, the opened and the unread', () => {
+    expect(list.filter((m) => startsOpen(m, list, opened)).map((m) => m.id)).toEqual([3, 4, 5])
+  })
+
+  it('folds a leading run of more than two closed messages', () => {
+    expect(foldedRun(list, new Set([3, 4, 5]))).toBe(0)
+    const long = [member(10, 'a'), member(11, 'b'), member(12, 'c'), member(13, 'd')]
+    expect(foldedRun(long, new Set([13]))).toBe(3)
+  })
+})
+
+describe('stepInList', () => {
+  const items = [{ id: 1 }, { id: 2 }, { id: 3 }]
+
+  it('steps down and up without turning round at the ends', () => {
+    expect(stepInList(items, 2, 1)).toBe(3)
+    expect(stepInList(items, 2, -1)).toBe(1)
+    expect(stepInList(items, 3, 1)).toBeNull()
+    expect(stepInList(items, 1, -1)).toBeNull()
+    expect(stepInList(items, 9, 1)).toBeNull()
   })
 })
 

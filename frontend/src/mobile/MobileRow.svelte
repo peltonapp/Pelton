@@ -13,6 +13,11 @@
   import type { TimeFormat } from '../lib/format'
   import type { MessageSummary } from '../lib/types'
   import { dragAxis, phoneDuration, swipeAction, swipeLong, type SwipeAction } from './gesture'
+  import { edgeWidth } from './edgeback'
+  import { haptic } from './native'
+
+  // the swipe action last felt as a tap, so crossing a threshold is felt once.
+  let felt: SwipeAction | null = null
   import { icons } from './icons'
 
   /** The message the row shows. */
@@ -73,9 +78,11 @@
   $: pending = swipeAction(dx)
 
   function onPointerDown(event: PointerEvent): void {
-    if (leaving || (event.pointerType === 'mouse' && event.button !== 0)) {
+    // a touch at the very edge belongs to the drawer, not the row.
+    if (leaving || event.clientX <= edgeWidth || (event.pointerType === 'mouse' && event.button !== 0)) {
       return
     }
+    felt = null
     pointer = event.pointerId
     startX = event.clientX
     startY = event.clientY
@@ -103,6 +110,14 @@
     }
     if (axis === 'x' && swipeable) {
       dx = mx
+      // each point where letting go would do something else is felt once.
+      const now = swipeAction(dx)
+      if (now !== felt) {
+        if (now !== null) {
+          haptic(now === 'delete' ? 'medium' : 'selection')
+        }
+        felt = now
+      }
     }
   }
 
@@ -298,7 +313,7 @@
 
   .row.settling {
     transition:
-      transform var(--motion-base) var(--ease-out),
+      transform var(--motion-slow) var(--ease-spring),
       background-color var(--motion-fast) var(--ease-out);
   }
 

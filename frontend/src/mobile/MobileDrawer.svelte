@@ -1,7 +1,8 @@
 <script lang="ts">
   // the phone's mailbox drawer: the unified views, then each mailbox with its
   // folders and their unread counts. Picking one lists it and closes the
-  // drawer; so does a tap on the dimmed list beside it.
+  // drawer; so does a tap on the dimmed list beside it or pushing the drawer
+  // back to the left. A drag from the list's left edge pulls it out.
   import { createEventDispatcher } from 'svelte'
   import { fade, fly } from 'svelte/transition'
   import Ph from '../components/common/Ph.svelte'
@@ -15,7 +16,13 @@
   import type { Account, Folder, UnifiedView, ViewKey } from '../lib/types'
   import { folderCount, folderRows, viewCount } from './mail'
   import { phoneDuration } from './gesture'
+  import { dragDismiss } from './drag'
   import { icons, roleIcon } from './icons'
+
+  /** How far a drag from the list's edge has pulled the drawer out, in px, or null when no finger holds it. */
+  export let peek: number | null = null
+  /** The drawer came out under the finger, so it does not slide in again. */
+  export let pulled = false
 
   const dispatch = createEventDispatcher<{ close: void; settings: void }>()
 
@@ -35,6 +42,25 @@
 
   $: activeView = !$activeSearch && $selection.kind === 'view' ? $selection.view : null
   $: activeFolder = !$activeSearch && $selection.kind === 'folder' ? $selection.folderId : null
+
+  // while a drag from the list's left edge pulls the drawer out, it follows
+  // the finger; once let go it settles where it rests.
+  let navEl: HTMLElement
+  let width = 0
+  $: if (navEl) follow(peek)
+
+  function follow(pulled: number | null): void {
+    width = navEl.offsetWidth || width
+    if (pulled === null) {
+      navEl.style.transition = `transform ${phoneDuration(260)}ms var(--ease-spring)`
+      navEl.style.transform = ''
+      return
+    }
+    navEl.style.transition = 'none'
+    navEl.style.transform = `translateX(${Math.min(0, pulled - width)}px)`
+  }
+
+  $: scrimOpacity = peek === null || width === 0 ? undefined : String(Math.min(1, peek / width))
 </script>
 
 <div class="layer">
@@ -42,10 +68,18 @@
     type="button"
     class="scrim"
     aria-label={$t('action.close')}
+    style:opacity={scrimOpacity}
     transition:fade={{ duration: phoneDuration(170) }}
     on:click={() => dispatch('close')}
   ></button>
-  <nav class="drawer" aria-label={$t('mobile.mailboxes')} transition:fly={{ x: -320, opacity: 1, duration: phoneDuration(260) }}>
+  <nav
+    class="drawer"
+    aria-label={$t('mobile.mailboxes')}
+    bind:this={navEl}
+    in:fly={{ x: -320, opacity: 1, duration: pulled ? 0 : phoneDuration(260) }}
+    out:fly={{ x: -320, opacity: 1, duration: phoneDuration(260) }}
+    use:dragDismiss={{ direction: 'left', onDismiss: () => dispatch('close') }}
+  >
     <header class="head">
       <h2>{$t('mobile.mailboxes')}</h2>
       <button type="button" class="close" aria-label={$t('action.close')} on:click={() => dispatch('close')}>
@@ -133,6 +167,7 @@
     padding-inline-start: env(safe-area-inset-left);
     border-inline-end: var(--hairline) solid var(--border-default);
     background: var(--surface-sunken);
+    touch-action: pan-y;
   }
 
   .head {

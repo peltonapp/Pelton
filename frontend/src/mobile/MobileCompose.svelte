@@ -6,6 +6,7 @@
   import { loadComposer } from '../lib/lazyload'
   import type { ComposeSession } from '../stores/compose'
   import { phoneDuration } from './gesture'
+  import { haptic } from './native'
 
   /** The compose session the sheet edits. */
   export let session: ComposeSession
@@ -14,7 +15,7 @@
 <div class="sheet" transition:fly={{ y: 600, opacity: 1, duration: phoneDuration(260) }}>
   {#await loadComposer() then m}
     {#key session.id}
-      <svelte:component this={m.default} {session} layout="phone" mainWindow />
+      <svelte:component this={m.default} {session} layout="phone" mainWindow on:sent={() => haptic('success')} />
     {/key}
   {/await}
 </div>

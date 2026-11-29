@@ -28,9 +28,28 @@ export async function askNotifications(): Promise<NotifyPermission> {
   }
   try {
     const answer = await call()
-    return answer === 'granted' || answer === 'denied' ? answer : 'unavailable'
+    if (answer === true || answer === 'granted') {
+      return 'granted'
+    }
+    return answer === false || answer === 'denied' ? 'denied' : 'unavailable'
   } catch {
     return 'unavailable'
+  }
+}
+
+/** A kind of tap the phone can be felt to make. */
+export type HapticKind = 'selection' | 'light' | 'medium' | 'success' | 'warning' | 'error'
+
+/** haptic gives a short tap of the phone's vibration through hapticFeedback, or nothing where there is none. */
+export function haptic(kind: HapticKind): void {
+  const call = backendCall('hapticFeedback')
+  if (!call) {
+    return
+  }
+  try {
+    void call(kind).catch(() => {})
+  } catch {
+    // no vibration to give.
   }
 }
 

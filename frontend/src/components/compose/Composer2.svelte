@@ -10,7 +10,7 @@
   // CodeMirror, so with it on the body is plain text in that editor instead.
   // send, save and the close prompt share their logic with the classic pane
   // through lib/composeactions.ts.
-  import { onDestroy, onMount, tick } from 'svelte'
+  import { createEventDispatcher, onDestroy, onMount, tick } from 'svelte'
   import { get } from 'svelte/store'
   import paperclipIcon from '@phosphor-icons/core/assets/duotone/paperclip-duotone.svg?raw'
   import floppyIcon from '@phosphor-icons/core/assets/duotone/floppy-disk-duotone.svg?raw'
@@ -100,6 +100,10 @@
   export let layout: 'window' | 'docked' | 'tab' | 'quick' | 'phone' = 'docked'
   /** Set in the main window, where the original of a reply can be shown in place. */
   export let mainWindow = false
+
+  // sent tells a holder that the mail went out, for the phone's tap of
+  // vibration; the desktop does not listen.
+  const dispatchSent = createEventDispatcher<{ sent: void }>()
 
   type SendState = 'idle' | 'sending' | 'sent'
 
@@ -430,6 +434,7 @@
           emitArchiveAfterSend({ messageId: archiveId, delaySeconds: scheduledAt ? 0 : get(prefs).sendDelaySeconds })
         }
         sendState = 'sent'
+        dispatchSent('sent')
         await wait(get(prefs).reduceMotion ? 0 : 560)
       },
       afterSent: archiveId !== null && !handOff ? () => void import('../../lib/triage').then((m) => m.markAnsweredDone(archiveId)) : undefined,

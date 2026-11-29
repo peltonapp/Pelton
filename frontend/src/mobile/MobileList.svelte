@@ -4,13 +4,15 @@
   // desktop list: the selection says what to list, the messages store loads
   // and pages it, and the search store says what is being searched for.
   import { createEventDispatcher, onDestroy, onMount } from 'svelte'
+  import { slide } from 'svelte/transition'
   import Ph from '../components/common/Ph.svelte'
   import Spinner from '../components/common/Spinner.svelte'
+  import PieProgress from '../components/common/PieProgress.svelte'
   import EmptyState from '../components/common/EmptyState.svelte'
   import ErrorState from '../components/common/ErrorState.svelte'
   import MobileRow from './MobileRow.svelte'
-  import { selection, openMessage } from '../stores/selection'
-  import { messageList, loadList, loadMore, runSearch, patchInList } from '../stores/messages'
+  import { selection } from '../stores/selection'
+  import { messageList, loadList, loadMore, runSearch } from '../stores/messages'
   import { activeSearch, clearSearch, setDraftText, submitSearch, searchOpenedId, type SearchState } from '../stores/search'
   import { sidebar, refreshSidebar } from '../stores/accounts'
   import { syncing, lastSynced } from '../stores/outbox'
@@ -21,15 +23,18 @@
   import { openMove } from '../stores/move'
   import MobileSheet, { type SheetAction } from './MobileSheet.svelte'
   import { buildFilter } from '../lib/searchquery'
-  import { openDraft, setSeen, triggerSync } from '../lib/api'
+  import { openDraft, triggerSync } from '../lib/api'
+  import { openAndMark } from './open'
   import { formatClockTime, type TimeFormat } from '../lib/format'
   import { t } from '../lib/i18n'
   import type { MessageSummary, Selection } from '../lib/types'
   import { listAction, selectionKey, type ListShown } from './mail'
-  import { pullCommit, pullOffset } from './gesture'
+  import { backDragDone, dragAxis, phoneDuration, pullCommit, pullOffset } from './gesture'
+  import { edgeWidth } from './edgeback'
+  import { haptic } from './native'
   import { icons } from './icons'
 
-  const dispatch = createEventDispatcher<{ mailboxes: void; compose: void }>()
+  const dispatch = createEventDispatcher<{ mailboxes: void; compose: void; peek: number; peekEnd: boolean }>()
 
   // --- what the list shows ---
 
@@ -58,6 +63,17 @@
   }
 
   $: items = $messageList.data?.items ?? []
+
+  // a row or two archived or deleted folds away; a whole list replaced by
+  // another mailbox or a search just changes.
+  let shownIds = new Set<number>()
+  let rowsLeaving = false
+  $: {
+    const ids = new Set(items.map((m) => m.id))
+    const gone = [...shownIds].filter((id) => !ids.has(id)).length
+    rowsLeaving = gone > 0 && gone <= 3 && ids.size >= shownIds.size - 3
+    shownIds = ids
+  }
   $: threads = $messageList.data?.threads
   $: searching = $messageList.data?.searching ?? false
   $: hasMore = searching
@@ -106,15 +122,7 @@
       }
     }
     searchOpenedId.set(searching ? item.id : null)
-    openMessage(item.id)
-    if (!item.seen && $prefs.markReadOnOpen) {
-      patchInList(item.id, { seen: true })
-      try {
-        await setSeen(item.id, true)
-      } catch (err) {
-        toastError(errorMessage(err))
-      }
-    }
+    await openAndMark(item)
   }
 
   // the actions a held row offers, in a sheet.
@@ -220,6 +228,64 @@
     if (event.cancelable) {
       event.preventDefault()
     }
+    // one tap is felt the moment letting go would refresh.
+    const armed = pull >= pullCommit
+    if (armed && !pullArmed) {
+      haptic('light')
+    }
+    pullArmed = armed
+  }
+
+  let pullArmed = false
+
+  // --- pulling the drawer out from the left edge ---
+
+  let screenEl: HTMLElement
+  let edge: { id: number; x: number; y: number; time: number } | null = null
+  let edgeAxis: 'x' | 'y' | null = null
+  let edgeDx = 0
+
+  function onEdgeDown(event: PointerEvent): void {
+    if (event.pointerType === 'mouse' || event.clientX > edgeWidth) {
+      return
+    }
+    edge = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp }
+    edgeAxis = null
+    edgeDx = 0
+  }
+
+  function onEdgeMove(event: PointerEvent): void {
+    if (!edge || event.pointerId !== edge.id) {
+      return
+    }
+    const dx = event.clientX - edge.x
+    if (edgeAxis === null) {
+      edgeAxis = dragAxis(dx, event.clientY - edge.y)
+      if (edgeAxis === 'y' || (edgeAxis === 'x' && dx < 0)) {
+        edge = null
+        return
+      }
+      if (edgeAxis === 'x') {
+        screenEl.setPointerCapture?.(event.pointerId)
+      }
+    }
+    if (edgeAxis === 'x') {
+      edgeDx = Math.max(0, dx)
+      dispatch('peek', edgeDx)
+    }
+  }
+
+  function onEdgeUp(event: PointerEvent): void {
+    if (!edge || event.pointerId !== edge.id) {
+      return
+    }
+    const started = edge
+    edge = null
+    if (edgeAxis !== 'x') {
+      return
+    }
+    const velocity = edgeDx / Math.max(1, event.timeStamp - started.time)
+    dispatch('peekEnd', backDragDone(edgeDx, screenEl.offsetWidth * 0.86, velocity))
   }
 
   function onTouchEnd(): void {
@@ -227,6 +293,7 @@
       return
     }
     pullStart = null
+    pullArmed = false
     if (pull >= pullCommit) {
       void refresh()
     }
@@ -254,7 +321,20 @@
   }
 </script>
 
-<section class="screen" aria-label={title}>
+<section
+  class="screen"
+  aria-label={title}
+  bind:this={screenEl}
+  on:pointerdown={onEdgeDown}
+  on:pointermove={onEdgeMove}
+  on:pointerup={onEdgeUp}
+  on:pointercancel={(e) => {
+    if (edge && e.pointerId === edge.id && edgeAxis === 'x') {
+      dispatch('peekEnd', false)
+    }
+    edge = null
+  }}
+>
   <header class="bar" class:scrolled>
     <button type="button" class="tool labelled" on:click={() => dispatch('mailboxes')}>
       <Ph svg={icons.mailboxes} size={22} />
@@ -275,14 +355,17 @@
     on:touchend={onTouchEnd}
     on:touchcancel={onTouchEnd}
   >
-    <div class="pull" class:held={refreshing} class:dragging={pullStart !== null} style:height={refreshing ? `${pullCommit}px` : `${pull}px`} aria-live="polite">
+    <div class="pull" style:opacity={refreshing ? '1' : String(Math.min(1, pull / pullCommit))} aria-live="polite">
       {#if refreshing}
-        <Spinner inline label={$t('mobile.refreshing')} />
+        <PieProgress value={null} size={22} label={$t('mobile.refreshing')} />
       {:else if pull > 0}
+        <PieProgress value={pull / pullCommit} size={22} />
         <span class="pull-text">{pull >= pullCommit ? $t('mobile.release') : $t('mobile.pull')}</span>
       {/if}
     </div>
 
+    <!-- the content moves down with the pull, so nothing is laid out again while the finger moves. -->
+    <div class="content" class:dragging={pullStart !== null} style:transform={refreshing ? `translateY(${pullCommit}px)` : pull > 0 ? `translateY(${pull}px)` : undefined}>
     <div class="head">
       <h1>{title}</h1>
       {#if unread > 0 && !$activeSearch}
@@ -332,7 +415,7 @@
     {:else}
       <div class="rows" role="list">
         {#each items as item (item.id)}
-          <div role="listitem">
+          <div role="listitem" out:slide={{ duration: rowsLeaving ? phoneDuration(200) : 0 }}>
             <MobileRow
               message={item}
               threadCount={threads?.[item.id]?.count ?? 0}
@@ -341,7 +424,10 @@
               on:archive={(e) => void archive(e.detail)}
               on:delete={(e) => void trashMessage(e.detail)}
               on:toggleRead={(e) => void markSeen(e.detail, !e.detail.seen)}
-              on:more={(e) => (actionsFor = e.detail)}
+              on:more={(e) => {
+                haptic('medium')
+                actionsFor = e.detail
+              }}
             />
           </div>
         {/each}
@@ -352,6 +438,7 @@
       {#if items.length > 0 && (busy || backfilling)}
         <Spinner inline label={$t('common.spinner.loading')} />
       {/if}
+    </div>
     </div>
   </div>
 
@@ -467,6 +554,7 @@
   }
 
   .scroll {
+    position: relative;
     flex: 1;
     min-height: 0;
     overflow-y: auto;
@@ -474,17 +562,27 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  /* the indicator waits above the content, uncovered as the content moves down. */
   .pull {
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
     display: flex;
     align-items: center;
     justify-content: center;
-    overflow: hidden;
+    gap: var(--space-3);
+    height: calc(var(--target-min) + var(--space-5));
     color: var(--text-tertiary);
     font-size: var(--fz-meta);
-    transition: height var(--motion-base) var(--ease-out);
+    pointer-events: none;
   }
 
-  .pull.dragging {
+  .content {
+    transition: transform var(--motion-slow) var(--ease-spring);
+  }
+
+  .content.dragging {
     transition: none;
   }
 

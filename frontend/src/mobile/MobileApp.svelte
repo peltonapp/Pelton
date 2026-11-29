@@ -212,6 +212,22 @@
     openCompose(accountId, $prefs.defaultEditorMode as EditorMode)
   }
 
+  // the drawer pulled out by a drag from the list's left edge: how far, while
+  // the finger is down, and whether it came out that way.
+  let drawerPeek: number | null = null
+  let drawerPulled = false
+
+  function endPeek(open: boolean): void {
+    if (open) {
+      openLayer('drawer')
+    }
+    drawerPeek = null
+  }
+
+  $: if (!drawerOpen && drawerPeek === null) {
+    drawerPulled = false
+  }
+
   function openSettings(): void {
     closeLayer('drawer')
     openLayer('settings')
@@ -264,12 +280,20 @@
       />
     </div>
   {:else}
-    <MobileList on:mailboxes={() => openLayer('drawer')} on:compose={compose} />
+    <MobileList
+      on:mailboxes={() => openLayer('drawer')}
+      on:compose={compose}
+      on:peek={(e) => {
+        drawerPulled = true
+        drawerPeek = e.detail
+      }}
+      on:peekEnd={(e) => endPeek(e.detail)}
+    />
     {#if readerOpen}
       <MobileReader {backLabel} on:back={() => back('reader')} />
     {/if}
-    {#if drawerOpen}
-      <MobileDrawer on:close={() => closeLayer('drawer')} on:settings={openSettings} />
+    {#if drawerOpen || drawerPeek !== null}
+      <MobileDrawer peek={drawerPeek} pulled={drawerPulled} on:close={() => closeLayer('drawer')} on:settings={openSettings} />
     {/if}
     {#if settingsOpen}
       {#await loadSettings() then m}
