@@ -184,6 +184,23 @@ const messages: MessageSummary[] = [
   msg(10, 'Pelton HR', 'people@pelton.email', 'Your potato-leave request', 'Approved! Enjoy the long weekend at the spud festival. Bring us back some fries.', 2600, {}),
 ]
 
+// the fryer conversation behind message 3: three earlier messages, so the
+// conversation reader has a thread to show. They live only in the thread, not
+// in the inbox list, where message 3 stands for the whole conversation.
+const fryerThread: MessageSummary[] = [
+  msg(31, 'Chip Mash', 'chip@fryco.potato', 'Fryer maintenance schedule', 'The big fryer is due its service. Does Tuesday or Thursday suit the kitchen better?', 2900, { threadId: 3 }),
+  msg(32, 'Spud McPelton', 'spud@pelton.email', 'Re: Fryer maintenance schedule', 'Tuesday works. Could you also look at the basket hinges? One of them rattles.', 1700, { threadId: 3, folderId: 102, folderName: 'Sent' }),
+  msg(33, 'Chip Mash', 'chip@fryco.potato', 'Re: Fryer maintenance schedule', 'Will do. Should I bring fresh oil, or are you still on the sunflower blend?', 400, { threadId: 3 }),
+]
+
+// what each message of the fryer conversation says, as its own body.
+const fryerBodies: Record<number, string> = {
+  31: '<p>Hi Spud,</p><p>The big fryer is due its service. Does Tuesday or Thursday suit the kitchen better? It takes about two hours.</p><p>Chip</p>',
+  32: '<p>Hi Chip,</p><p>Tuesday works. Could you also look at the basket hinges? One of them rattles.</p><p>Spud</p>',
+  33: '<p>Will do. Should I bring fresh oil, or are you still on the sunflower blend?</p><p>Chip</p>',
+  3: '<p>Sounds good, let’s do Tuesday. I’ll bring the oil samples and the new baskets.</p><p>Chip</p>',
+}
+
 // the shared casual "coworker about potatoes" body every message opens to.
 const sharedBodyHtml = `
 <div style="font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.6; color: inherit;">
@@ -215,18 +232,19 @@ export function demoList(): MessageList {
 
 /** demoMessage returns the shared potato body wrapped as the given message. */
 export function demoMessage(id: number): MessageDetail {
-  const summary = messages.find((m) => m.id === id) ?? messages[0]
+  const summary = messages.find((m) => m.id === id) ?? fryerThread.find((m) => m.id === id) ?? messages[0]
+  const own = fryerBodies[summary.id]
   return {
     ...summary,
     messageId: '',
     inReplyTo: [],
     references: [],
     seen: true,
-    toAddresses: 'spud@pelton.email',
+    toAddresses: summary.fromAddress === 'spud@pelton.email' ? 'chip@fryco.potato' : 'spud@pelton.email',
     ccAddresses: '',
     bodyPlain: 'Hey, quick one about the potato shipment...',
     bodyQuote: 'Hey, quick one about the potato shipment...',
-    bodyHtmlSafe: sharedBodyHtml,
+    bodyHtmlSafe: own ? `<div style="font-family: system-ui, sans-serif; font-size: 14px; line-height: 1.6; color: inherit;">${own}</div>` : sharedBodyHtml,
     phishing: { level: 'none' },
     unsubscribe: null,
     // the demo mail says what encoding it uses, so nothing was guessed.
@@ -247,30 +265,40 @@ export function demoMessage(id: number): MessageDetail {
   }
 }
 
-/** demoThreads returns the sample inbox as conversations, one message each. */
+/** demoThreads returns the sample inbox as conversations; the fryer one has earlier messages. */
 export function demoThreads(): ThreadList {
   return {
-    threads: messages.map((m) => ({
-      threadId: m.threadId,
-      head: m,
-      count: 1,
-      unreadCount: m.seen ? 0 : 1,
-      participants: [m.fromName],
-      hasAttachments: m.hasAttachments,
-      flagged: m.flagged,
-      answered: m.answered,
-      forwarded: m.forwarded,
-      messageIds: [m.id],
-    })),
+    threads: messages.map((m) => {
+      const earlier = fryerThread.filter((x) => x.threadId === m.threadId)
+      return {
+        threadId: m.threadId,
+        head: m,
+        count: 1 + earlier.length,
+        unreadCount: m.seen ? 0 : 1,
+        participants: [...new Set([m.fromName, ...earlier.map((x) => x.fromName)])],
+        hasAttachments: m.hasAttachments,
+        flagged: m.flagged,
+        answered: m.answered,
+        forwarded: m.forwarded,
+        messageIds: [...earlier.map((x) => x.id), m.id],
+      }
+    }),
     total: messages.length,
     hasOlder: false,
   }
 }
 
-/** demoThread returns the one-message conversation of a sample. */
+/** demoThread returns the conversation of a sample, oldest first: the fryer one has four messages, the rest one each. */
 export function demoThread(threadId: number): Thread {
   const m = messages.find((x) => x.threadId === threadId) ?? messages[0]
-  return { threadId: m.threadId, messages: [{ ...m, folderRole: 'inbox', fromMe: false }] }
+  const members = [...fryerThread.filter((x) => x.threadId === m.threadId), m]
+  return {
+    threadId: m.threadId,
+    messages: members.map((x) => {
+      const fromMe = x.fromAddress === 'spud@pelton.email'
+      return { ...x, folderRole: fromMe ? 'sent' : 'inbox', fromMe }
+    }),
+  }
 }
 
 /** demoSearch returns the sample inbox as a result page, so searching in demo

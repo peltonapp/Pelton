@@ -20,6 +20,7 @@ const phonePageKeys = new Set([
   'vacation',
   'filters',
   'privacy',
+  'encryption',
   'sync',
   'about',
 ])
