@@ -94,9 +94,10 @@
   export let session: ComposeSession
   /**
    * How the composer is laid out: a window of its own, docked, a tab, or the
-   * quick compose window, a window with only the essentials.
+   * quick compose window, a window with only the essentials, or the phone's
+   * full screen sheet, with a bar of close, attach and send.
    */
-  export let layout: 'window' | 'docked' | 'tab' | 'quick' = 'docked'
+  export let layout: 'window' | 'docked' | 'tab' | 'quick' | 'phone' = 'docked'
   /** Set in the main window, where the original of a reply can be shown in place. */
   export let mainWindow = false
 
@@ -129,9 +130,10 @@
 
   $: rich = session.mode === 'wysiwyg'
   $: composeFont = bodyFontStack($prefs.bodyFont)
-  $: canPopOut = layout !== 'window' && !isDemoActive()
+  $: canPopOut = layout !== 'window' && layout !== 'phone' && !isDemoActive()
   $: docked = layout === 'docked'
   $: quick = layout === 'quick'
+  $: phone = layout === 'phone'
   $: canArchive = canArchiveAfter(session)
 
   // the editors are code-split and load the first time they are needed.
@@ -847,6 +849,25 @@
         <Ph svg={xIcon} size={14} />
       </button>
     </header>
+  {:else if phone}
+    <header class="phone-head">
+      <button type="button" class="c2-tool compact" aria-label={$t('compose.window.close')} on:click={requestClose}>
+        <Ph svg={xIcon} size={22} />
+      </button>
+      <span class="title">{session.subject || $t('compose.title.untitled')}</span>
+      <button type="button" class="c2-tool compact" aria-label={$t('compose.attach.button')} on:click={() => strip.pick()}>
+        <Ph svg={paperclipIcon} size={22} />
+      </button>
+      <SendButton
+        id={`compose-${session.id}`}
+        state={sendState}
+        {canArchive}
+        on:send={() => send()}
+        on:schedule={(e) => send(e.detail)}
+        on:archive={() => send(undefined, new Set(), 'archive')}
+        on:remind={(e) => send(undefined, new Set(), 'remind', e.detail)}
+      />
+    </header>
   {:else}
     <!-- svelte-ignore a11y-no-static-element-interactions -->
     <div
@@ -970,7 +991,7 @@
       />
     {/if}
 
-    {#if rich && !quick}
+    {#if rich && !quick && !phone}
       <FormatBar editor={richEditor} {revision} />
     {/if}
 
@@ -1170,8 +1191,36 @@
     inset: 0;
   }
 
-  .composer.tab {
+  .composer.tab,
+  .composer.phone {
     height: 100%;
+  }
+
+  /* the phone's bar sits under the status bar: close at the start, the
+     subject, then attach and send at the thumb's end. */
+  .phone-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--space-3) var(--space-2);
+    border-bottom: var(--hairline) solid var(--border-default);
+    background: var(--surface-raised);
+  }
+
+  .phone-head .title {
+    font-size: var(--fz-list);
+    color: var(--text-primary);
+    text-align: center;
+  }
+
+  .phone-head .c2-tool {
+    width: var(--target-min);
+    height: var(--target-min);
+    justify-content: center;
+  }
+
+  .composer.phone .status {
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-1));
   }
 
   .composer.docked {
