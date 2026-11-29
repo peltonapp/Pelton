@@ -75,6 +75,9 @@
   /* borders are hairlines throughout. */
   --hairline: 0.5px;
 
+  /* a QR code shown for a phone camera to read off the screen. */
+  --qr-size: 256px;
+
   /* cursor shown over anything clickable that is not a hyperlink. native
      desktop apps use the arrow there, browsers use the hand; the appearance
      setting flips this on the root, see :root[data-cursor="hand"] below. */

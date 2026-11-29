@@ -1259,6 +1259,38 @@ export function setInstantNotifications(on: boolean): Promise<void> {
   return App.SetInstantNotifications(on)
 }
 
+/** AccountTransferRequest is what the desktop's "Set up on your phone" dialog sends. */
+export type AccountTransferRequest = desktop.AccountTransferRequest
+/** AccountTransfer is a transfer ready to show: QR images, the one time code and the expiry. */
+export type AccountTransfer = desktop.AccountTransferDTO
+
+/**
+ * createAccountTransfer seals the chosen mailboxes into QR codes for the phone
+ * app. With the app lock on, auth.ok false says the check did not pass.
+ */
+export function createAccountTransfer(req: AccountTransferRequest): Promise<AccountTransfer> {
+  return App.CreateAccountTransfer(req) as Promise<AccountTransfer>
+}
+
+/** accountTransferAvailable says whether this build can scan a desktop's codes (the phone apps). */
+export function accountTransferAvailable(): Promise<boolean> {
+  return App.AccountTransferAvailable()
+}
+
+/**
+ * startAccountTransferScan opens the camera to scan a desktop's codes, asks for
+ * the one time code in a system prompt and adds the mailboxes. True once a
+ * mailbox was added, false when cancelled; rejects with a readable error.
+ */
+export function startAccountTransferScan(): Promise<boolean> {
+  return App.StartAccountTransferScan()
+}
+
+/** storageUsage reports the bytes Pelton's data takes and the free space left on its volume (-1 when unknown). */
+export function storageUsage(): Promise<{ mailBytes: number; freeBytes: number }> {
+  return App.StorageUsage()
+}
+
 /** openBatterySettings opens Android's battery optimisation settings. */
 export function openBatterySettings(): Promise<void> {
   return App.OpenBatterySettings()
