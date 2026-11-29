@@ -11,6 +11,13 @@
   import { t } from '../../lib/i18n'
   import { onDestroy } from 'svelte'
   import { parseAddressList, splitAddressList } from '../../lib/mailcompose'
+  import { isMobile } from '../../lib/platform'
+
+  // a phone's on-screen keyboard is told the field takes addresses: the
+  // address layout, no capitals, no autocorrect. Desktop fields stay as they were.
+  const phoneKeys = isMobile()
+    ? { inputmode: 'email' as const, autocapitalize: 'off' as const, autocorrect: 'off' as const, spellcheck: false }
+    : {}
 
   export let value = ''
   export let label: string
@@ -237,6 +244,7 @@
         {id}
         type="text"
         autocomplete="off"
+        {...phoneKeys}
         bind:value={draft}
         placeholder={chips.length === 0 ? $t('compose.chipInput.placeholder') : ''}
         on:input={onInput}
@@ -268,6 +276,7 @@
     {id}
     type="text"
     autocomplete="off"
+    {...phoneKeys}
     class="plain"
     {value}
     placeholder={$t('compose.chipInput.placeholderMulti')}

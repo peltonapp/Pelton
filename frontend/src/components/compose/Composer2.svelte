@@ -855,6 +855,18 @@
         <Ph svg={xIcon} size={22} />
       </button>
       <span class="title">{session.subject || $t('compose.title.untitled')}</span>
+      {#if autoOn}
+        <EncryptionLock
+          compact
+          status={encryptStatus}
+          encrypt={encrypting}
+          override={session.encrypt}
+          on:override={(e) => setOverride(e.detail)}
+          on:preference={(e) => void setPreference(e.detail.email, e.detail.pref)}
+        />
+      {:else}
+        <ProtectionMenu compact protection={session.protection} status={protectionStatus} on:change={(e) => updateCompose(session.id, { protection: e.detail })} />
+      {/if}
       <button type="button" class="c2-tool compact" aria-label={$t('compose.attach.button')} on:click={() => strip.pick()}>
         <Ph svg={paperclipIcon} size={22} />
       </button>
@@ -1221,6 +1233,7 @@
 
   .composer.phone .status {
     padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-1));
+    background: var(--surface-raised);
   }
 
   .composer.docked {
