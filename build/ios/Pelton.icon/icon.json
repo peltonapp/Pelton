@@ -19,29 +19,6 @@
     {
       "layers" : [
         {
-          "image-name" : "highlight.png",
-          "name" : "highlight",
-          "position" : {
-            "scale" : 1,
-            "translation-in-points" : [
-              0,
-              0
-            ]
-          }
-        }
-      ],
-      "shadow" : {
-        "kind" : "neutral",
-        "opacity" : 0.5
-      },
-      "translucency" : {
-        "enabled" : false,
-        "value" : 0.5
-      }
-    },
-    {
-      "layers" : [
-        {
           "image-name" : "potato.png",
           "name" : "potato",
           "position" : {
@@ -58,8 +35,8 @@
         "opacity" : 0.5
       },
       "translucency" : {
-        "enabled" : true,
-        "value" : 0.25
+        "enabled" : false,
+        "value" : 0.15
       }
     }
   ],
