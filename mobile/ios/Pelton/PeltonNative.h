@@ -27,8 +27,14 @@ void pelton_ios_set_privacy_cover(int enabled);
 int pelton_ios_keychain_set(const char *key, const char *value);
 char *pelton_ios_keychain_get(const char *key, int *status);
 int pelton_ios_keychain_delete(const char *key);
+void pelton_ios_start_scan(void);
+void pelton_ios_finish_scan(void);
+void pelton_ios_ask_code(const char *title, const char *message);
 
 // Exported by Go.
+extern int PeltonScanned(char *text);
+extern void PeltonScanEnded(int noCamera);
+extern void PeltonCodeEntered(char *code);
 extern void PeltonNotificationOpened(char *userInfoJSON);
 extern int PeltonBackgroundSync(int seconds);
 extern void PeltonBackgroundSyncCancel(void);

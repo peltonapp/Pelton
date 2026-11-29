@@ -48,6 +48,39 @@ object PeltonNative {
     @JvmStatic external fun nativeBackgroundSyncCancel()
     @JvmStatic external fun nativeWake()
     @JvmStatic external fun nativeEnergySavingChanged(active: Boolean)
+    @JvmStatic external fun nativeScanned(text: String): Int
+    @JvmStatic external fun nativeScanEnded(noCamera: Boolean)
+    @JvmStatic external fun nativeCodeEntered(code: String?)
+
+    /** Opens the scanner for a transfer from the desktop. */
+    @JvmStatic
+    fun startScan() {
+        val current = activity
+        if (current == null) {
+            nativeScanEnded(false)
+            return
+        }
+        main.post { current.startActivity(Intent(current, ScanActivity::class.java)) }
+    }
+
+    /** Closes the scanner once Go has the whole transfer. */
+    @JvmStatic
+    fun finishScan() {
+        main.post { ScanActivity.current?.finishComplete() }
+    }
+
+    /** Asks for the one time code shown on the desktop. */
+    @JvmStatic
+    fun askCode(title: String, message: String) {
+        main.post {
+            val current = activity
+            if (current == null || current.isFinishing) {
+                nativeCodeEntered(null)
+            } else {
+                CodePrompt.show(current, title, message)
+            }
+        }
+    }
 
     @Synchronized
     fun register(context: Context) {

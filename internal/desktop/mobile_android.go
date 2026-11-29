@@ -81,6 +81,21 @@ static void peltonCallBools(const char *name, int a, int b) {
 	peltonDone(env, attached);
 }
 
+static void peltonCallStrings(const char *name, const char *a, const char *b) {
+	int attached;
+	JNIEnv *env = peltonEnv(&attached);
+	if (env == NULL) return;
+	jmethodID m = peltonMethod(env, name, "(Ljava/lang/String;Ljava/lang/String;)V");
+	if (m != NULL) {
+		jstring sa = (*env)->NewStringUTF(env, a);
+		jstring sb = (*env)->NewStringUTF(env, b);
+		(*env)->CallStaticVoidMethod(env, peltonNative, m, sa, sb);
+		(*env)->DeleteLocalRef(env, sa);
+		(*env)->DeleteLocalRef(env, sb);
+	}
+	peltonDone(env, attached);
+}
+
 static void peltonCallVoid(const char *name) {
 	int attached;
 	JNIEnv *env = peltonEnv(&attached);
@@ -213,6 +228,51 @@ func mobileBatteryExempt() bool {
 
 func setPhonePrivacyCover(on bool) {
 	callNativeBool("setPrivacyCover", on)
+}
+
+func nativeStartScan() {
+	callNative("startScan", func(cname *C.char) { C.peltonCallVoid(cname) })
+}
+
+func nativeFinishScan() {
+	callNative("finishScan", func(cname *C.char) { C.peltonCallVoid(cname) })
+}
+
+func nativeAskCode(title, message string) {
+	callNative("askCode", func(cname *C.char) {
+		ctitle := C.CString(title)
+		defer C.free(unsafe.Pointer(ctitle))
+		cmessage := C.CString(message)
+		defer C.free(unsafe.Pointer(cmessage))
+		C.peltonCallStrings(cname, ctitle, cmessage)
+	})
+}
+
+//export Java_app_pelton_mobile_PeltonNative_nativeScanned
+func Java_app_pelton_mobile_PeltonNative_nativeScanned(env *C.JNIEnv, cls C.jclass, text C.jstring) C.jint {
+	raw := C.peltonString(env, text)
+	if raw == nil {
+		return -1
+	}
+	defer C.free(unsafe.Pointer(raw))
+	return C.jint(phoneScanned(C.GoString(raw)))
+}
+
+//export Java_app_pelton_mobile_PeltonNative_nativeScanEnded
+func Java_app_pelton_mobile_PeltonNative_nativeScanEnded(env *C.JNIEnv, cls C.jclass, noCamera C.jboolean) {
+	phoneScanEnded(noCamera != C.JNI_FALSE)
+}
+
+//export Java_app_pelton_mobile_PeltonNative_nativeCodeEntered
+func Java_app_pelton_mobile_PeltonNative_nativeCodeEntered(env *C.JNIEnv, cls C.jclass, code C.jstring) {
+	raw := C.peltonString(env, code)
+	if raw == nil {
+		phoneCodeEntered(nil)
+		return
+	}
+	typed := C.GoString(raw)
+	C.free(unsafe.Pointer(raw))
+	phoneCodeEntered(&typed)
 }
 
 //export Java_app_pelton_mobile_PeltonNative_nativeRegister

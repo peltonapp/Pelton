@@ -14,6 +14,9 @@ void pelton_ios_set_privacy_cover(int enabled);
 int pelton_ios_keychain_set(const char *key, const char *value);
 char *pelton_ios_keychain_get(const char *key, int *status);
 int pelton_ios_keychain_delete(const char *key);
+void pelton_ios_start_scan(void);
+void pelton_ios_finish_scan(void);
+void pelton_ios_ask_code(const char *title, const char *message);
 */
 import "C"
 
@@ -142,6 +145,46 @@ func setPhonePrivacyCover(on bool) {
 		enabled = 1
 	}
 	C.pelton_ios_set_privacy_cover(enabled)
+}
+
+func nativeStartScan() { C.pelton_ios_start_scan() }
+
+func nativeFinishScan() { C.pelton_ios_finish_scan() }
+
+func nativeAskCode(title, message string) {
+	ctitle := C.CString(title)
+	defer C.free(unsafe.Pointer(ctitle))
+	cmessage := C.CString(message)
+	defer C.free(unsafe.Pointer(cmessage))
+	C.pelton_ios_ask_code(ctitle, cmessage)
+}
+
+// PeltonScanned takes the text of a QR code the scanner read; see
+// phoneScanned.
+//
+//export PeltonScanned
+func PeltonScanned(text *C.char) C.int {
+	return C.int(phoneScanned(C.GoString(text)))
+}
+
+// PeltonScanEnded reports the scanner closing without a complete transfer;
+// noCamera is 1 when the camera may not be used.
+//
+//export PeltonScanEnded
+func PeltonScanEnded(noCamera C.int) {
+	phoneScanEnded(noCamera != 0)
+}
+
+// PeltonCodeEntered answers the code prompt; code is NULL when cancelled.
+//
+//export PeltonCodeEntered
+func PeltonCodeEntered(code *C.char) {
+	if code == nil {
+		phoneCodeEntered(nil)
+		return
+	}
+	typed := C.GoString(code)
+	phoneCodeEntered(&typed)
 }
 
 // PeltonNotificationOpened is called by the app when a notification is

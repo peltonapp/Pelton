@@ -38,3 +38,5 @@ func setPhonePrivacyCover(bool) {}
 func (a *App) energySaving() bool { return false }
 
 func mobileHaptic(string) {}
+
+func (a *App) scanTransfer() (bool, error) { return false, nil }
