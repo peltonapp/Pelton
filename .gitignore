@@ -9,6 +9,9 @@ build/android/.gradle/
 build/android/app/build/
 build/android/build/
 build/android/local.properties
+build/android/gen/
+build/android/overlay.json
+build/android/app/src/main/jniLibs/
 
 # what scripts/build.sh generates for a Windows build: the resource .syso next
 # to main.go, and the NSIS defines and WebView2 bootstrapper the installer
