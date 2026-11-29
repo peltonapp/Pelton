@@ -221,7 +221,7 @@ func Java_app_pelton_mobile_PeltonNative_nativeRegister(env *C.JNIEnv, cls C.jcl
 }
 
 //export Java_app_pelton_mobile_PeltonNative_nativeNotificationOpened
-func Java_app_pelton_mobile_PeltonNative_nativeNotificationOpened(env *C.JNIEnv, _ C.jclass, userInfo C.jstring) {
+func Java_app_pelton_mobile_PeltonNative_nativeNotificationOpened(env *C.JNIEnv, cls C.jclass, userInfo C.jstring) {
 	raw := C.peltonString(env, userInfo)
 	info := map[string]any{}
 	if raw != nil {
@@ -232,7 +232,7 @@ func Java_app_pelton_mobile_PeltonNative_nativeNotificationOpened(env *C.JNIEnv,
 }
 
 //export Java_app_pelton_mobile_PeltonNative_nativeBackgroundSync
-func Java_app_pelton_mobile_PeltonNative_nativeBackgroundSync(_ *C.JNIEnv, _ C.jclass, seconds C.jint) C.jboolean {
+func Java_app_pelton_mobile_PeltonNative_nativeBackgroundSync(env *C.JNIEnv, cls C.jclass, seconds C.jint) C.jboolean {
 	if runPhoneBackgroundSync(int(seconds)) {
 		return C.JNI_TRUE
 	}
@@ -240,7 +240,7 @@ func Java_app_pelton_mobile_PeltonNative_nativeBackgroundSync(_ *C.JNIEnv, _ C.j
 }
 
 //export Java_app_pelton_mobile_PeltonNative_nativeBackgroundSyncCancel
-func Java_app_pelton_mobile_PeltonNative_nativeBackgroundSyncCancel(_ *C.JNIEnv, _ C.jclass) {
+func Java_app_pelton_mobile_PeltonNative_nativeBackgroundSyncCancel(env *C.JNIEnv, cls C.jclass) {
 	cancelPhoneBackgroundSync()
 }
 
@@ -249,7 +249,7 @@ func Java_app_pelton_mobile_PeltonNative_nativeBackgroundSyncCancel(_ *C.JNIEnv,
 // meantime, so the mail is synced at once.
 //
 //export Java_app_pelton_mobile_PeltonNative_nativeWake
-func Java_app_pelton_mobile_PeltonNative_nativeWake(_ *C.JNIEnv, _ C.jclass) {
+func Java_app_pelton_mobile_PeltonNative_nativeWake(env *C.JNIEnv, cls C.jclass) {
 	phone.mu.Lock()
 	a := phone.app
 	phone.mu.Unlock()
@@ -267,7 +267,7 @@ func (a *App) watchEnergy() {
 }
 
 //export Java_app_pelton_mobile_PeltonNative_nativeEnergySavingChanged
-func Java_app_pelton_mobile_PeltonNative_nativeEnergySavingChanged(_ *C.JNIEnv, _ C.jclass, active C.jboolean) {
+func Java_app_pelton_mobile_PeltonNative_nativeEnergySavingChanged(env *C.JNIEnv, cls C.jclass, active C.jboolean) {
 	setEnergySaving(active != C.JNI_FALSE)
 }
 
