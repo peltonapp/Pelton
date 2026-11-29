@@ -20,6 +20,7 @@ import { mount } from 'svelte'
 import Root, { loadWindow, windowView } from './Root.svelte'
 import { getLockState, isDemoMode, windowMaterialActive } from './lib/api'
 import { setDemoActive } from './lib/demo'
+import { isMobile } from './lib/platform'
 import { initSmoothCaret } from './lib/smoothcaret'
 
 const target = document.getElementById('app')
@@ -35,7 +36,7 @@ if (!target) {
 const params = new URLSearchParams(window.location.search)
 const messageId = Number(params.get('id')) || 0
 const composeToken = params.get('token') ?? ''
-const view = windowView(params.get('window') ?? '', messageId, composeToken)
+const view = isMobile() ? 'mobile' : windowView(params.get('window') ?? '', messageId, composeToken)
 const component = loadWindow(view)
 
 // the cosmetic demo mode (--potatoes-are-nice) has to be known before anything

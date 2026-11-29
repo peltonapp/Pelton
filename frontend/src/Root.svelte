@@ -3,7 +3,7 @@
   import { withStrings } from './lib/lazyload'
 
   /** What a window shows: the app, or one of the windows of their own. */
-  export type WindowView = 'main' | 'message' | 'compose' | 'outbox' | 'quick'
+  export type WindowView = 'main' | 'message' | 'compose' | 'outbox' | 'quick' | 'mobile'
 
   /** The component of one view. Each takes its own props. */
   export type WindowComponent = ComponentType<SvelteComponent<any>>
@@ -36,6 +36,8 @@
         return (await loadOutboxWindow()).default
       case 'quick':
         return (await loadQuickComposeWindow()).default
+      case 'mobile':
+        return (await loadMobileApp()).default
       default:
         return (await import('./App.svelte')).default
     }
@@ -45,6 +47,7 @@
   const loadComposeWindow = withStrings(['composer'], () => import('./ComposeWindow.svelte'))
   const loadOutboxWindow = withStrings(['outbox'], () => import('./OutboxWindow.svelte'))
   const loadQuickComposeWindow = withStrings(['composer'], () => import('./QuickComposeWindow.svelte'))
+  const loadMobileApp = withStrings(['composer'], () => import('./mobile/MobileApp.svelte'))
 </script>
 
 <script lang="ts">
@@ -66,7 +69,7 @@
   export let lockState: LockState | null = null
 </script>
 
-<LockGate main={view === 'main'} initial={lockState} let:resumed>
+<LockGate main={view === 'main' || view === 'mobile'} initial={lockState} let:resumed>
   {#if view === 'message'}
     <svelte:component this={component} {messageId} />
   {:else if view === 'compose'}
