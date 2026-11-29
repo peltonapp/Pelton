@@ -18,9 +18,10 @@
   import MobileReader from './MobileReader.svelte'
   import MobileDrawer from './MobileDrawer.svelte'
   import MobileCompose from './MobileCompose.svelte'
+  import MobileOutbox from './MobileOutbox.svelte'
   import { initPrefs, prefs } from '../stores/prefs'
   import { loadSidebar, refreshSidebar, sidebar } from '../stores/accounts'
-  import { applyStartupSelection, openMessageId, selection } from '../stores/selection'
+  import { applyStartupSelection, openMessageId, revealMessage, selection } from '../stores/selection'
   import { activeSearch, clearSearch } from '../stores/search'
   import { refreshListHead } from '../stores/messages'
   import { refreshMessage } from '../stores/message'
@@ -30,8 +31,19 @@
   import { loadOutbox, lastSynced, syncing } from '../stores/outbox'
   import { refreshCountsSoon } from '../stores/sidebarcounts'
   import { toastError } from '../stores/toast'
-  import { getSetting, isDemoMode, setSetting, SettingKeys } from '../lib/api'
-  import { onFoldersChanged, onMailBodyFailed, onMailNew, onMailUpdated, onOutboxChanged, onSyncState, type Unsubscribe } from '../lib/events'
+  import { energySaving, getSetting, isDemoMode, setSetting, SettingKeys } from '../lib/api'
+  import {
+    onEnergySaving,
+    onFoldersChanged,
+    onMailBodyFailed,
+    onMailNew,
+    onMailUpdated,
+    onOpenMessage,
+    onOutboxChanged,
+    onSyncState,
+    type OpenMessageEvent,
+    type Unsubscribe,
+  } from '../lib/events'
   import { liabilityAccepted } from '../lib/liability'
   import { setDemoActive } from '../lib/demo'
   import { withStrings } from '../lib/lazyload'
@@ -40,9 +52,12 @@
   import type { EditorMode } from '../lib/types'
   import { closeLayer, layers, openLayer, topLayer, watchHistory, type Layer } from './nav'
   import type { WelcomeMode } from './welcome'
+  import { phoneLayout } from './layout'
   import { chromeToken, paintChrome } from './chrome'
   import { watchViewport } from './viewport'
   import { watchStylesheets } from './hover'
+  import { setEnergySaving } from './energy'
+  import { notifyPermission } from './native'
   import { icons } from './icons'
 
   const loadSettings = withStrings(['settings'], () => import('./MobileSettings.svelte'))
@@ -51,6 +66,19 @@
   let ready = false
   // the first run on screen, and why, or null once it is done.
   let welcome: WelcomeMode | null = null
+  // the phone has not been asked about notifications yet.
+  let askNotify = false
+  // a message a tapped notification asked for before the mailboxes were known.
+  let pendingOpen: OpenMessageEvent | null = null
+
+  // showMessage opens the message a notification was about, in its own
+  // mailbox, so going back lands on the list it belongs to.
+  function showMessage(e: OpenMessageEvent): void {
+    closeLayer('settingsPage')
+    closeLayer('settings')
+    closeLayer('drawer')
+    revealMessage(e.messageId, e.accountId, e.folderId, get(sidebar).data ?? null)
+  }
   let legal = false
   let wizardOpen = false
   let settingsPage: SettingsPage | null = null
@@ -58,7 +86,23 @@
   const unsubscribers: Unsubscribe[] = []
 
   onMount(async () => {
-    unsubscribers.push(watchViewport(phoneEl), watchStylesheets())
+    // a tapped notification can arrive the moment the page runs, before the
+    // mailboxes are known; it is held until they are.
+    unsubscribers.push(
+      onOpenMessage((e) => {
+        if (ready) {
+          showMessage(e)
+        } else {
+          pendingOpen = e
+        }
+      }),
+      onEnergySaving(setEnergySaving),
+      watchViewport(phoneEl),
+      watchStylesheets(),
+    )
+    void energySaving()
+      .then(setEnergySaving)
+      .catch(() => {})
     const demo = await isDemoMode().catch(() => false)
     setDemoActive(demo)
     await initPrefs()
@@ -75,6 +119,7 @@
     }
     void loadOutbox()
 
+    askNotify = (await notifyPermission()) === 'undetermined'
     if (!demo) {
       legal = !(await liabilityAccepted().catch(() => true))
       try {
@@ -85,6 +130,10 @@
       }
     }
     ready = true
+    if (pendingOpen) {
+      showMessage(pendingOpen)
+      pendingOpen = null
+    }
 
     // the strips around the page follow the theme as well as the screen.
     const themeWatch = new MutationObserver(() => repaint())
@@ -214,6 +263,7 @@
 
   // the drawer pulled out by a drag from the list's left edge: how far, while
   // the finger is down, and whether it came out that way.
+  let outboxOpen = false
   let drawerPeek: number | null = null
   let drawerPulled = false
 
@@ -267,7 +317,7 @@
     <div class="center"><Spinner label={$t('common.spinner.loading')} /></div>
   {:else if welcome}
     {#await loadWelcome() then m}
-      <svelte:component this={m.default} {legal} mode={welcome} on:finish={finishOnboarding} />
+      <svelte:component this={m.default} {legal} mode={welcome} notifications={askNotify} on:finish={finishOnboarding} />
     {/await}
   {:else if noAccounts}
     <div class="center">
@@ -280,19 +330,42 @@
       />
     </div>
   {:else}
-    <MobileList
-      on:mailboxes={() => openLayer('drawer')}
-      on:compose={compose}
-      on:peek={(e) => {
-        drawerPulled = true
-        drawerPeek = e.detail
-      }}
-      on:peekEnd={(e) => endPeek(e.detail)}
-    />
-    {#if readerOpen}
+    <div class="panes {$phoneLayout}">
+      {#if $phoneLayout === 'full'}
+        <div class="pane side">
+          <MobileDrawer persistent on:settings={openSettings} />
+        </div>
+      {/if}
+      <div class="pane list">
+        <MobileList
+          showSelection={$phoneLayout !== 'stack'}
+          drawer={$phoneLayout !== 'full'}
+          on:mailboxes={() => openLayer('drawer')}
+          on:compose={compose}
+          on:outbox={() => (outboxOpen = true)}
+          on:peek={(e) => {
+            drawerPulled = true
+            drawerPeek = e.detail
+          }}
+          on:peekEnd={(e) => endPeek(e.detail)}
+        />
+      </div>
+      {#if $phoneLayout !== 'stack'}
+        <div class="pane reader">
+          {#if readerOpen}
+            <MobileReader split {backLabel} on:back={() => back('reader')} />
+          {:else}
+            <div class="center">
+              <EmptyState icon={icons.markUnread} title={$t('mobile.reader.empty')} />
+            </div>
+          {/if}
+        </div>
+      {/if}
+    </div>
+    {#if $phoneLayout === 'stack' && readerOpen}
       <MobileReader {backLabel} on:back={() => back('reader')} />
     {/if}
-    {#if drawerOpen || drawerPeek !== null}
+    {#if $phoneLayout !== 'full' && (drawerOpen || drawerPeek !== null)}
       <MobileDrawer peek={drawerPeek} pulled={drawerPulled} on:close={() => closeLayer('drawer')} on:settings={openSettings} />
     {/if}
     {#if settingsOpen}
@@ -306,6 +379,9 @@
           on:rerunOnboarding={rerunSetup}
         />
       {/await}
+    {/if}
+    {#if outboxOpen}
+      <MobileOutbox on:close={() => (outboxOpen = false)} />
     {/if}
     {#if composing}
       <MobileCompose session={composing} />
@@ -336,6 +412,34 @@
     height: 100%;
     overflow: hidden;
     background: var(--surface-raised);
+  }
+
+  /* the screens side by side on a wide screen; on a phone the list fills it
+     and the rest stacks over it. */
+  .panes {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1fr;
+  }
+
+  .panes.split {
+    grid-template-columns: var(--mobile-list-width) minmax(0, 1fr);
+  }
+
+  .panes.full {
+    grid-template-columns: var(--mobile-side-width) var(--mobile-list-width) minmax(0, 1fr);
+  }
+
+  .pane {
+    position: relative;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .pane.side,
+  .pane.list {
+    border-inline-end: var(--hairline) solid var(--border-default);
   }
 
   .center {

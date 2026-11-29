@@ -35,6 +35,8 @@
 
   /** What the back button names: the list the reader returns to. */
   export let backLabel: string
+  /** Beside the list on a wide screen rather than pushed over it: no back button, no edge swipe, no slide in. */
+  export let split = false
 
   const dispatch = createEventDispatcher<{ back: void }>()
 
@@ -201,14 +203,19 @@
 <section
   class="screen"
   aria-label={detail?.subject || $t('detail.noSubject')}
-  transition:fly={{ x: 400, opacity: 1, duration: phoneDuration(260) }}
-  use:edgeBack={{ onBack: () => dispatch('back') }}
+  class:split
+  transition:fly={{ x: 400, opacity: 1, duration: split ? 0 : phoneDuration(260) }}
+  use:edgeBack={{ onBack: () => dispatch('back'), enabled: !split }}
 >
   <header class="bar">
-    <button type="button" class="tool back" on:click={() => dispatch('back')}>
-      <Ph svg={icons.back} size={22} />
-      <span class="back-label">{backLabel}</span>
-    </button>
+    {#if split}
+      <span class="back"></span>
+    {:else}
+      <button type="button" class="tool back" on:click={() => dispatch('back')}>
+        <Ph svg={icons.back} size={22} />
+        <span class="back-label">{backLabel}</span>
+      </button>
+    {/if}
     {#if detail}
       <button
         type="button"
@@ -313,6 +320,10 @@
     background: var(--surface-raised);
     border-inline-start: var(--hairline) solid var(--border-default);
     touch-action: pan-y;
+  }
+
+  .screen.split {
+    z-index: auto;
   }
 
   .bar,

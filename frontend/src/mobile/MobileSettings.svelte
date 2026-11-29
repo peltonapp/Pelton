@@ -20,7 +20,7 @@
   import type { Account } from '../lib/types'
   import { privacyUrl, imprintUrl } from './links'
   import { phonePages, trimSettings } from './settings'
-  import { energySaving } from './energy'
+  import MobilePhoneSettings from './MobilePhoneSettings.svelte'
   import { phoneDuration } from './gesture'
   import { edgeBack } from './edgeback'
   import { icons } from './icons'
@@ -189,10 +189,10 @@
     </header>
     <div class="scroll">
       <h1>{$t(page.labelKey)}</h1>
-      {#if page.key === 'sync' && $energySaving}
-        <p class="energy" role="status">{$t('mobile.energy.note')}</p>
-      {/if}
       <div class="page" bind:this={pageEl}>
+        {#key page.key}
+          <MobilePhoneSettings page={page.key} />
+        {/key}
         {#if component}
           <svelte:component this={component} on:close={() => dispatch('back')} on:rerunOnboarding={() => dispatch('rerunOnboarding')} />
         {:else}
@@ -331,12 +331,6 @@
     color: var(--danger);
   }
 
-  .energy {
-    margin: calc(-1 * var(--space-3)) 0 var(--space-5);
-    font-size: var(--fz-label);
-    color: var(--text-secondary);
-  }
-
   .state {
     display: flex;
     justify-content: center;
@@ -350,7 +344,7 @@
     row-gap: var(--space-3);
   }
 
-  .page :global(.row > .text) {
+  .page :global(.row:not(.stacked) > .text) {
     flex: 1 1 12rem;
   }
 

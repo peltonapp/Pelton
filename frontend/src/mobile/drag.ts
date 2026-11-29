@@ -11,6 +11,8 @@ export type DismissDirection = 'down' | 'left'
 export interface DragDismissOptions {
   direction: DismissDirection
   onDismiss: () => void
+  /** Off for an element that stays, as the mailboxes beside the list on the widest screens. */
+  enabled?: boolean
 }
 
 /** dismissShift is how far a drag of (dx, dy) moves an element that leaves the given way: never the other way. */
@@ -37,7 +39,7 @@ export function dragDismiss(node: HTMLElement, options: DragDismissOptions): { u
   }
 
   const down = (event: PointerEvent): void => {
-    if (event.pointerType === 'mouse' && event.button !== 0) {
+    if (current.enabled === false || (event.pointerType === 'mouse' && event.button !== 0)) {
       return
     }
     // a scrolled list inside the sheet scrolls rather than pulls.

@@ -68,6 +68,11 @@ html.mobile [role="tooltip"] {
   display: none !important;
 }
 
+/* a phone app does not quit itself; the system closes it. */
+html.mobile .lock .quit {
+  display: none;
+}
+
 /* toasts sit centred above the bottom bar rather than in a desktop corner. */
 html.mobile #app .stack {
   left: 0;

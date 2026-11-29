@@ -13,16 +13,16 @@ export type WelcomeMode = 'first' | 'rerun' | 'legal'
 
 /**
  * welcomeSteps lists the steps in order. legal puts the notice first while it
- * is owed. A run started again skips the notifications step, which only means
- * something the first time, and a legal only run is the notice alone.
+ * is owed. The notifications step comes only while the phone has not been
+ * asked yet (askNotifications), and a legal only run is the notice alone.
  */
-export function welcomeSteps(legal: boolean, mode: WelcomeMode = 'first'): WelcomeStep[] {
+export function welcomeSteps(legal: boolean, mode: WelcomeMode = 'first', askNotifications = true): WelcomeStep[] {
   if (mode === 'legal') {
     return ['legal']
   }
   const steps: WelcomeStep[] = legal ? ['legal'] : []
   steps.push('language', 'theme', 'mailbox')
-  if (mode === 'first') {
+  if (askNotifications) {
     steps.push('notifications')
   }
   steps.push('done')

@@ -58,6 +58,7 @@ export const EventNames = {
   icsOpen: 'calendar:open-files',
   taskReminder: 'tasks:reminder',
   followUpsChanged: 'followups:changed',
+  energySaving: 'energy:saving',
   promisesChanged: 'promises:changed',
   privacyChanged: 'privacy:changed',
   focusChanged: 'focus:changed',
@@ -448,6 +449,12 @@ export function onProfileChanged(cb: () => void): Unsubscribe {
 // or discarded, so the approval queue matches what is stored.
 export function onAgentProposals(cb: () => void): Unsubscribe {
   return EventsOn(EventNames.agentProposals, () => cb())
+}
+
+// onEnergySaving fires when a phone starts or stops saving energy (Low Power
+// Mode or Battery Saver).
+export function onEnergySaving(cb: (active: boolean) => void): Unsubscribe {
+  return EventsOn(EventNames.energySaving, (e: { active: boolean }) => cb(e.active))
 }
 
 // onOpenMessage fires when something outside the ui asks for one message to be

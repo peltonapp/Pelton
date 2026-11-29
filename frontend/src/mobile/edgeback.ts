@@ -10,6 +10,8 @@ export const edgeWidth = 24
 /** What the action needs: what going back does. */
 export interface EdgeBackOptions {
   onBack: () => void
+  /** Off where the screen is not pushed over another, as the reader beside the list on a tablet. */
+  enabled?: boolean
 }
 
 /** edgeBack makes a full screen element follow a drag from the left edge and go back past a third of the way. */
@@ -29,7 +31,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions): { update:
   }
 
   const down = (event: PointerEvent): void => {
-    if (event.pointerType === 'mouse' || event.clientX > edgeWidth) {
+    if (current.enabled === false || event.pointerType === 'mouse' || event.clientX - node.getBoundingClientRect().left > edgeWidth) {
       return
     }
     pointer = event.pointerId

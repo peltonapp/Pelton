@@ -18,6 +18,7 @@ import mailboxes from '@phosphor-icons/core/assets/regular/sidebar-simple.svg?ra
 import markRead from '@phosphor-icons/core/assets/regular/envelope-simple-open.svg?raw'
 import markUnread from '@phosphor-icons/core/assets/regular/envelope-simple.svg?raw'
 import move from '@phosphor-icons/core/assets/regular/folder-simple-dashed.svg?raw'
+import offline from '@phosphor-icons/core/assets/regular/cloud-slash.svg?raw'
 import paperclip from '@phosphor-icons/core/assets/regular/paperclip.svg?raw'
 import qrCode from '@phosphor-icons/core/assets/regular/qr-code.svg?raw'
 import reply from '@phosphor-icons/core/assets/regular/arrow-bend-up-left.svg?raw'
@@ -41,6 +42,7 @@ export const icons = {
   markRead,
   markUnread,
   move,
+  offline,
   paperclip,
   qrCode,
   reply,

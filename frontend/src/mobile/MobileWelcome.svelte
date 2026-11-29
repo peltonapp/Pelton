@@ -18,7 +18,7 @@
   import { t } from '../lib/i18n'
   import type { ThemePref } from '../lib/types'
   import { countedSteps, welcomeSteps, type WelcomeMode } from './welcome'
-  import { askNotifications, scanTransfer, transferAvailable, type NotifyPermission } from './native'
+  import { askNotifications, scanTransfer, transferAvailable } from './native'
   import { phoneDuration } from './gesture'
   import { icons } from './icons'
 
@@ -26,10 +26,12 @@
   export let legal = false
   /** Why the flow runs; see welcome.ts. */
   export let mode: WelcomeMode = 'first'
+  /** The phone has not been asked about notifications yet, so the flow asks. */
+  export let notifications = true
 
   const dispatch = createEventDispatcher<{ finish: void }>()
 
-  const steps = welcomeSteps(legal, mode)
+  const steps = welcomeSteps(legal, mode, notifications)
   const total = countedSteps(steps)
   let index = 0
   let direction = 1
@@ -39,7 +41,8 @@
   let scroller: HTMLDivElement
   let busy = false
   let canScan = false
-  let notify: NotifyPermission | null = null
+  // what the notification prompt came to, or null before it was shown.
+  let notify: boolean | null = null
   let adding = false
 
   onMount(async () => {
@@ -106,14 +109,7 @@
     done: $t('mobile.welcome.done.title'),
   }[step]
 
-  $: notifyNote =
-    notify === 'granted'
-      ? $t('mobile.welcome.notify.granted')
-      : notify === 'denied'
-        ? $t('mobile.welcome.notify.denied')
-        : notify === 'unavailable'
-          ? $t('mobile.welcome.notify.unavailable')
-          : ''
+  $: notifyNote = notify === null ? '' : notify ? $t('mobile.welcome.notify.granted') : $t('mobile.welcome.notify.denied')
 
   // the mailbox step moves on by itself once the wizard is through; until a
   // mailbox exists its button skips.

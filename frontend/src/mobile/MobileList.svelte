@@ -11,11 +11,12 @@
   import EmptyState from '../components/common/EmptyState.svelte'
   import ErrorState from '../components/common/ErrorState.svelte'
   import MobileRow from './MobileRow.svelte'
-  import { selection } from '../stores/selection'
+  import { selection, openMessageId } from '../stores/selection'
   import { messageList, loadList, loadMore, runSearch } from '../stores/messages'
   import { activeSearch, clearSearch, setDraftText, submitSearch, searchOpenedId, type SearchState } from '../stores/search'
   import { sidebar, refreshSidebar } from '../stores/accounts'
-  import { syncing, lastSynced } from '../stores/outbox'
+  import { syncing, lastSynced, outbox } from '../stores/outbox'
+  import { online } from '../stores/network'
   import { prefs } from '../stores/prefs'
   import { openDraftSession } from '../stores/compose'
   import { errorMessage, toastError } from '../stores/toast'
@@ -34,7 +35,12 @@
   import { haptic } from './native'
   import { icons } from './icons'
 
-  const dispatch = createEventDispatcher<{ mailboxes: void; compose: void; peek: number; peekEnd: boolean }>()
+  /** Marks the open message's row, for a reader shown beside the list. */
+  export let showSelection = false
+  /** Offers the mailboxes as a drawer; off where they stay beside the list. */
+  export let drawer = true
+
+  const dispatch = createEventDispatcher<{ mailboxes: void; compose: void; outbox: void; peek: number; peekEnd: boolean }>()
 
   // --- what the list shows ---
 
@@ -100,11 +106,17 @@
     return 0
   }
 
-  $: status = $syncing
-    ? $t('common.statusBar.syncing')
-    : $lastSynced
-      ? $t('mobile.updatedAt').replace('{time}', formatClockTime(new Date($lastSynced), $prefs.timeFormat as TimeFormat))
-      : ''
+  // the bottom line: offline first, then what is waiting to go out, then
+  // whether mail is coming in.
+  $: waiting = $outbox.filter((row) => row.state !== 'sent').length
+  $: status = !$online
+    ? $t('mobile.offline')
+    : $syncing
+      ? $t('common.statusBar.syncing')
+      : $lastSynced
+        ? $t('mobile.updatedAt').replace('{time}', formatClockTime(new Date($lastSynced), $prefs.timeFormat as TimeFormat))
+        : ''
+  $: waitingText = waiting > 0 ? $t('mobile.outbox.waiting').replace('{count}', String(waiting)) : ''
 
   // --- opening and swiping rows ---
 
@@ -246,7 +258,7 @@
   let edgeDx = 0
 
   function onEdgeDown(event: PointerEvent): void {
-    if (event.pointerType === 'mouse' || event.clientX > edgeWidth) {
+    if (!drawer || event.pointerType === 'mouse' || event.clientX > edgeWidth) {
       return
     }
     edge = { id: event.pointerId, x: event.clientX, y: event.clientY, time: event.timeStamp }
@@ -336,10 +348,14 @@
   }}
 >
   <header class="bar" class:scrolled>
-    <button type="button" class="tool labelled" on:click={() => dispatch('mailboxes')}>
-      <Ph svg={icons.mailboxes} size={22} />
-      <span>{$t('mobile.mailboxes')}</span>
-    </button>
+    {#if drawer}
+      <button type="button" class="tool labelled" on:click={() => dispatch('mailboxes')}>
+        <Ph svg={icons.mailboxes} size={22} />
+        <span>{$t('mobile.mailboxes')}</span>
+      </button>
+    {:else}
+      <span class="tool-space" aria-hidden="true"></span>
+    {/if}
     <span class="bar-title" aria-hidden={!scrolled}>{title}</span>
     <span class="tool-space" aria-hidden="true"></span>
   </header>
@@ -420,6 +436,7 @@
               message={item}
               threadCount={threads?.[item.id]?.count ?? 0}
               swipeable={$prefs.swipeEnabled}
+              selected={showSelection && item.id === $openMessageId}
               on:open={(e) => void open(e.detail)}
               on:archive={(e) => void archive(e.detail)}
               on:delete={(e) => void trashMessage(e.detail)}
@@ -444,7 +461,18 @@
 
   <footer class="bottom">
     <span class="tool-space" aria-hidden="true"></span>
-    <span class="status" aria-live="polite">{status}</span>
+    {#if waiting > 0}
+      <button type="button" class="status tap" aria-live="polite" on:click={() => dispatch('outbox')}>
+        {#if status}
+          <span class="status-text">{#if !$online}<Ph svg={icons.offline} size={15} />{/if}{status}</span>
+        {/if}
+        <span class="waiting">{waitingText}</span>
+      </button>
+    {:else}
+      <span class="status" aria-live="polite">
+        <span class="status-text">{#if !$online}<Ph svg={icons.offline} size={15} />{/if}{status}</span>
+      </span>
+    {/if}
     <button type="button" class="tool" aria-label={$t('action.compose')} on:click={() => dispatch('compose')}>
       <Ph svg={icons.compose} size={24} />
     </button>
@@ -545,12 +573,38 @@
   .status {
     flex: 1;
     min-width: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--space-1);
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
+  }
+
+  .status-text {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 100%;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-align: center;
-    font-size: var(--fz-meta);
-    color: var(--text-tertiary);
+  }
+
+  .status.tap {
+    min-height: var(--target-min);
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+  }
+
+  .status.tap:active {
+    background: var(--surface-hover);
+  }
+
+  .waiting {
+    color: var(--text-secondary);
   }
 
   .scroll {

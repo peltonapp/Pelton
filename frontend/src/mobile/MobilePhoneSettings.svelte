@@ -1,0 +1,95 @@
+<script lang="ts">
+  // the settings only a phone has, shown above the desktop page they belong
+  // with: how mail is checked in the background on the Sync page, and whether
+  // notifications show who wrote and about what on the Notifications page.
+  import { onMount } from 'svelte'
+  import Card from '../components/settings2/ui/Card.svelte'
+  import Row from '../components/settings2/ui/Row.svelte'
+  import ToggleSwitch from '../components/common/ToggleSwitch.svelte'
+  import { backgroundMail, getSetting, openBatterySettings, setBackgroundCheck, setInstantNotifications, setSetting } from '../lib/api'
+  import { errorMessage, toastError } from '../stores/toast'
+  import { t } from '../lib/i18n'
+  import { energySaving } from './energy'
+
+  /** The key of the settings page these rows sit above. */
+  export let page: string
+
+  // the backend's setting for what a new mail notification shows.
+  const showContentKey = 'notify_show_content'
+
+  let background: { backgroundCheck: boolean; instantNotifications: boolean; instantAvailable: boolean; batteryExempt: boolean } | null = null
+  let showContent = true
+
+  onMount(async () => {
+    if (page === 'sync') {
+      background = await backgroundMail().catch(() => null)
+    }
+    if (page === 'notifications') {
+      const stored = await getSetting(showContentKey).catch(() => ({ found: false, value: '' }))
+      showContent = !stored.found || stored.value !== 'false'
+    }
+  })
+
+  async function changeBackground(on: boolean): Promise<void> {
+    try {
+      await setBackgroundCheck(on)
+      background = await backgroundMail()
+    } catch (err) {
+      toastError(errorMessage(err))
+    }
+  }
+
+  async function changeInstant(on: boolean): Promise<void> {
+    try {
+      await setInstantNotifications(on)
+      background = await backgroundMail()
+    } catch (err) {
+      toastError(errorMessage(err))
+    }
+  }
+
+  function changeShowContent(on: boolean): void {
+    showContent = on
+    void setSetting(showContentKey, String(on)).catch((err) => toastError(errorMessage(err)))
+  }
+</script>
+
+{#if page === 'sync' && background}
+  <Card title={$t('mobile.background.title')}>
+    <Row label={$t('mobile.background.check')} hint={background.instantAvailable ? '' : $t('mobile.background.systemDecides')}>
+      <ToggleSwitch checked={background.backgroundCheck} label={$t('mobile.background.check')} on:change={(e) => void changeBackground(e.detail)} />
+    </Row>
+    {#if background.instantAvailable}
+      <Row label={$t('mobile.background.instant')} hint={$t('mobile.background.instantHint')}>
+        <ToggleSwitch checked={background.instantNotifications} label={$t('mobile.background.instant')} on:change={(e) => void changeInstant(e.detail)} />
+      </Row>
+      {#if background.instantNotifications && !background.batteryExempt}
+        <Row label={$t('mobile.background.battery')} hint={$t('mobile.background.batteryHint')}>
+          <button type="button" class="s2-btn" on:click={() => void openBatterySettings().catch((err) => toastError(errorMessage(err)))}>
+            {$t('mobile.background.batteryOpen')}
+          </button>
+        </Row>
+      {/if}
+    {/if}
+    {#if $energySaving}
+      <p class="note" role="status">{$t('mobile.energy.note')}</p>
+    {/if}
+  </Card>
+{/if}
+
+{#if page === 'notifications'}
+  <Card title={$t('mobile.notify.title')}>
+    <Row label={$t('mobile.notify.showContent')} hint={$t('mobile.notify.showContentHint')}>
+      <ToggleSwitch checked={showContent} label={$t('mobile.notify.showContent')} on:change={(e) => changeShowContent(e.detail)} />
+    </Row>
+  </Card>
+{/if}
+
+<style>
+  .note {
+    margin: 0;
+    padding: var(--space-3) var(--space-4);
+    font-size: var(--fz-label);
+    color: var(--text-secondary);
+  }
+</style>

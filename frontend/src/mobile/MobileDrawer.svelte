@@ -23,6 +23,8 @@
   export let peek: number | null = null
   /** The drawer came out under the finger, so it does not slide in again. */
   export let pulled = false
+  /** A sidebar that stays beside the list on the widest screens rather than a drawer over it. */
+  export let persistent = false
 
   const dispatch = createEventDispatcher<{ close: void; settings: void }>()
 
@@ -63,28 +65,32 @@
   $: scrimOpacity = peek === null || width === 0 ? undefined : String(Math.min(1, peek / width))
 </script>
 
-<div class="layer">
-  <button
-    type="button"
-    class="scrim"
-    aria-label={$t('action.close')}
-    style:opacity={scrimOpacity}
-    transition:fade={{ duration: phoneDuration(170) }}
-    on:click={() => dispatch('close')}
-  ></button>
+<div class="layer" class:persistent>
+  {#if !persistent}
+    <button
+      type="button"
+      class="scrim"
+      aria-label={$t('action.close')}
+      style:opacity={scrimOpacity}
+      transition:fade={{ duration: phoneDuration(170) }}
+      on:click={() => dispatch('close')}
+    ></button>
+  {/if}
   <nav
     class="drawer"
     aria-label={$t('mobile.mailboxes')}
     bind:this={navEl}
-    in:fly={{ x: -320, opacity: 1, duration: pulled ? 0 : phoneDuration(260) }}
-    out:fly={{ x: -320, opacity: 1, duration: phoneDuration(260) }}
-    use:dragDismiss={{ direction: 'left', onDismiss: () => dispatch('close') }}
+    in:fly={{ x: -320, opacity: 1, duration: pulled || persistent ? 0 : phoneDuration(260) }}
+    out:fly={{ x: -320, opacity: 1, duration: persistent ? 0 : phoneDuration(260) }}
+    use:dragDismiss={{ direction: 'left', onDismiss: () => dispatch('close'), enabled: !persistent }}
   >
     <header class="head">
       <h2>{$t('mobile.mailboxes')}</h2>
-      <button type="button" class="close" aria-label={$t('action.close')} on:click={() => dispatch('close')}>
-        <Ph svg={icons.close} size={22} />
-      </button>
+      {#if !persistent}
+        <button type="button" class="close" aria-label={$t('action.close')} on:click={() => dispatch('close')}>
+          <Ph svg={icons.close} size={22} />
+        </button>
+      {/if}
     </header>
     <div class="scroll">
       {#if $sidebar.status === 'error'}
@@ -147,6 +153,14 @@
     position: absolute;
     inset: 0;
     z-index: 30;
+  }
+
+  .layer.persistent {
+    z-index: auto;
+  }
+
+  .persistent .drawer {
+    width: 100%;
   }
 
   .scrim {

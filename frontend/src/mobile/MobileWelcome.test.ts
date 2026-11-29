@@ -33,7 +33,7 @@ Element.prototype.scrollTo ??= function () {}
 
 beforeEach(() => {
   mocks.acceptLiability.mockReset().mockResolvedValue(undefined)
-  mocks.askNotifications.mockReset().mockResolvedValue('granted')
+  mocks.askNotifications.mockReset().mockResolvedValue(true)
   mocks.transferAvailable.mockReset().mockResolvedValue(false)
 })
 

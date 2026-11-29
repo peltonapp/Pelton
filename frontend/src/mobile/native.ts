@@ -1,13 +1,43 @@
 // native.ts reaches the phone's own features through api.ts: the system
-// notification permission and taking a mailbox over from a computer by
-// scanning a code. The backend calls are looked up by name, so the phone
-// interface works (with these features hidden) on a backend that does not
-// have them yet.
+// notification permission, taps of vibration, and taking a mailbox over from
+// a computer by scanning a code. The scan is looked up by name, since the
+// backend does not have it yet; the phone hides it until it does.
 
 import * as api from '../lib/api'
 
-/** What asking for the notification permission came to. */
-export type NotifyPermission = 'granted' | 'denied' | 'unavailable'
+/** What the phone says about notifications for Pelton. */
+export type NotifyPermission = 'granted' | 'denied' | 'undetermined' | 'unsupported'
+
+/** notifyPermission reads the permission without asking; anything unreadable counts as unsupported. */
+export async function notifyPermission(): Promise<NotifyPermission> {
+  try {
+    const answer = await api.notificationPermission()
+    return answer === 'granted' || answer === 'denied' || answer === 'undetermined' ? answer : 'unsupported'
+  } catch {
+    return 'unsupported'
+  }
+}
+
+/** askNotifications shows the system's notification prompt once and resolves to whether notifications are allowed. */
+export async function askNotifications(): Promise<boolean> {
+  try {
+    return await api.requestNotificationPermission()
+  } catch {
+    return false
+  }
+}
+
+/** A kind of tap the phone can be felt to make. */
+export type HapticKind = 'selection' | 'light' | 'medium' | 'success' | 'warning' | 'error'
+
+/** haptic gives a short tap of the phone's vibration, or nothing where there is none. */
+export function haptic(kind: HapticKind): void {
+  try {
+    void api.hapticFeedback(kind).catch(() => {})
+  } catch {
+    // no vibration to give.
+  }
+}
 
 type Call = (...args: unknown[]) => Promise<unknown>
 
@@ -15,42 +45,6 @@ type Call = (...args: unknown[]) => Promise<unknown>
 function backendCall(name: string): Call | null {
   const fn = (api as unknown as Record<string, unknown>)[name]
   return typeof fn === 'function' ? (fn as Call) : null
-}
-
-/**
- * askNotifications shows the system's notification prompt (or reports the
- * answer given before) through requestNotificationPermission.
- */
-export async function askNotifications(): Promise<NotifyPermission> {
-  const call = backendCall('requestNotificationPermission')
-  if (!call) {
-    return 'unavailable'
-  }
-  try {
-    const answer = await call()
-    if (answer === true || answer === 'granted') {
-      return 'granted'
-    }
-    return answer === false || answer === 'denied' ? 'denied' : 'unavailable'
-  } catch {
-    return 'unavailable'
-  }
-}
-
-/** A kind of tap the phone can be felt to make. */
-export type HapticKind = 'selection' | 'light' | 'medium' | 'success' | 'warning' | 'error'
-
-/** haptic gives a short tap of the phone's vibration through hapticFeedback, or nothing where there is none. */
-export function haptic(kind: HapticKind): void {
-  const call = backendCall('hapticFeedback')
-  if (!call) {
-    return
-  }
-  try {
-    void call(kind).catch(() => {})
-  } catch {
-    // no vibration to give.
-  }
 }
 
 /** transferAvailable says whether a mailbox can be taken over from a computer by scanning a code. */

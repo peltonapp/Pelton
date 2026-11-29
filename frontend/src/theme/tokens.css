@@ -524,4 +524,8 @@
   --mobile-bar-height: 48px;
   --mobile-avatar: 40px;
   --mobile-drawer-width: min(86%, 360px);
+  /* on a tablet: the list beside the reader, and the mailboxes beside both on
+     the widest screens. */
+  --mobile-list-width: 380px;
+  --mobile-side-width: 280px;
 }

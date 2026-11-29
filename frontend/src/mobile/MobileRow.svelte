@@ -26,6 +26,8 @@
   export let threadCount = 0
   /** Whether the row can be swiped. */
   export let swipeable = true
+  /** Marks the row as the one the reader beside the list shows. */
+  export let selected = false
 
   const dispatch = createEventDispatcher<{ open: MessageSummary; more: MessageSummary } & Record<SwipeAction, MessageSummary>>()
 
@@ -198,6 +200,8 @@
     type="button"
     class="row"
     class:unread={!message.seen}
+    class:selected
+    aria-current={selected ? 'true' : undefined}
     class:settling
     style:transform={dx !== 0 ? `translateX(${dx}px)` : undefined}
     bind:this={rowEl}
@@ -309,6 +313,10 @@
 
   .row:active {
     background: var(--surface-hover);
+  }
+
+  .row.selected {
+    background: var(--selection-bg);
   }
 
   .row.settling {
