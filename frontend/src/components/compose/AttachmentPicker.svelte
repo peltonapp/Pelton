@@ -3,7 +3,7 @@
   // bindings boundary as strings; a progress bar shows while large files are read.
   // attached files render as cards with a type icon, size and a remove button.
   import { IconPaperclip, IconX } from '@tabler/icons-svelte'
-  import { updateCompose, type ComposeSession } from '../../stores/compose'
+  import { trackAttachments, updateCompose, type ComposeSession } from '../../stores/compose'
   import { formatBytes } from '../../lib/format'
   import { fileIcon } from '../../lib/filetype'
   import { errorMessage, toastError } from '../../stores/toast'
@@ -34,7 +34,16 @@
     if (!files) {
       return
     }
-    for (const file of Array.from(files)) {
+    const run = readAll(Array.from(files))
+    trackAttachments(session.id, run)
+    await run
+    input.value = ''
+  }
+
+  // readAll reads the files in one by one, resolving false when one could not be.
+  async function readAll(files: File[]): Promise<boolean> {
+    let landed = true
+    for (const file of files) {
       const id = nextId++
       const type = file.type || 'application/octet-stream'
       reading = [...reading, { id, name: file.name, type, progress: 0 }]
@@ -43,11 +52,12 @@
         updateCompose(session.id, { attachments: [...session.attachments, att] })
       } catch (err) {
         toastError(errorMessage(err))
+        landed = false
       } finally {
         reading = reading.filter((r) => r.id !== id)
       }
     }
-    input.value = ''
+    return landed
   }
 
   function remove(index: number): void {
