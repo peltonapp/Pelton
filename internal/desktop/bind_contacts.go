@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	pcarddav "github.com/peltonapp/Pelton/internal/carddav"
 	"github.com/peltonapp/Pelton/internal/credentials"
+	"github.com/peltonapp/Pelton/internal/dav"
 	"github.com/peltonapp/Pelton/internal/storage"
 )
 
@@ -475,10 +476,21 @@ func (a *App) addressBookClient(ctx context.Context, book storage.AddressBook) (
 }
 
 // collectionOf is the path sync and writes address. A book added from a url
-// that already pointed at the collection has no separate path.
+// that already pointed at the collection has no separate path, and the path of
+// that url is the collection.
 func (a *App) collectionOf(book storage.AddressBook) string {
+	return collectionPath(book)
+}
+
+func collectionPath(book storage.AddressBook) string {
 	if book.CollectionPath != "" {
 		return book.CollectionPath
+	}
+	if endpoint, err := dav.Endpoint(book.URL); err == nil && endpoint.Path != "" {
+		if strings.HasSuffix(endpoint.Path, "/") {
+			return endpoint.Path
+		}
+		return endpoint.Path + "/"
 	}
 	return "/"
 }
