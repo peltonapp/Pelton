@@ -393,10 +393,8 @@ func (a *App) syncAddressBook(ctx context.Context, book storage.AddressBook) err
 	err := a.syncAddressBookOnce(ctx, book, book.SyncToken)
 	if err != nil && book.SyncToken != "" && ctx.Err() == nil {
 		// the token may simply have expired, which is not a failure worth
-		// showing the user until a token-free read fails too.
-		if err := a.store.ClearBookContacts(ctx, book.ID); err != nil {
-			return err
-		}
+		// showing the user until a token-free read fails too. The local
+		// contacts stay until that read has succeeded.
 		err = a.syncAddressBookOnce(ctx, book, "")
 	}
 	if err != nil && ctx.Err() == nil {
@@ -426,6 +424,13 @@ func (a *App) syncAddressBookOnce(ctx context.Context, book storage.AddressBook,
 	}
 	for _, gone := range changes.Deleted {
 		if err := a.store.DeleteContactByPath(ctx, book.ID, gone); err != nil {
+			return err
+		}
+	}
+	if token == "" {
+		// a read without a token is the whole book, so what it did not name is
+		// gone from the server.
+		if err := a.store.KeepContactPaths(ctx, book.ID, changes.Present); err != nil {
 			return err
 		}
 	}
