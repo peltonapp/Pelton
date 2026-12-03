@@ -18,6 +18,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	"github.com/emersion/go-vcard"
 	"github.com/emersion/go-webdav"
@@ -149,14 +150,61 @@ func (c *Client) Sync(ctx context.Context, bookPath, token string) (Changes, err
 		return Changes{}, fmt.Errorf("carddav: sync %s: %w", bookPath, err)
 	}
 	out := Changes{Token: res.SyncToken, Deleted: res.Deleted}
+	// the report names what changed without the cards themselves, so those are
+	// fetched by path.
+	paths := make([]string, 0, len(res.Updated))
 	for _, obj := range res.Updated {
-		contact, err := fromAddressObject(obj)
+		if !strings.HasSuffix(obj.Path, "/") {
+			paths = append(paths, obj.Path)
+		}
+	}
+	for len(paths) > 0 {
+		n := min(len(paths), multigetBatch)
+		contacts, err := c.cards(ctx, bookPath, paths[:n])
 		if err != nil {
-			// one unreadable card must not cost the whole sync, and there is
-			// nothing local to fix: skip it and take the rest.
+			return Changes{}, fmt.Errorf("carddav: sync %s: %w", bookPath, err)
+		}
+		out.Updated = append(out.Updated, contacts...)
+		paths = paths[n:]
+	}
+	return out, nil
+}
+
+// multigetBatch is how many cards one multiget asks for. Servers cap the size
+// of a request and of its answer, and a batch this size stays under both.
+const multigetBatch = 50
+
+// cards fetches the contacts at the given paths. The whole batch is asked for
+// at once; when the server's answer cannot be read, each card is fetched on
+// its own and the unreadable ones are left out, because one bad card must not
+// cost the whole sync. An error means nothing in the batch could be fetched.
+func (c *Client) cards(ctx context.Context, bookPath string, paths []string) ([]Contact, error) {
+	objs, batchErr := c.dav.MultiGetAddressBook(ctx, bookPath, &carddav.AddressBookMultiGet{Paths: paths})
+	if batchErr == nil {
+		out := make([]Contact, 0, len(objs))
+		for _, obj := range objs {
+			if contact, err := fromAddressObject(obj); err == nil {
+				out = append(out, contact)
+			}
+		}
+		return out, nil
+	}
+	if err := ctx.Err(); err != nil {
+		return nil, err
+	}
+	var out []Contact
+	for _, p := range paths {
+		contact, err := c.Get(ctx, p)
+		if err != nil {
+			if ctxErr := ctx.Err(); ctxErr != nil {
+				return nil, ctxErr
+			}
 			continue
 		}
-		out.Updated = append(out.Updated, contact)
+		out = append(out, contact)
+	}
+	if len(out) == 0 {
+		return nil, batchErr
 	}
 	return out, nil
 }
