@@ -88,7 +88,7 @@ func Connect(ctx context.Context, cfg Config) (*Client, error) {
 		return nil, err
 	}
 	httpClient := webdav.HTTPClientWithBasicAuth(cfg.HTTP, cfg.Username, cfg.Password)
-	client, err := carddav.NewClient(httpClient, endpoint.String())
+	client, err := carddav.NewClient(lenientETags{next: httpClient}, endpoint.String())
 	if err != nil {
 		return nil, fmt.Errorf("carddav: connect %s: %w", endpoint.Host, err)
 	}
