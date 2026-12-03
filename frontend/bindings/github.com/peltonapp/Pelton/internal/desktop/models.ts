@@ -7659,14 +7659,14 @@ export class MessageDetailDTO {
         const $$createField19_0 = $$createType98;
         const $$createField27_0 = $$createType0;
         const $$createField28_0 = $$createType0;
-        const $$createField37_0 = $$createType0;
-        const $$createField38_0 = $$createType50;
-        const $$createField39_0 = $$createType100;
-        const $$createField40_0 = $$createType101;
-        const $$createField42_0 = $$createType103;
-        const $$createField43_0 = $$createType105;
-        const $$createField45_0 = $$createType14;
+        const $$createField38_0 = $$createType0;
+        const $$createField39_0 = $$createType50;
+        const $$createField40_0 = $$createType100;
+        const $$createField41_0 = $$createType101;
+        const $$createField43_0 = $$createType103;
+        const $$createField44_0 = $$createType105;
         const $$createField46_0 = $$createType14;
+        const $$createField47_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("smime" in $$parsedSource) {
             $$parsedSource["smime"] = $$createField19_0($$parsedSource["smime"]);
@@ -7678,28 +7678,28 @@ export class MessageDetailDTO {
             $$parsedSource["references"] = $$createField28_0($$parsedSource["references"]);
         }
         if ("remoteHosts" in $$parsedSource) {
-            $$parsedSource["remoteHosts"] = $$createField37_0($$parsedSource["remoteHosts"]);
+            $$parsedSource["remoteHosts"] = $$createField38_0($$parsedSource["remoteHosts"]);
         }
         if ("trackingPixels" in $$parsedSource) {
-            $$parsedSource["trackingPixels"] = $$createField38_0($$parsedSource["trackingPixels"]);
+            $$parsedSource["trackingPixels"] = $$createField39_0($$parsedSource["trackingPixels"]);
         }
         if ("attachments" in $$parsedSource) {
-            $$parsedSource["attachments"] = $$createField39_0($$parsedSource["attachments"]);
+            $$parsedSource["attachments"] = $$createField40_0($$parsedSource["attachments"]);
         }
         if ("phishing" in $$parsedSource) {
-            $$parsedSource["phishing"] = $$createField40_0($$parsedSource["phishing"]);
+            $$parsedSource["phishing"] = $$createField41_0($$parsedSource["phishing"]);
         }
         if ("encryption" in $$parsedSource) {
-            $$parsedSource["encryption"] = $$createField42_0($$parsedSource["encryption"]);
+            $$parsedSource["encryption"] = $$createField43_0($$parsedSource["encryption"]);
         }
         if ("unsubscribe" in $$parsedSource) {
-            $$parsedSource["unsubscribe"] = $$createField43_0($$parsedSource["unsubscribe"]);
+            $$parsedSource["unsubscribe"] = $$createField44_0($$parsedSource["unsubscribe"]);
         }
         if ("replyIds" in $$parsedSource) {
-            $$parsedSource["replyIds"] = $$createField45_0($$parsedSource["replyIds"]);
+            $$parsedSource["replyIds"] = $$createField46_0($$parsedSource["replyIds"]);
         }
         if ("forwardIds" in $$parsedSource) {
-            $$parsedSource["forwardIds"] = $$createField46_0($$parsedSource["forwardIds"]);
+            $$parsedSource["forwardIds"] = $$createField47_0($$parsedSource["forwardIds"]);
         }
         return new MessageDetailDTO($$parsedSource as Partial<MessageDetailDTO>);
     }
