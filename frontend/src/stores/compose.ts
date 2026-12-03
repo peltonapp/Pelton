@@ -126,6 +126,8 @@ export interface ComposeOrigin {
   fromAddress: string
   toAddresses: string
   ccAddresses: string
+  /** The original's Reply-To addresses, when it has any. */
+  replyTo?: string
   subject: string
   date: string
   /** The original's text as quoted in a reply. */
@@ -245,12 +247,15 @@ export interface ReplyRecipients {
  * replyRecipients addresses a reply to the sender. Reply all adds the original
  * To and Cc recipients, leaving out the account's own address and anyone
  * already listed. Reply all to a message in Sent (fromSent) writes to the
- * people it went to, not back to yourself (#485).
+ * people it went to, not back to yourself (#485). A message that names
+ * Reply-To addresses is answered to those in place of its sender.
  */
-export function replyRecipients(source: Pick<MessageDetail, 'fromName' | 'fromAddress' | 'toAddresses' | 'ccAddresses' | 'accountEmail'>, replyAll: boolean, fromSent = false): ReplyRecipients {
+export function replyRecipients(source: Pick<MessageDetail, 'fromName' | 'fromAddress' | 'toAddresses' | 'ccAddresses' | 'accountEmail' | 'replyTo'>, replyAll: boolean, fromSent = false): ReplyRecipients {
   const sender: Address = { name: source.fromName, email: source.fromAddress }
+  const asked = parseAddressList(source.replyTo ?? '').filter((a) => a.email.trim() !== '')
+  const answerTo = asked.length > 0 ? asked : [sender]
   if (!replyAll) {
-    return { to: formatAddress(sender), cc: '' }
+    return { to: formatAddressList(answerTo), cc: '' }
   }
   if (fromSent) {
     const recipients = parseAddressList(source.toAddresses ?? '')
@@ -268,7 +273,7 @@ export function replyRecipients(source: Pick<MessageDetail, 'fromName' | 'fromAd
     seen.add(key)
     return true
   }
-  const to = [sender, ...parseAddressList(source.toAddresses ?? '')].filter(keep)
+  const to = [...answerTo, ...parseAddressList(source.toAddresses ?? '')].filter(keep)
   // replying to a message you sent yourself goes back to its recipients.
   if (to.length === 0 && sender.email) {
     to.push(sender)
@@ -342,6 +347,7 @@ function originOf(detail: MessageDetail, kind: ReplyKind): ComposeOrigin {
     fromAddress: detail.fromAddress,
     toAddresses: detail.toAddresses ?? '',
     ccAddresses: detail.ccAddresses ?? '',
+    replyTo: detail.replyTo ?? '',
     subject: detail.subject,
     date: detail.date,
     bodyQuote: detail.bodyQuote,

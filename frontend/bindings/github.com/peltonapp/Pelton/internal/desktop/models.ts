@@ -7408,6 +7408,12 @@ export class MessageDetailDTO {
     "references": string[];
     "toAddresses": string;
     "ccAddresses": string;
+
+    /**
+     * ReplyTo is where the sender asked replies to go, empty when the message
+     * names no such address.
+     */
+    "replyTo": string;
     "bodyPlain": string;
     "bodyHtmlSafe": string;
 
@@ -7587,6 +7593,9 @@ export class MessageDetailDTO {
         }
         if (!("ccAddresses" in $$source)) {
             this["ccAddresses"] = "";
+        }
+        if (!("replyTo" in $$source)) {
+            this["replyTo"] = "";
         }
         if (!("bodyPlain" in $$source)) {
             this["bodyPlain"] = "";
