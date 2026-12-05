@@ -330,7 +330,7 @@ export function openReplyWith(detail: MessageDetail, mode: EditorMode, kind: Rep
   const session = replySession(detail, mode, kind, typed)
   composeSessions.update((list) => [...list, session])
   if (kind === 'forward') {
-    void carryAttachments(session.id)
+    trackAttachments(session.id, carryAttachments(session.id))
   }
   return session.id
 }
@@ -361,32 +361,80 @@ function originOf(detail: MessageDetail, kind: ReplyKind): ComposeOrigin {
 // original, so switching to a reply can take them out again.
 const carried = new Map<number, ComposeAttachment[]>()
 
+// reading holds, per session, the attachment reads still on their way into
+// it. Each resolves true when all of its files landed.
+const reading = new Map<number, Set<Promise<boolean>>>()
+
+/** trackAttachments records a read of files into a session; it resolves true when they all landed and never rejects. */
+export function trackAttachments(id: number, read: Promise<boolean>): void {
+  const reads = reading.get(id) ?? new Set<Promise<boolean>>()
+  reads.add(read)
+  reading.set(id, reads)
+  void read.finally(() => {
+    reads.delete(read)
+    if (reads.size === 0 && reading.get(id) === reads) {
+      reading.delete(id)
+    }
+  })
+}
+
 /**
- * carryAttachments adds the original's files to a forward. Each file is read
- * on its own, so the composer is usable while they arrive; a file too large to
- * read here is named in a toast and left out.
+ * attachmentsRead waits up to limitMs for the files still being read into a
+ * session: 'read' once they all landed, 'failed' when one did not, 'slow' when
+ * the limit passed first.
  */
-async function carryAttachments(id: number): Promise<void> {
+export async function attachmentsRead(id: number, limitMs = 60_000): Promise<'read' | 'failed' | 'slow'> {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  const late = new Promise<'slow'>((resolve) => {
+    timer = setTimeout(() => resolve('slow'), limitMs)
+  })
+  try {
+    while (reading.get(id)?.size) {
+      const reads = [...(reading.get(id) ?? [])]
+      const done = await Promise.race([Promise.all(reads), late])
+      if (done === 'slow') {
+        return 'slow'
+      }
+      if (done.includes(false)) {
+        return 'failed'
+      }
+    }
+    return 'read'
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+/**
+ * carryAttachments adds the original's files to a forward, resolving false
+ * when one of them could not be. Each file is read on its own, so the composer
+ * is usable while they arrive; a file too large to read here is named in a
+ * toast and left out.
+ */
+async function carryAttachments(id: number): Promise<boolean> {
   const origin = getSession(id)?.origin
   if (!origin || origin.kind !== 'forward' || carried.has(id)) {
-    return
+    return true
   }
   const mine: ComposeAttachment[] = []
   carried.set(id, mine)
+  let landed = true
   for (const att of origin.attachments) {
     let content: AttachmentContent
     try {
       content = await readAttachment(origin.id, att.id)
     } catch (err) {
       toastError(errorMessage(err))
+      landed = false
       continue
     }
     const session = getSession(id)
     if (!session || carried.get(id) !== mine) {
-      return
+      return true
     }
     if (content.tooLarge) {
       toastError(get(t)('compose.attach.tooLarge').replace('{name}', att.filename))
+      landed = false
       continue
     }
     const file: ComposeAttachment = {
@@ -399,6 +447,7 @@ async function carryAttachments(id: number): Promise<void> {
     mine.push(file)
     updateCompose(id, { attachments: [...session.attachments, file] })
   }
+  return landed
 }
 
 // dropCarried takes a forward's files out again, leaving what the user added.
@@ -485,7 +534,7 @@ export function switchReplyKind(id: number, kind: ReplyKind): void {
   }
   updateCompose(id, after)
   if (kind === 'forward') {
-    void carryAttachments(id)
+    trackAttachments(id, carryAttachments(id))
   } else {
     dropCarried(id)
   }

@@ -472,6 +472,8 @@ const en: Record<string, string> = {
   'compose.attach.button': 'Attach',
   'compose.attach.remove': 'Remove',
   'compose.attach.tooLarge': '{name} is too large to add here. Save it and attach it as a file.',
+  'compose.attach.notAdded': 'Not sent: an attachment could not be added. Check the attachments and send again.',
+  'compose.attach.stillAdding': 'Not sent: the attachments are still being added. Send again once they are in.',
   'compose.chipInput.placeholder': 'name@example.com, …',
   'compose.chipInput.placeholderMulti': 'name@example.com, name2@example.com, …',
   'compose.dialog.ariaLabel': 'Compose message',
