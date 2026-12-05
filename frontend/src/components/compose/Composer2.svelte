@@ -32,6 +32,7 @@
   import EncryptionNotice from './v2/EncryptionNotice.svelte'
   import { AutoEncryptWatch, needsPlaintextConfirm, willEncrypt, type EncryptOverride } from '../../lib/autoencrypt'
   import HeaderFields from './v2/HeaderFields.svelte'
+  import { commitTyped } from './ChipInput.svelte'
   import AttachmentStrip from './v2/AttachmentStrip.svelte'
   import FormatBar from './v2/FormatBar.svelte'
   import ReplyContext from './v2/ReplyContext.svelte'
@@ -111,6 +112,7 @@
   let protectionStatus: ProtectionStatus | null = null
   const protectionWatch = new ProtectionWatch(session.id, session.saved)
 
+  let root: HTMLDivElement
   let strip: AttachmentStrip
   let followMenu: FollowUpMenu | null = null
   let snippetPicker: SnippetPicker | null = null
@@ -394,6 +396,7 @@
     if (sendState !== 'idle') {
       return
     }
+    commitTyped(root)
     const current = getSession(session.id) ?? session
     if (variant === 'archive' && !canArchiveAfter(current)) {
       toastInfo($t('sendVariant.notAReply'))
@@ -812,6 +815,7 @@
      composer itself is not something to focus. -->
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions a11y-interactive-supports-focus -->
 <div
+  bind:this={root}
   class="composer {layout}"
   class:window={quick}
   class:minimized={docked && session.minimized}

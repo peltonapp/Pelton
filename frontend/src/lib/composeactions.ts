@@ -4,7 +4,7 @@
 // close prompt and the send-later menu need.
 
 import { get } from 'svelte/store'
-import { closeCompose, composeInWindow, getSession, restoreSession, updateCompose, type ComposeSession } from '../stores/compose'
+import { attachmentsRead, closeCompose, composeInWindow, getSession, restoreSession, updateCompose, type ComposeSession } from '../stores/compose'
 import { emitArchiveAfterSend, emitUndoSend } from './events'
 import { composeProtectionStatus, deleteDraft, removeServerDraft, saveDraft, sendMessage, uploadDraft } from './api'
 import { buildRequest, hasRecipients, parseAddressList } from './mailcompose'
@@ -142,6 +142,11 @@ export async function sendSession(id: number, fallback: ComposeSession, options:
   const followUp = (getSession(id) ?? fallback).followUpAt
   if (followUp && Date.parse(followUp) <= (scheduledAt ?? new Date()).getTime()) {
     toastError(tr('followUp.tooEarly'))
+    return false
+  }
+  const files = await attachmentsRead(id)
+  if (files !== 'read') {
+    toastError(tr(files === 'failed' ? 'compose.attach.notAdded' : 'compose.attach.stillAdding'))
     return false
   }
   try {

@@ -8,7 +8,7 @@ vi.mock('../lib/api', () => ({
   readAttachment,
 }))
 
-import { composeSessions, openForward, openReply, switchReplyKind, updateCompose } from './compose'
+import { attachmentsRead, composeSessions, openForward, openReply, switchReplyKind, updateCompose } from './compose'
 import { toasts } from './toast'
 import type { ComposeAttachment, MessageDetail } from '../lib/types'
 
@@ -121,5 +121,50 @@ describe('forwarding attachments (#689)', () => {
 
     expect(names(id)).toEqual([])
     expect(readAttachment).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('waiting for the attachments before a send', () => {
+  it('waits until the forwarded files are in', async () => {
+    const releases: Array<() => void> = []
+    readAttachment.mockImplementation(
+      (_messageId: number, attachmentId: number) =>
+        new Promise((resolve) => {
+          releases.push(() => resolve({ filename: '', contentType: '', sizeBytes: 4, data: `data-${attachmentId}`, tooLarge: false }))
+        }),
+    )
+    const id = openForward(message(), 'plaintext')
+    let outcome = ''
+    void attachmentsRead(id).then((result) => (outcome = result))
+    await vi.waitFor(() => expect(releases).toHaveLength(1))
+    releases[0]()
+    await vi.waitFor(() => expect(releases).toHaveLength(2))
+    expect(outcome).toBe('')
+    releases[1]()
+
+    await vi.waitFor(() => expect(outcome).toBe('read'))
+    expect(names(id)).toEqual(['plan.pdf', 'field.jpg'])
+  })
+
+  it('reports a file that could not be read', async () => {
+    readAttachment.mockImplementation(async (_messageId: number, attachmentId: number) => {
+      if (attachmentId === 1) {
+        throw new Error('gone')
+      }
+      return { filename: '', contentType: '', sizeBytes: 4, data: 'data', tooLarge: false }
+    })
+    const id = openForward(message(), 'plaintext')
+    expect(await attachmentsRead(id)).toBe('failed')
+  })
+
+  it('gives up waiting after the limit', async () => {
+    readAttachment.mockImplementation(() => new Promise(() => {}))
+    const id = openForward(message(), 'plaintext')
+    expect(await attachmentsRead(id, 10)).toBe('slow')
+  })
+
+  it('answers straight away when nothing is being read', async () => {
+    const id = openReply(message(), 'plaintext', false)
+    expect(await attachmentsRead(id)).toBe('read')
   })
 })
