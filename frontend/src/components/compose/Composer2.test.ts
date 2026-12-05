@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   composeProtectionStatus: vi.fn(),
   showMessageInMainWindow: vi.fn(),
   listOccurrences: vi.fn(),
+  readAttachment: vi.fn(),
 }))
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -30,7 +31,7 @@ vi.mock('../../stores/signatures', async (importOriginal) => ({
 
 import Composer2 from './Composer2.svelte'
 import { expectAxeClean } from '../../test/axe'
-import { availabilityRequest, composeSessions, getSession, openCompose, openReply, updateCompose, type ComposeSession } from '../../stores/compose'
+import { availabilityRequest, composeSessions, getSession, openCompose, openForward, openReply, updateCompose, type ComposeSession } from '../../stores/compose'
 import { prefs } from '../../stores/prefs'
 import { calendars, calendarSettingsLoaded } from '../../stores/calendar'
 import type { MessageDetail } from '../../lib/types'
@@ -97,6 +98,23 @@ describe('Composer2', () => {
 
     await vi.waitFor(() => expect(api.sendMessage).toHaveBeenCalledOnce())
     await vi.waitFor(() => expect(getSession(id)).toBeUndefined())
+  })
+
+  it('waits for the forwarded files before sending', async () => {
+    let release: (value: unknown) => void = () => {}
+    api.readAttachment.mockImplementation(() => new Promise((resolve) => (release = resolve)))
+    const plan = { id: 1, filename: 'plan.pdf', contentType: 'application/pdf', sizeBytes: 4, inline: false }
+    const id = openForward({ ...original(), attachments: [plan] } as MessageDetail, 'plaintext')
+    updateCompose(id, { to: 'ann@example.com' })
+    mount(id)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(api.sendMessage).not.toHaveBeenCalled()
+
+    release({ filename: '', contentType: '', sizeBytes: 4, data: 'cGxhbg==', tooLarge: false })
+    await vi.waitFor(() => expect(api.sendMessage).toHaveBeenCalledOnce())
+    expect(api.sendMessage.mock.calls[0][0].attachments.map((a: { filename: string }) => a.filename)).toEqual(['plan.pdf'])
   })
 
   it('sends to an address still being typed when Send is clicked', async () => {
