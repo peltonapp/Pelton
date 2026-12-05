@@ -123,7 +123,7 @@ func Run(ctx context.Context, env Env, req Request) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	combined.ETag = strings.Trim(newETag, `"`)
+	combined.ETag = pcarddav.PlainETag(newETag)
 	if combined.ETag == "" {
 		if fetched, err := remote.Get(ctx, combined.Path); err == nil {
 			combined.ETag = fetched.ETag
@@ -246,7 +246,7 @@ func Undo(ctx context.Context, env Env, rec Record) ([]storage.Contact, error) {
 		if err != nil {
 			return restored, err
 		}
-		orig.ETag = strings.Trim(newETag, `"`)
+		orig.ETag = pcarddav.PlainETag(newETag)
 		if orig.ETag == "" {
 			if fetched, err := remote.Get(ctx, orig.Path); err == nil {
 				orig.ETag = fetched.ETag

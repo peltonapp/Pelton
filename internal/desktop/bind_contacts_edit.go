@@ -87,7 +87,7 @@ func (a *App) saveContact(req ContactRequest) (ContactConflictDTO, error) {
 		return ContactConflictDTO{}, err
 	}
 
-	contact.ETag = strings.Trim(etag, `"`)
+	contact.ETag = pcarddav.PlainETag(etag)
 	if contact.ETag == "" {
 		// a server that sends no etag on write is one we have to ask, or the
 		// next edit would carry a stale precondition and be refused.

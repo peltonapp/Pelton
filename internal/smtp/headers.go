@@ -78,13 +78,73 @@ func formatAddress(a Address) string {
 	return (&mail.Address{Name: a.Name, Address: a.Email}).String()
 }
 
-// formatAddressList renders a comma-separated address header value.
+// foldAt is the line length an address list is folded at. RFC 5322 asks for
+// lines of at most 78 characters and forbids more than 998.
+const foldAt = 76
+
+// formatAddressList renders a comma-separated address header value, folded
+// between addresses so a long list of recipients stays within the line limit.
 func formatAddressList(addrs []Address) string {
-	parts := make([]string, 0, len(addrs))
-	for _, a := range addrs {
-		parts = append(parts, formatAddress(a))
+	var b strings.Builder
+	// the header name and its colon come first on the opening line.
+	line := len(headerMessageID) + 2
+	for i, a := range addrs {
+		addr := formatAddress(a)
+		switch {
+		case i == 0:
+		case line+2+len(addr) > foldAt:
+			b.WriteString("," + crlf + " ")
+			line = 1
+		default:
+			b.WriteString(", ")
+			line += 2
+		}
+		b.WriteString(addr)
+		line += len(addr)
 	}
-	return strings.Join(parts, ", ")
+	return b.String()
+}
+
+// disposition renders a Content-Disposition value with the file's name. A
+// plain name is a quoted string; one with characters outside ASCII is given in
+// the RFC 2231 form as well, after a plain stand-in for readers that do not
+// know that form. Control characters are left out: a line break in a name
+// would otherwise start a header of its own.
+func disposition(kind, filename string) string {
+	name := strings.Map(func(r rune) rune {
+		if unicode.IsControl(r) {
+			return -1
+		}
+		return r
+	}, filename)
+	var plain, extended strings.Builder
+	ascii := true
+	for i := 0; i < len(name); i++ {
+		c := name[i]
+		switch {
+		case c >= utf8.RuneSelf:
+			ascii = false
+			if utf8.RuneStart(c) {
+				plain.WriteByte('_')
+			}
+			fmt.Fprintf(&extended, "%%%02X", c)
+		case c == '"' || c == '\\':
+			plain.WriteByte('\\')
+			plain.WriteByte(c)
+			fmt.Fprintf(&extended, "%%%02X", c)
+		case c >= 'a' && c <= 'z', c >= 'A' && c <= 'Z', c >= '0' && c <= '9', c == '-', c == '.', c == '_', c == '~':
+			plain.WriteByte(c)
+			extended.WriteByte(c)
+		default:
+			plain.WriteByte(c)
+			fmt.Fprintf(&extended, "%%%02X", c)
+		}
+	}
+	out := kind + "; filename=\"" + plain.String() + "\""
+	if !ascii {
+		out += ";" + crlf + " filename*=utf-8''" + extended.String()
+	}
+	return out
 }
 
 // NewMessageID builds a unique Message-ID using the sender's domain so it
