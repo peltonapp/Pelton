@@ -117,6 +117,21 @@ describe('Composer2', () => {
     expect(api.sendMessage.mock.calls[0][0].attachments.map((a: { filename: string }) => a.filename)).toEqual(['plan.pdf'])
   })
 
+  it('sends to an address still being typed when Send is clicked', async () => {
+    prefs.update((p) => ({ ...p, composeChips: true, composeAutocomplete: false }))
+    const id = openCompose(1, 'wysiwyg')
+    updateCompose(id, { subject: 'Hi' })
+    mount(id)
+    const to = screen.getByRole('textbox', { name: 'To' })
+    await vi.waitFor(() => expect(to).toHaveFocus())
+
+    await userEvent.type(to, 'bob@example.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    await vi.waitFor(() => expect(api.sendMessage).toHaveBeenCalledOnce())
+    expect(api.sendMessage.mock.calls[0][0].to.map((a: { email: string }) => a.email)).toEqual(['bob@example.com'])
+  })
+
   it('refuses to send with no recipient and stays open', async () => {
     const id = openCompose(1, 'wysiwyg')
     mount(id)

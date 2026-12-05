@@ -72,7 +72,8 @@ func TestFormatAddressListRoundTrips(t *testing.T) {
 		{Name: "Anné", Email: "anne@example.com"},
 		{Name: "Support (Billing)", Email: "billing@example.com"},
 	}
-	got := formatAddressList(addrs)
+	// a reader unfolds a header before it parses it.
+	got := strings.ReplaceAll(formatAddressList(addrs), "\r\n", "")
 
 	list, err := mail.ParseAddressList(got)
 	if err != nil {
