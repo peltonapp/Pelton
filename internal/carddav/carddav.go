@@ -76,6 +76,9 @@ type Changes struct {
 	Updated []Contact
 	// Deleted are server paths that are gone.
 	Deleted []string
+	// Present is every contact path the server named. After a sync without a
+	// token that is the whole book, including cards that could not be read.
+	Present []string
 }
 
 // Connect opens a client and confirms the endpoint really speaks CardDAV, so a
@@ -158,6 +161,7 @@ func (c *Client) Sync(ctx context.Context, bookPath, token string) (Changes, err
 			paths = append(paths, obj.Path)
 		}
 	}
+	out.Present = append(out.Present, paths...)
 	for len(paths) > 0 {
 		n := min(len(paths), multigetBatch)
 		contacts, err := c.cards(ctx, bookPath, paths[:n])

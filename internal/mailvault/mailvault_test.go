@@ -185,14 +185,15 @@ func TestTamperedMaterialIsRefused(t *testing.T) {
 func TestLinkHashIsKeyed(t *testing.T) {
 	m1, _, _ := newVault(t)
 	m2, _, _ := newVault(t)
-	a := LinkHash(m1.LinkKey, "abc@example.com")
-	if a != LinkHash(m1.LinkKey, "abc@example.com") {
+	// the id has no run of hex digits the hash could hold by chance.
+	a := LinkHash(m1.LinkKey, "xyz@example.com")
+	if a != LinkHash(m1.LinkKey, "xyz@example.com") {
 		t.Fatal("link hash is not stable")
 	}
-	if a == LinkHash(m2.LinkKey, "abc@example.com") {
+	if a == LinkHash(m2.LinkKey, "xyz@example.com") {
 		t.Fatal("two vaults produced the same link hash")
 	}
-	if strings.Contains(a, "abc") || strings.Contains(a, "example") {
+	if strings.Contains(a, "xyz") || strings.Contains(a, "example") {
 		t.Fatal("link hash leaks its input")
 	}
 }

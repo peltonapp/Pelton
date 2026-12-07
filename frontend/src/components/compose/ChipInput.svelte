@@ -1,3 +1,18 @@
+<script context="module" lang="ts">
+  // the chip fields on screen by their text input, so a send can commit what
+  // is still being typed in them.
+  const typing = new Map<HTMLInputElement, () => void>()
+
+  /** Commits the text still being typed in the recipient fields inside root as chips. */
+  export function commitTyped(root: Element): void {
+    for (const [input, commit] of typing) {
+      if (root.contains(input)) {
+        commit()
+      }
+    }
+  }
+</script>
+
 <script lang="ts">
   // a recipient field that renders addresses as removable chips. it keeps the
   // store contract simple by emitting a comma-separated string (which the send
@@ -187,6 +202,11 @@
     }, 120)
   }
 
+  function track(input: HTMLInputElement): { destroy: () => void } {
+    typing.set(input, commit)
+    return { destroy: () => typing.delete(input) }
+  }
+
   // a light validity hint: a chip without an @ is probably incomplete.
   function looksValid(addr: string): boolean {
     return addr.includes('@')
@@ -242,6 +262,7 @@
         on:input={onInput}
         on:keydown={onKeydown}
         on:blur={onBlur}
+        use:track
       />
       {#if suggestions.length > 0}
         <ul class="suggest" role="listbox">

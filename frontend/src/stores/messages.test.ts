@@ -29,6 +29,7 @@ import {
   loadMore,
   loadOlder,
   listIsPaginated,
+  listGeneration,
   PAGE_SIZE,
 } from './messages'
 import { refreshCountsSoon } from './sidebarcounts'
@@ -399,6 +400,32 @@ describe('restoreToList', () => {
   it('does nothing while the list is not loaded', () => {
     restoreToList(summary(1))
     expect(get(messageList).status).toBe('idle')
+  })
+
+  it('leaves another folder alone once the list has moved on', async () => {
+    api.listFolderMessages.mockResolvedValueOnce({ messages: [summary(1), summary(3)], total: 2, hasOlder: false })
+    await loadList({ kind: 'folder', folderId: 1, accountId: 1, label: 'INBOX' })
+    const from = listGeneration()
+    api.listFolderMessages.mockResolvedValueOnce({ messages: [summary(4, { folderId: 2 })], total: 1, hasOlder: false })
+    await loadList({ kind: 'folder', folderId: 2, accountId: 1, label: 'Work' })
+
+    restoreToList(summary(2), from)
+
+    expect(ids()).toEqual([4])
+    expect(get(messageList).data!.total).toBe(1)
+    expect(refreshed).toHaveBeenCalled()
+  })
+
+  it('puts a row back into its own folder loaded again', async () => {
+    const inbox = { kind: 'folder', folderId: 1, accountId: 1, label: 'INBOX' } as const
+    api.listFolderMessages.mockResolvedValue({ messages: [summary(1), summary(3)], total: 2, hasOlder: false })
+    await loadList(inbox)
+    const from = listGeneration()
+    await loadList(inbox)
+
+    restoreToList(summary(2), from)
+
+    expect(ids()).toEqual([1, 2, 3])
   })
 })
 
