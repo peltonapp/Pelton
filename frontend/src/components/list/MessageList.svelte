@@ -18,6 +18,7 @@
   import {
     IconMail,
     IconArrowBackUp,
+    IconArrowBackUpDouble,
     IconArrowForwardUp,
     IconMailOpened,
     IconMailFilled,
@@ -122,7 +123,7 @@
   import { openSnooze, openSnoozeMany } from '../../stores/snooze'
   import { openMove, openMoveMany } from '../../stores/move'
   import { recordArchived } from '../../stores/undoarchive'
-  import { openContextMenu, type MenuEntry } from '../../stores/contextmenu'
+  import { openContextMenu, type MenuEntry, type MenuItem } from '../../stores/contextmenu'
   import { activeBindings, bindings, menuHint, shortcutTitle } from '../../stores/shortcuts'
   import { matchShortcut } from '../../lib/shortcuts'
   import { openInTab } from '../../stores/tabs'
@@ -1043,14 +1044,17 @@
     if (selectionCount > 0 && !$selectedIds.has(item.id)) {
       selectOnly(item.id)
     }
-    const entries: MenuEntry[] = [
+    const openItems: MenuItem[] = [
       { label: $t('messageList.menu.open'), icon: IconMail, action: () => open(items.indexOf(item)) },
       { label: $t('messageList.menu.openInTab'), icon: IconLayoutColumns, action: () => openInTab(item.id, item.subject) },
       { label: $t('messageList.menu.openInWindow'), icon: IconAppWindow, action: () => void openMessageWindow(item.id, item.subject) },
+    ]
+    const answerItems: MenuItem[] = [
       { label: $t('action.reply'), icon: IconArrowBackUp, hint: menuHint('reply'), action: () => void replyTo(item, false) },
-      { label: $t('shortcut.replyAll'), icon: IconArrowBackUp, hint: menuHint('reply-all'), action: () => void replyTo(item, true) },
+      { label: $t('shortcut.replyAll'), icon: classic ? IconArrowBackUp : IconArrowBackUpDouble, hint: menuHint('reply-all'), action: () => void replyTo(item, true) },
       { label: $t('action.forward'), icon: IconArrowForwardUp, hint: menuHint('forward'), action: () => void forward(item) },
-      'separator',
+    ]
+    const markEntries: MenuEntry[] = [
       item.seen
         ? { label: $t('shortcut.markUnread'), icon: IconMailFilled, hint: menuHint('mark-unread'), action: () => void toggleSeen(item) }
         : { label: $t('shortcut.markRead'), icon: IconMailOpened, hint: menuHint('mark-read'), action: () => void toggleSeen(item) },
@@ -1061,41 +1065,59 @@
       isVIPAddress(item.fromAddress)
         ? { label: $t('vip.unmark'), icon: IconStar, action: () => void toggleVIP(item) }
         : { label: $t('vip.mark'), icon: IconStarFilled, action: () => void toggleVIP(item) },
-      ...organizeEntries(item),
-      'separator',
-      { label: $t('messageList.menu.snooze'), icon: IconClockPause, hint: menuHint('snooze'), action: () => openSnooze(item.id, item.subject) },
-      ...(classic
-        ? []
-        : [
-            { label: $t('shortcut.createTask'), icon: IconChecklist, hint: menuHint('create-task'), action: () => void createTasksFromMail([item.id]) },
-            { label: $t('projects.addTo'), icon: IconLayoutKanban, hint: menuHint('add-to-project'), action: () => pickProjectFor([item.id], item.threadId) },
-            { label: $t('scripts.blocks.ruleFromMail'), icon: IconFilterPlus, action: () => void createRuleFromMail(item.id) },
-          ]),
-      { label: $t('messageList.menu.moveTo'), icon: IconFolderSymlink, hint: menuHint('move-to'), action: () => openMove(item) },
-      ...(classic ? [] : [{ label: $t('shortcut.done'), icon: IconCircleCheck, hint: menuHint('done'), action: () => void markDone([item]) }]),
-      ...spamEntry(item),
+    ]
+    const snooze: MenuItem = { label: $t('messageList.menu.snooze'), icon: IconClockPause, hint: menuHint('snooze'), action: () => openSnooze(item.id, item.subject) }
+    const moveTo: MenuItem = { label: $t('messageList.menu.moveTo'), icon: IconFolderSymlink, hint: menuHint('move-to'), action: () => openMove(item) }
+    const keepItems: MenuItem[] = [
       item.offline
         ? { label: $t('messageList.menu.removeOffline'), icon: IconDownloadOff, hint: menuHint('remove-offline'), action: () => void toggleOffline(item) }
         : { label: $t('shortcut.downloadOffline'), icon: IconDownload, hint: menuHint('download-offline'), action: () => void toggleOffline(item) },
       { label: $t('menu.exportEml'), icon: IconFileExport, action: () => void exportEml([item.id]) },
-      'separator',
-      { label: $t('action.delete'), icon: IconTrash, danger: true, hint: menuHint('delete-message'), action: () => void remove(item) },
     ]
+    const del: MenuItem = { label: $t('action.delete'), icon: IconTrash, danger: true, hint: menuHint('delete-message'), action: () => void remove(item) }
+
+    // the classic menu is one list. The new one puts answering first as
+    // buttons and folds what is rarely wanted under More.
+    const entries: MenuEntry[] = classic
+      ? [...openItems, ...answerItems, 'separator', ...markEntries, 'separator', snooze, moveTo, ...spamEntry(item), ...keepItems, 'separator', del]
+      : [
+          { kind: 'actions', items: answerItems },
+          ...openItems,
+          'separator',
+          ...markEntries,
+          'separator',
+          snooze,
+          moveTo,
+          { label: $t('shortcut.done'), icon: IconCircleCheck, hint: menuHint('done'), action: () => void markDone([item]) },
+          ...pinAndMute(item),
+          'separator',
+          {
+            kind: 'more',
+            label: $t('common.contextMenu.more'),
+            items: [
+              { label: $t(item.hasNote ? 'note.edit' : 'note.add'), icon: IconNote, hint: menuHint('edit-note'), action: () => editNote(item) },
+              { label: $t('shortcut.createTask'), icon: IconChecklist, hint: menuHint('create-task'), action: () => void createTasksFromMail([item.id]) },
+              { label: $t('projects.addTo'), icon: IconLayoutKanban, hint: menuHint('add-to-project'), action: () => pickProjectFor([item.id], item.threadId) },
+              { label: $t('scripts.blocks.ruleFromMail'), icon: IconFilterPlus, action: () => void createRuleFromMail(item.id) },
+              ...spamEntry(item),
+              ...keepItems,
+            ],
+          },
+          'separator',
+          del,
+        ]
     openContextMenu(event.clientX, event.clientY, entries, { place: 'mail.row', items: messageItems([item.id]) })
   }
 
-  // organizeEntries are pin, mute and the private note, in the new design only.
-  function organizeEntries(item: MessageSummary): MenuEntry[] {
-    if (classic) {
-      return []
-    }
+  // pinAndMute are the two entries that act on the conversation, in the new
+  // design only.
+  function pinAndMute(item: MessageSummary): MenuItem[] {
     const conversation = actsOnConversation(item)
     const pinned = rowPinned(item, threads)
     const pinLabel = conversation
       ? $t(pinned ? 'pin.unpinConversation' : 'pin.pinConversation')
       : $t(pinned ? 'pin.unpin' : 'pin.pin')
-    const entries: MenuEntry[] = [
-      'separator',
+    const entries: MenuItem[] = [
       { label: pinLabel, icon: pinned ? IconPinnedOff : IconPin, hint: menuHint('toggle-pin'), action: () => void togglePin(item) },
     ]
     if (item.threadId !== 0) {
@@ -1105,13 +1127,12 @@
           : { label: $t('mute.mute'), icon: IconBellOff, hint: menuHint('toggle-mute'), action: () => void toggleMute(item) },
       )
     }
-    entries.push({ label: $t(item.hasNote ? 'note.edit' : 'note.add'), icon: IconNote, hint: menuHint('edit-note'), action: () => editNote(item) })
     return entries
   }
 
   // spamEntry is the context menu's spam item: "not spam" inside the spam folder,
   // "mark as spam" elsewhere, and nothing for an account without a spam folder.
-  function spamEntry(item: MessageSummary): MenuEntry[] {
+  function spamEntry(item: MessageSummary): MenuItem[] {
     switch (spamState(item)) {
       case 'spam':
         return [{ label: $t('spam.notSpam'), icon: IconMailCheck, hint: menuHint('toggle-spam'), action: () => void toggleSpam(item) }]
