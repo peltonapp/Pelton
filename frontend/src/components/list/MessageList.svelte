@@ -1192,7 +1192,7 @@
         <IconX size={15} stroke={1.9} />
       </button>
       {#if $prefs.showSelectedCount}
-        <span class="sel-count">{selectionCount} {$t('messageList.selectedSuffix')}</span>
+        <span class="sel-count" title="{selectionCount} {$t('messageList.selectedSuffix')}">{selectionCount}<span class="sel-word">{' '}{$t('messageList.selectedSuffix')}</span></span>
       {/if}
       <span class="sel-spacer"></span>
       {#if selectedItems.some((m) => !m.seen)}
@@ -1548,20 +1548,48 @@
   .select-bar {
     display: flex;
     align-items: center;
-    gap: var(--space-2);
     padding: var(--space-1) var(--space-2);
     border-bottom: var(--hairline) solid var(--border-subtle);
     background: var(--selection-bg);
+    container-type: inline-size;
+    min-width: 0;
   }
 
+  /* the count stays on one line and is what gives way in a narrow list. */
   .sel-count {
+    flex: 0 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    margin: 0 var(--space-2);
     font-size: var(--fz-label);
     font-weight: var(--fw-medium);
+    font-variant-numeric: tabular-nums;
     color: var(--text-primary);
   }
 
   .sel-spacer {
     flex: 1;
+    min-width: 0;
+  }
+
+  .select-bar .select-all,
+  .select-bar .clear,
+  .select-bar .act {
+    flex: none;
+  }
+
+  @container (max-width: 400px) {
+    .sel-word {
+      display: none;
+    }
+  }
+
+  @container (max-width: 340px) {
+    .select-bar .act {
+      padding: var(--space-2) var(--space-1);
+    }
   }
 
   .select-all,
