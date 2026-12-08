@@ -143,6 +143,19 @@ describe('Composer2', () => {
     expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
   })
 
+  it('keeps the window layout class in a compose window', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id)
+    expect(screen.getByRole('dialog')).toHaveClass('composer', 'window')
+  })
+
+  it('has no window layout class in a tab', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id, 'tab')
+    expect(screen.getByRole('dialog')).toHaveClass('tab')
+    expect(screen.getByRole('dialog')).not.toHaveClass('window')
+  })
+
   it('has no editor mode switch', async () => {
     const id = openCompose(1, 'wysiwyg')
     mount(id)

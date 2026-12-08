@@ -819,7 +819,7 @@
 <div
   bind:this={root}
   class="composer {layout}"
-  class:window={quick}
+  class:window={layout === 'window' || quick}
   class:minimized={docked && session.minimized}
   data-compose-id={session.id}
   role="dialog"
