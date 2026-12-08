@@ -177,9 +177,10 @@
               <td class="num">{s.links}</td>
               <td class="num">{s.receipts}</td>
               <td>{since(s)}</td>
-              <td class="status">
+              <td>
                 {#if s.unsub}
                   {@const u = s.unsub}
+                  <div class="status">
                   <span>{fill($t('shield.unsub.done'), { date: new Date(u.at).toLocaleDateString() })}</span>
                   {#if u.stillSending}
                     <span class="still">{fill($t('shield.unsub.still'), { name: s.name || s.address, date: new Date(u.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) })}</span>
@@ -193,6 +194,7 @@
                   {#if u.blocked !== ''}
                     <span>{$t(`shield.unsub.blocked.${u.blocked}`)}</span>
                   {/if}
+                  </div>
                 {/if}
               </td>
             </tr>
@@ -343,9 +345,12 @@
   }
 
   .who {
-    display: flex;
-    flex-direction: column;
     font-weight: var(--fw-regular);
+  }
+
+  .who span {
+    display: block;
+    overflow-wrap: anywhere;
   }
 
   .name {
