@@ -333,6 +333,7 @@
           <span class="count">{$t('reader.count').replace('{count}', String(messages.length))}</span>
         {/if}
       </div>
+      <div class="head-tools">
       <div class="view chrome" role="group" aria-label={$t('reader.view')}>
         <button
           type="button"
@@ -414,6 +415,7 @@
           <Ph svg={panelIcon} size={16} />
         </button>
       {/if}
+      </div>
     </header>
 
     {#if !reading}
@@ -525,12 +527,22 @@
     margin-bottom: var(--space-4);
   }
 
+  /* the subject wants a readable line, so in a narrow pane the controls go
+     to a row of their own under it. */
   .title {
-    flex: 1 1 16rem;
+    flex: 1 1 26rem;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+  }
+
+  .head-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    margin-inline-start: auto;
   }
 
   h1 {
