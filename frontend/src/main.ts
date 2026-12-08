@@ -21,6 +21,13 @@ import Root, { loadWindow, windowView } from './Root.svelte'
 import { getLockState, isDemoMode, windowMaterialActive } from './lib/api'
 import { setDemoActive } from './lib/demo'
 import { initSmoothCaret } from './lib/smoothcaret'
+import { isWindows } from './lib/platform'
+
+// Windows draws its scrollbars wide and boxy, so there they are styled
+// (style.css).
+if (isWindows) {
+  document.documentElement.setAttribute('data-os', 'windows')
+}
 
 const target = document.getElementById('app')
 if (!target) {

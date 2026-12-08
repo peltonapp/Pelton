@@ -129,6 +129,40 @@ a:hover {
   scrollbar-width: thin;
 }
 
+/* Windows is the exception: its bars are boxed, with arrow buttons and a
+   track that stands out from the app in both themes. there the bar is a
+   rounded thumb on a clear track, firmer under the pointer. scrollbar-width
+   goes back to auto because a set width switches these rules off. */
+:root[data-os='windows'] * {
+  scrollbar-width: auto;
+}
+
+:root[data-os='windows'] *::-webkit-scrollbar {
+  width: calc(var(--space-3) + var(--space-1));
+  height: calc(var(--space-3) + var(--space-1));
+}
+
+:root[data-os='windows'] *::-webkit-scrollbar-track,
+:root[data-os='windows'] *::-webkit-scrollbar-corner {
+  background: transparent;
+}
+
+:root[data-os='windows'] *::-webkit-scrollbar-button {
+  display: none;
+}
+
+:root[data-os='windows'] *::-webkit-scrollbar-thumb {
+  border: var(--space-1) solid transparent;
+  border-radius: 999px;
+  background-color: var(--border-strong);
+  background-clip: content-box;
+}
+
+:root[data-os='windows'] *::-webkit-scrollbar-thumb:hover,
+:root[data-os='windows'] *::-webkit-scrollbar-thumb:active {
+  background-color: var(--text-tertiary);
+}
+
 /* allow real text selection inside rendered mail bodies and editors. */
 .selectable,
 .selectable * {
