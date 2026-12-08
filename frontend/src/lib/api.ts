@@ -2379,6 +2379,7 @@ export const SettingKeys = {
   notifyActionArchive: 'notify_action_archive',
   notifyActionMarkRead: 'notify_action_mark_read',
   notifyActionReply: 'notify_action_reply',
+  notifyCodes: 'notify_codes',
   cleanLinks: 'clean_links',
   privacyCounters: 'privacy_counters',
   unsubscribeGraceDays: 'unsubscribe_grace_days',

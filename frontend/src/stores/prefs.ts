@@ -140,6 +140,7 @@ const defaults: UIPrefs = {
   notifyActionArchive: true,
   notifyActionMarkRead: true,
   notifyActionReply: true,
+  notifyCodes: true,
   cleanLinks: false,
   privacyCounters: true,
   unsubscribeGraceDays: 10,
@@ -583,6 +584,12 @@ export function setNotifyAction(action: NotifyAction, value: boolean): void {
   const [field, key] = notifyActionKeys[action]
   prefs.update((p) => ({ ...p, [field]: value }))
   void setSetting(key, String(value))
+}
+
+// setNotifyCodes turns the notification for a fresh one-time code on or off.
+export function setNotifyCodes(value: boolean): void {
+  prefs.update((p) => ({ ...p, notifyCodes: value }))
+  void setSetting(SettingKeys.notifyCodes, String(value))
 }
 
 // setCleanLinks turns tracking and redirect cleaning of opened links on or off.
