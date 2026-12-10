@@ -592,7 +592,7 @@ func (e *Engine) syncFolderFull(ctx context.Context, folder storage.Folder, stat
 		return res, planErr
 	}
 	if stubFailures > 0 {
-		return res, fmt.Errorf("sync: %d list stubs in %q were not stored", stubFailures, folder.IMAPPath)
+		return res, stubsNotStored(stubFailures, folder, outcome.stubErr)
 	}
 	if err := ctx.Err(); err != nil {
 		return res, err
@@ -655,7 +655,7 @@ func (e *Engine) syncFolderDelta(ctx context.Context, folder storage.Folder, sta
 		return res, delta.Unchanged, planErr
 	}
 	if stubFailures > 0 {
-		return res, delta.Unchanged, fmt.Errorf("sync: %d list stubs in %q were not stored", stubFailures, folder.IMAPPath)
+		return res, delta.Unchanged, stubsNotStored(stubFailures, folder, outcome.stubErr)
 	}
 	return res, delta.Unchanged, ctx.Err()
 }
@@ -950,6 +950,7 @@ type planOutcome struct {
 	toFetch      []string
 	unstubbed    []string // toFetch ids without list metadata, so without a stub
 	stubFailures int
+	stubErr      error
 	localErr     error
 	pushErr      error
 }
@@ -1067,8 +1068,9 @@ func (e *Engine) executePlan(ctx context.Context, folder storage.Folder, plan []
 			out.unstubbed = append(out.unstubbed, id)
 		}
 	}
-	stubIDs, stubFailures := e.storeListStubs(ctx, folder, out.toFetch, headersByID)
+	stubIDs, stubFailures, stubErr := e.storeListStubs(ctx, folder, out.toFetch, headersByID)
 	out.stubFailures = stubFailures
+	out.stubErr = stubErr
 	if len(stubIDs) > 0 {
 		e.announce(folder, stubIDs)
 	}
