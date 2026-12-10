@@ -14,13 +14,15 @@
 <Card title={$t('settingsPanel.category.mailboxes')} bare>
   <!-- a phone does not hand mailboxes to a phone. -->
   {#if !isMobile()}
-    <div class="s2-section phone" data-setting="phone-transfer">
-      <span class="art" aria-hidden="true"><Ph svg={phoneIcon} size={22} /></span>
-      <div class="text">
-        <strong>{$t('phoneTransfer.rowTitle')}</strong>
-        <span>{$t('phoneTransfer.rowHint')}</span>
+    <div class="s2-section" data-setting="phone-transfer">
+      <div class="phone">
+        <span class="art" aria-hidden="true"><Ph svg={phoneIcon} size={22} /></span>
+        <div class="text">
+          <strong>{$t('phoneTransfer.rowTitle')}</strong>
+          <span>{$t('phoneTransfer.rowHint')}</span>
+        </div>
+        <button type="button" class="cal-btn primary" on:click={openPhoneTransfer}>{$t('phoneTransfer.open')}</button>
       </div>
-      <button type="button" class="cal-btn primary" on:click={openPhoneTransfer}>{$t('phoneTransfer.open')}</button>
     </div>
   {/if}
   <div class="s2-section" data-setting="mailboxes">
@@ -37,8 +39,13 @@
 <style>
   .phone {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-3) var(--space-4);
+  }
+
+  .phone :global(.cal-btn) {
+    flex-shrink: 0;
   }
 
   .art {
@@ -50,7 +57,7 @@
   .text {
     display: flex;
     flex-direction: column;
-    flex: 1;
+    flex: 1 1 16rem;
     min-width: 0;
     gap: var(--space-1);
   }
