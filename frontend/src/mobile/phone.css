@@ -87,8 +87,10 @@ html.mobile #app [data-toasts] {
 }
 
 /* a centred desktop dialog becomes a sheet that rises from the bottom edge,
-   as wide as the screen and never taller than what the keyboard leaves. */
-html.mobile .dialog[role="dialog"][aria-modal="true"] {
+   as wide as the screen and never taller than what the keyboard leaves. a
+   plain question with two answers has no field for the keyboard to cover and stays
+   in the centre. */
+html.mobile .dialog[role="dialog"][aria-modal="true"]:not(.question) {
   top: auto;
   bottom: 0;
   left: 0;
