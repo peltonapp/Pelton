@@ -258,12 +258,15 @@
       {copiedDiagnostics ? $t('about.diagnostics.copied') : $t('about.diagnostics.copy')}
     </button>
   </Row>
-  <Row id="about-whats-new" label={$t('whatsnew.title')} hint={$t('whatsnew.rowHint')}>
-    <button type="button" class="s2-btn" on:click={openWhatsNew}>
-      {#if $whatsNewUnseen}<span class="dot" aria-hidden="true"></span>{/if}
-      {$t('whatsnew.open')}
-    </button>
-  </Row>
+  <!-- the notes describe the desktop app and open its screens. -->
+  {#if !isMobile()}
+    <Row id="about-whats-new" label={$t('whatsnew.title')} hint={$t('whatsnew.rowHint')}>
+      <button type="button" class="s2-btn" on:click={openWhatsNew}>
+        {#if $whatsNewUnseen}<span class="dot" aria-hidden="true"></span>{/if}
+        {$t('whatsnew.open')}
+      </button>
+    </Row>
+  {/if}
   <Row id="about-tour" label={$t('setup.runAgain')} hint={$t('setup.runAgain.hint')}>
     <button type="button" class="s2-btn" on:click={() => dispatch('rerunOnboarding')}>
       {$t('setup.runAgain.button')}
