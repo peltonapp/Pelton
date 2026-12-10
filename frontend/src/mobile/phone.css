@@ -104,6 +104,31 @@ html.mobile .dialog[role="dialog"][aria-modal="true"]:not(.question) {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* phone settings list picture choices by name. the generated avatar styles
+   are the exception: the name says little, so each card keeps its sample,
+   small, at the trailing edge. */
+html.mobile [data-setting="avatar-style"] .cards .card {
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+}
+
+html.mobile [data-setting="avatar-style"] .cards .art {
+  display: block;
+  flex-shrink: 0;
+  overflow: visible;
+}
+
+html.mobile [data-setting="avatar-style"] .cards .sample {
+  height: auto;
+  background: none;
+}
+
+html.mobile [data-setting="avatar-style"] .cards .sample img {
+  width: var(--control-height);
+  height: var(--control-height);
+}
+
 /* the menu a long press or a link opens: a sheet at the bottom, not a box at
    the pointer. */
 html.mobile .menu[role="menu"][style] {
