@@ -263,6 +263,39 @@ func (d *DB) ClearBookContacts(ctx context.Context, bookID int64) error {
 	return nil
 }
 
+// KeepContactPaths removes every contact of a book whose path is not listed,
+// which is how a full read of the server drops what is no longer there.
+func (d *DB) KeepContactPaths(ctx context.Context, bookID int64, paths []string) error {
+	keep := make(map[string]bool, len(paths))
+	for _, p := range paths {
+		keep[p] = true
+	}
+	rows, err := d.sql.QueryContext(ctx, `SELECT path FROM contacts WHERE book_id = ?`, bookID)
+	if err != nil {
+		return fmt.Errorf("storage: list contact paths for book %d: %w", bookID, err)
+	}
+	var gone []string
+	for rows.Next() {
+		var p string
+		if err := rows.Scan(&p); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("storage: scan contact path: %w", err)
+		}
+		if !keep[p] {
+			gone = append(gone, p)
+		}
+	}
+	if err := rows.Close(); err != nil {
+		return fmt.Errorf("storage: list contact paths for book %d: %w", bookID, err)
+	}
+	for _, p := range gone {
+		if err := d.DeleteContactByPath(ctx, bookID, p); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 const contactColumns = `id, book_id, path, etag, uid, full_name, organization, title, note, card, updated_at`
 
 // ListContacts returns every contact, by name then address, with their

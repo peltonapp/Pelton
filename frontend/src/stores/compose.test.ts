@@ -91,6 +91,23 @@ describe('reply recipients', () => {
     expect(last().cc).toBe('carol@example.com')
   })
 
+  it('answers the Reply-To address when the message names one', () => {
+    openReply(detail({ replyTo: 'Tickets <ticket-42@example.com>' }), 'plaintext', false)
+    expect(last().to).toBe('Tickets <ticket-42@example.com>')
+    expect(last().cc).toBe('')
+  })
+
+  it('puts the Reply-To address in place of the sender on reply all', () => {
+    openReply(detail({ replyTo: 'list@example.com', toAddresses: 'me@example.com, list@example.com, dave@example.com' }), 'plaintext', true)
+    expect(last().to).toBe('list@example.com, dave@example.com')
+    expect(last().cc).toBe('carol@example.com')
+  })
+
+  it('answers the sender when Reply-To is empty', () => {
+    openReply(detail({ replyTo: '' }), 'plaintext', false)
+    expect(last().to).toBe('Ann <ann@example.com>')
+  })
+
   it('leaves the own address and duplicates out of reply all', () => {
     openReply(detail({ toAddresses: 'ME@example.com, ann@example.com', ccAddresses: 'me@example.com, Ann <ann@example.com>, carol@example.com' }), 'plaintext', true)
     expect(last().to).toBe('Ann <ann@example.com>')

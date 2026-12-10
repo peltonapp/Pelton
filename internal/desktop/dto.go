@@ -213,11 +213,14 @@ type MessageDetailDTO struct {
 	// InReplyTo lists bare parent IDs; unavailable ancestry is an empty list.
 	InReplyTo []string `json:"inReplyTo"`
 	// References lists bare ancestor IDs; unavailable ancestry is an empty list.
-	References   []string `json:"references"`
-	ToAddresses  string   `json:"toAddresses"`
-	CcAddresses  string   `json:"ccAddresses"`
-	BodyPlain    string   `json:"bodyPlain"`
-	BodyHTMLSafe string   `json:"bodyHtmlSafe"`
+	References  []string `json:"references"`
+	ToAddresses string   `json:"toAddresses"`
+	CcAddresses string   `json:"ccAddresses"`
+	// ReplyTo is where the sender asked replies to go, empty when the message
+	// names no such address.
+	ReplyTo      string `json:"replyTo"`
+	BodyPlain    string `json:"bodyPlain"`
+	BodyHTMLSafe string `json:"bodyHtmlSafe"`
 	// BodyQuote is the message as plain text for a reply or forward to quote.
 	// It is BodyPlain when the message has a text part, and the html rendered
 	// down to text when it does not, which is the case BodyPlain is empty for

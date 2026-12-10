@@ -828,9 +828,26 @@ export function newestFirst(): boolean {
   return Date.parse(items[0].date) >= Date.parse(items[items.length - 1].date)
 }
 
+/** listGeneration names the list on screen; it changes whenever another folder, view or search replaces it. */
+export function listGeneration(): number {
+  return loadGeneration
+}
+
 // restoreToList re-inserts a previously removed row (used by undo-delete),
-// keeping the newest-first order by date.
-export function restoreToList(summary: MessageSummary): void {
+// keeping the newest-first order by date. from is the listGeneration the row
+// left; once another list has replaced that one, the row only goes back into
+// its own folder, a view reads its head again, and a search is left alone.
+export function restoreToList(summary: MessageSummary, from?: number): void {
+  if (from !== undefined && from !== loadGeneration) {
+    const sel = currentSelection
+    if (!currentSearch && sel && sel.kind !== 'folder') {
+      void refreshListHead(sel)
+    }
+    if (currentSearch || !sel || sel.kind !== 'folder' || sel.folderId !== summary.folderId) {
+      refreshCountsSoon()
+      return
+    }
+  }
   messageList.update((s) => {
     if (s.status !== 'ready' || !s.data) {
       return s

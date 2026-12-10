@@ -74,6 +74,8 @@
   }
 
   $: messages = conversationOf(threadId === 0 ? undefined : $threadMessages.get(threadId), detail)
+  // the quick reply starts empty for each conversation.
+  $: replyKey = threadId === 0 ? `m${detail.id}` : `t${threadId}`
 
   // conversationOf is the cards to show: the thread, or the opened message on
   // its own until the thread has loaded. A thread that left the opened message
@@ -457,7 +459,9 @@
     </div>
 
     {#if !reading}
-      <QuickReply detail={newestDetail} />
+      {#key replyKey}
+        <QuickReply detail={newestDetail} />
+      {/key}
     {/if}
   </div>
 

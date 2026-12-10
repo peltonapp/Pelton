@@ -340,6 +340,8 @@ export interface MessageDetail extends MessageSummary {
   references: string[]
   toAddresses: string
   ccAddresses: string
+  /** Where the sender asked replies to go; empty or absent when nowhere else. */
+  replyTo?: string
   bodyPlain: string
   // bodyQuote is the message as plain text for a reply or forward to quote:
   // bodyPlain when the message has a text part, and the html rendered down to

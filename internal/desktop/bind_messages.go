@@ -312,6 +312,7 @@ func (a *App) messageDetailFromStored(id int64, m *storage.Message) (MessageDeta
 		References:        references,
 		ToAddresses:       m.ToAddresses,
 		CcAddresses:       m.CcAddresses,
+		ReplyTo:           m.ReplyTo,
 		BodyPlain:         m.BodyPlain,
 		BodyQuote:         quoteText(m.BodyPlain, m.BodyHTML),
 		IsHTML:            m.BodyHTML != "",
