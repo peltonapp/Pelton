@@ -22,7 +22,7 @@
   import { space, openSpace, runSpaceAction, isMailOnlyAction } from './stores/space'
   import { meetingPrepTarget, openMeetingPrep, closeMeetingPrep } from './stores/meetingprep'
   import { mailScreen, openMailScreen, closeMailScreen } from './stores/mailscreen'
-  import { IconMailX, IconChartBar, IconShieldCheck } from '@tabler/icons-svelte'
+  import { IconMailX, IconChartBar, IconShieldCheck, IconDeviceMobile } from '@tabler/icons-svelte'
   import { orderedSpaces, visibleSpaces } from './lib/spaces'
   import { startChat, stopChat } from './stores/chat'
   import { popupIsOpen } from './lib/popups'
@@ -149,6 +149,7 @@
   import { initCoach, toggleSheet } from './stores/coach'
   import { initFirstTips, setTipsSuspended } from './stores/firsttips'
   import { initWhatsNew, markWhatsNewSeen, whatsNewOpen, whatsNewUnseen } from './stores/whatsnew'
+  import { openPhoneTransfer, phoneTransferOpen } from './stores/phonetransfer'
   import { setupRequested } from './stores/setuprun'
   import './lib/palette-setup'
   import { noteAction, noteShortcut } from './lib/coach'
@@ -739,6 +740,15 @@
         hint: '',
         icon: IconShieldCheck,
         run: () => openMailScreen('privacy'),
+      },
+      {
+        id: 'phone-setup',
+        group: 'navigate',
+        label: tr('phoneTransfer.open'),
+        keywords: tr('phoneTransfer.keywords'),
+        hint: '',
+        icon: IconDeviceMobile,
+        run: openPhoneTransfer,
       },
       ...vaultPaletteCommands(tr),
     ]
@@ -2700,6 +2710,12 @@
       on:added={onboardingAddedMailbox}
       on:classic={() => (onboardingClassic = true)}
     />
+  {/await}
+{/if}
+
+{#if $phoneTransferOpen}
+  {#await import('./components/settings2/PhoneTransferDialog.svelte') then m}
+    <svelte:component this={m.default} on:close={() => phoneTransferOpen.set(false)} />
   {/await}
 {/if}
 

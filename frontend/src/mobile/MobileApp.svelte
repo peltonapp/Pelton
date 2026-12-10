@@ -30,7 +30,8 @@
   import { loadSignatures } from '../stores/signatures'
   import { loadOutbox, lastSynced, syncing } from '../stores/outbox'
   import { refreshCountsSoon } from '../stores/sidebarcounts'
-  import { toastError } from '../stores/toast'
+  import { errorMessage, toastError } from '../stores/toast'
+  import Ph from '../components/common/Ph.svelte'
   import { energySaving, getSetting, isDemoMode, setSetting, SettingKeys } from '../lib/api'
   import {
     onEnergySaving,
@@ -57,7 +58,7 @@
   import { stopPinchZoom, watchViewport } from './viewport'
   import { watchStylesheets } from './hover'
   import { setEnergySaving } from './energy'
-  import { notifyPermission } from './native'
+  import { notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
 
   const loadSettings = withStrings(['settings'], () => import('./MobileSettings.svelte'))
@@ -81,6 +82,18 @@
   }
   let legal = false
   let wizardOpen = false
+  // this phone can take mailboxes over from a computer by scanning its codes.
+  let canScan = false
+
+  async function scanFromComputer(): Promise<void> {
+    try {
+      if (await scanTransfer()) {
+        await refreshSidebar()
+      }
+    } catch (err) {
+      toastError(errorMessage(err))
+    }
+  }
   let settingsPage: SettingsPage | null = null
   let phoneEl: HTMLDivElement
   const unsubscribers: Unsubscribe[] = []
@@ -121,6 +134,7 @@
     void loadOutbox()
 
     askNotify = (await notifyPermission()) === 'undetermined'
+    void transferAvailable().then((ok) => (canScan = ok))
     if (!demo) {
       legal = !(await liabilityAccepted().catch(() => true))
       try {
@@ -321,7 +335,7 @@
       <svelte:component this={m.default} {legal} mode={welcome} notifications={askNotify} on:finish={finishOnboarding} />
     {/await}
   {:else if noAccounts}
-    <div class="center">
+    <div class="center column">
       <EmptyState
         icon={icons.mailboxes}
         title={$t('mobile.noAccounts.title')}
@@ -329,6 +343,15 @@
         actionLabel={$t('addMailbox.cta')}
         onAction={() => (wizardOpen = true)}
       />
+      {#if canScan}
+        <div class="from-computer">
+          <button type="button" class="scan-link" on:click={scanFromComputer}>
+            <Ph svg={icons.qrCode} size={18} />
+            <span>{$t('mobile.welcome.mailbox.scan')}</span>
+          </button>
+          <p>{$t('mobile.welcome.mailbox.scanHint')}</p>
+        </div>
+      {/if}
     </div>
   {:else}
     <div class="panes {$phoneLayout}">
@@ -444,6 +467,40 @@
   .pane.side,
   .pane.list {
     border-inline-end: var(--hairline) solid var(--border-default);
+  }
+
+  .center.column {
+    flex-direction: column;
+    gap: var(--space-5);
+  }
+
+  .from-computer {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    max-width: 22rem;
+    text-align: center;
+  }
+
+  .from-computer p {
+    margin: 0;
+    font-size: var(--fz-label);
+    line-height: 1.4;
+    color: var(--text-tertiary);
+  }
+
+  .scan-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-height: var(--target-min);
+    padding: 0 var(--space-4);
+    border: var(--hairline) solid var(--border-default);
+    border-radius: var(--radius-control);
+    background: var(--surface-raised);
+    color: var(--text-primary);
+    font-size: var(--fz-list);
   }
 
   .center {

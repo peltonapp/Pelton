@@ -186,6 +186,7 @@
                 <Ph svg={icons.qrCode} size={22} />
                 <span>{$t('mobile.welcome.mailbox.scan')}</span>
               </button>
+              <p class="scan-hint">{$t('mobile.welcome.mailbox.scanHint')}</p>
             {/if}
             <div class="wizard">
               <AddMailboxWizard embedded offerImport={false} on:added={mailboxAdded} on:done={() => go(index + 1)} />
@@ -368,7 +369,7 @@
     gap: var(--space-4);
     width: 100%;
     min-height: calc(var(--target-min) + var(--space-3));
-    margin-bottom: var(--space-5);
+    margin-bottom: var(--space-2);
     padding: 0 var(--space-4);
     border: var(--hairline) solid var(--border-default);
     border-radius: var(--radius-card);
@@ -376,6 +377,13 @@
     color: var(--text-primary);
     font-size: var(--fz-list);
     text-align: start;
+  }
+
+  .scan-hint {
+    margin: 0 0 var(--space-5);
+    font-size: var(--fz-label);
+    line-height: 1.4;
+    color: var(--text-tertiary);
   }
 
   .wizard {
