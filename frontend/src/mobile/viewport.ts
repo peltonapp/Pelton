@@ -5,7 +5,9 @@
 
 /** fitArea is the box the interface should fill: the visual viewport's height and how far it is scrolled down. */
 export function fitArea(view: Pick<VisualViewport, 'height' | 'offsetTop'> | null, fallback: number): { height: number; top: number } {
-  if (!view) {
+  // WebKit reports no height while a system sheet such as Face ID covers the
+  // app; sizing to that would leave nothing on screen.
+  if (!view || !(view.height > 0)) {
     return { height: fallback, top: 0 }
   }
   return { height: Math.round(view.height), top: Math.max(0, Math.round(view.offsetTop)) }
@@ -37,16 +39,31 @@ export function watchViewport(el: HTMLElement): () => void {
   const view = window.visualViewport ?? null
   const apply = (): void => {
     const { height, top } = fitArea(view, window.innerHeight)
-    el.style.height = `${height}px`
-    el.style.top = `${top}px`
+    if (height > 0) {
+      el.style.height = `${height}px`
+      el.style.top = `${top}px`
+    } else {
+      el.style.removeProperty('height')
+      el.style.removeProperty('top')
+    }
   }
   apply()
+  // a size read while the app was covered or in the background is measured
+  // again once it is in front.
+  const settle = window.setTimeout(apply, 300)
   view?.addEventListener('resize', apply)
   view?.addEventListener('scroll', apply)
   window.addEventListener('resize', apply)
+  window.addEventListener('focus', apply)
+  window.addEventListener('pageshow', apply)
+  document.addEventListener('visibilitychange', apply)
   return () => {
+    window.clearTimeout(settle)
     view?.removeEventListener('resize', apply)
     view?.removeEventListener('scroll', apply)
     window.removeEventListener('resize', apply)
+    window.removeEventListener('focus', apply)
+    window.removeEventListener('pageshow', apply)
+    document.removeEventListener('visibilitychange', apply)
   }
 }

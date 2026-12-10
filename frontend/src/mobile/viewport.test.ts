@@ -10,6 +10,10 @@ describe('fitArea', () => {
     expect(fitArea({ height: 420.4, offsetTop: 210.6 }, 800)).toEqual({ height: 420, top: 211 })
   })
 
+  it('falls back to the window when the visual viewport has no height', () => {
+    expect(fitArea({ height: 0, offsetTop: 0 }, 800)).toEqual({ height: 800, top: 0 })
+  })
+
   it('never places the interface above the screen', () => {
     expect(fitArea({ height: 800, offsetTop: -4 }, 800)).toEqual({ height: 800, top: 0 })
   })
