@@ -422,6 +422,9 @@
     inset: 0;
     display: grid;
     grid-template-columns: 1fr;
+    /* the panes hold only positioned content, so the row needs its height
+       spelled out or it collapses to nothing. */
+    grid-template-rows: minmax(0, 1fr);
   }
 
   .panes.split {
