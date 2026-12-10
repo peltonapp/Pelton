@@ -546,6 +546,7 @@ const de: Record<string, string> = {
   'about.madeBy': 'Erstellt von',
   'about.builtWith': 'Erstellt mit Wails, Svelte und Go.',
   'about.tagline': 'Ein quelloffener Desktop-Mailclient.',
+  'about.taglinePhone': 'Ein quelloffener Mailclient.',
   'about.update.label': 'Auf Updates prüfen',
   'about.update.off': 'Aus',
   'about.update.startup': 'Bei jedem Start',
