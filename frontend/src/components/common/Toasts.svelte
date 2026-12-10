@@ -58,7 +58,7 @@
 
 <div class="sr-only" role="status">{politeText}</div>
 <div class="sr-only" role="alert">{alertText}</div>
-<div class={`stack ${position}`}>
+<div class={`stack ${position}`} data-toasts>
   {#each $toasts as toast (toast.id)}
     <!-- svelte-ignore a11y-no-static-element-interactions -->
     <div

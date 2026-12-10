@@ -78,7 +78,7 @@ html.mobile .lock .quit {
 }
 
 /* toasts sit centred above the bottom bar rather than in a desktop corner. */
-html.mobile #app .stack {
+html.mobile #app [data-toasts] {
   left: 0;
   right: 0;
   bottom: calc(env(safe-area-inset-bottom) + var(--mobile-bar-height));
