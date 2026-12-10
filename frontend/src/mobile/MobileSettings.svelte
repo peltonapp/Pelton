@@ -11,9 +11,10 @@
   import { settingsGroups2, loadPage, type SettingsPage } from '../lib/settings2'
   import { errorMessage, toastError } from '../stores/toast'
   import { t } from '../lib/i18n'
-  import { sidebar, refreshSidebar } from '../stores/accounts'
-  import { askConfirm } from '../stores/confirm'
-  import { deleteAccount } from '../lib/api'
+  import { sidebar } from '../stores/accounts'
+  import { accountLabel } from '../lib/format'
+  import Avatar from '../components/common/Avatar.svelte'
+  import MobileMailbox from './MobileMailbox.svelte'
   import { openURL } from '../lib/browser'
   import { termsUrl } from '../lib/liability'
   import { APP } from '../lib/app-info'
@@ -27,8 +28,10 @@
 
   /** The page open over the list, or null for the list; the parent keeps it so back can close it. */
   export let page: SettingsPage | null = null
+  /** The mailbox open over the list, or null; kept by the parent like the page. */
+  export let mailbox: Account | null = null
 
-  const dispatch = createEventDispatcher<{ close: void; open: SettingsPage; back: void; rerunOnboarding: void }>()
+  const dispatch = createEventDispatcher<{ close: void; open: SettingsPage; openMailbox: Account; back: void; rerunOnboarding: void }>()
 
   const groups = [
     { key: '', label: '' },
@@ -45,26 +48,6 @@
     { label: 'mobile.legal.imprint', url: () => imprintUrl },
     { label: 'mobile.legal.support', url: () => APP.issues },
   ]
-
-  // removing a mailbox deletes it and its mail from the phone, after a
-  // confirmation; the server is not touched.
-  async function remove(account: Account): Promise<void> {
-    const ok = await askConfirm({
-      title: $t('mobile.removeMailbox.title').replace('{email}', account.email),
-      body: $t('mobile.removeMailbox.body'),
-      confirmLabel: $t('mobile.removeMailbox.confirm'),
-      danger: true,
-    })
-    if (!ok) {
-      return
-    }
-    try {
-      await deleteAccount(account.id)
-      await refreshSidebar()
-    } catch (err) {
-      toastError(errorMessage(err))
-    }
-  }
 
   let component: ComponentType | null = null
   let loadedKey = ''
@@ -153,9 +136,13 @@
         <ul>
           {#each accounts as account (account.id)}
             <li>
-              <button type="button" class="item stacked" on:click={() => void remove(account)}>
-                <span class="name">{account.email}</span>
-                <span class="danger">{$t('mobile.removeMailbox.row')}</span>
+              <button type="button" class="item" on:click={() => dispatch('openMailbox', account)}>
+                <Avatar name={account.displayName} email={account.email} size={28} />
+                <span class="name two">
+                  {#if accountLabel(account) !== account.email}<span>{accountLabel(account)}</span>{/if}
+                  <span class="sub">{account.email}</span>
+                </span>
+                <span class="chevron" aria-hidden="true"><Ph svg={icons.forwardChevron} size={16} /></span>
               </button>
             </li>
           {/each}
@@ -199,6 +186,22 @@
           <div class="state"><Spinner label={$t('common.spinner.loading')} /></div>
         {/if}
       </div>
+    </div>
+  </section>
+{/if}
+
+{#if mailbox}
+  <section class="screen pushed" aria-label={mailbox.email} transition:fly={{ x: 400, opacity: 1, duration: phoneDuration(260) }} use:edgeBack={{ onBack: () => dispatch('back') }}>
+    <header class="bar">
+      <button type="button" class="tool back" on:click={() => dispatch('back')}>
+        <Ph svg={icons.back} size={22} />
+        <span>{$t('settings.title')}</span>
+      </button>
+    </header>
+    <div class="scroll">
+      {#key mailbox.id}
+        <MobileMailbox account={mailbox} on:back={() => dispatch('back')} />
+      {/key}
     </div>
   </section>
 {/if}
@@ -314,21 +317,17 @@
     color: var(--text-tertiary);
   }
 
-  .item.stacked {
+  .name.two {
+    display: flex;
     flex-direction: column;
-    align-items: flex-start;
-    justify-content: center;
     gap: var(--space-1);
     padding-block: var(--space-3);
-  }
-
-  .item.stacked .name {
     overflow-wrap: anywhere;
   }
 
-  .danger {
+  .name.two span + .sub {
     font-size: var(--fz-label);
-    color: var(--danger);
+    color: var(--text-tertiary);
   }
 
   .state {

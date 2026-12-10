@@ -33,7 +33,6 @@
 
   $: ready = canCreate({ ids: [...chosen], confirmed, needsPassphrase, passphrase })
   $: allChosen = accounts.length > 0 && chosen.size === accounts.length
-  $: codeGroups = shown ? (shown.code.match(/.{1,4}/g) ?? [shown.code]) : []
 
   onMount(async () => {
     try {
@@ -141,9 +140,7 @@
             <span class="num" aria-hidden="true">3</span>
             <span class="type">
               <span>{$t('phoneTransfer.codeLabel')}</span>
-              <code class="code" aria-label={$t('phoneTransfer.codeLabel')}>
-                {#each codeGroups as group}<span>{group}</span>{/each}
-              </code>
+              <code class="code" aria-label={$t('phoneTransfer.codeLabel')}>{shown.code}</code>
             </span>
           </li>
         </ol>
@@ -459,23 +456,19 @@
   }
 
   .code {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    font-family: var(--font-mono);
-    font-size: var(--fz-heading);
-    font-weight: var(--fw-medium);
-    letter-spacing: 0.08em;
-    color: var(--text-primary);
-    -webkit-user-select: text;
-    user-select: text;
-  }
-
-  .code span {
-    padding: var(--space-1) var(--space-2);
+    align-self: flex-start;
+    padding: var(--space-2) var(--space-3);
     border: var(--hairline) solid var(--border-default);
     border-radius: var(--radius-control);
     background: var(--surface-sunken);
+    font-family: var(--font-mono);
+    font-size: var(--fz-heading);
+    font-weight: var(--fw-medium);
+    letter-spacing: 0.12em;
+    color: var(--text-primary);
+    overflow-wrap: anywhere;
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   .timer {

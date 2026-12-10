@@ -61,7 +61,7 @@
   import { notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
 
-  const loadSettings = withStrings(['settings'], () => import('./MobileSettings.svelte'))
+  const loadSettings = withStrings(['settings', 'wizard'],() => import('./MobileSettings.svelte'))
   const loadWelcome = withStrings(['onboarding', 'wizard'], () => import('./MobileWelcome.svelte'))
 
   let ready = false
@@ -95,6 +95,7 @@
     }
   }
   let settingsPage: SettingsPage | null = null
+  let settingsMailbox: import('../lib/types').Account | null = null
   let phoneEl: HTMLDivElement
   const unsubscribers: Unsubscribe[] = []
 
@@ -224,6 +225,7 @@
   $: settingsOpen = $layers.includes('settings')
   $: if (!$layers.includes('settingsPage')) {
     settingsPage = null
+    settingsMailbox = null
   }
 
   $: onboardingShown = !ready || welcome !== null || noAccounts
@@ -256,6 +258,7 @@
       clearSearch()
     } else if (layer === 'settingsPage') {
       settingsPage = null
+      settingsMailbox = null
     }
   }
 
@@ -397,7 +400,12 @@
         <svelte:component
           this={m.default}
           page={settingsPage}
+          mailbox={settingsMailbox}
           on:open={(e) => openSettingsPage(e.detail)}
+          on:openMailbox={(e) => {
+            settingsMailbox = e.detail
+            openLayer('settingsPage')
+          }}
           on:back={() => back('settingsPage')}
           on:close={closeSettings}
           on:rerunOnboarding={rerunSetup}
