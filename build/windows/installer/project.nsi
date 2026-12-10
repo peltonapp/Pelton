@@ -31,13 +31,13 @@ Unicode true
 ####
 ## !define REQUEST_EXECUTION_LEVEL "admin"            # Default "admin"  see also https://nsis.sourceforge.io/Docs/Chapter4.html
 ####
-## MultiUser (per-machine vs per-user install choice) needs "Highest" instead
-## of the default "admin" so the installer can run un-elevated and offer to
-## elevate only if the user picks the all-users option. Must be set before
+## The installer starts without administrator rights, so installing just for
+## the current user never asks for them. Choosing all users hands over to an
+## elevated copy of the installer (see pelton.elevate). Must be set before
 ## wails_tools.nsh is included, since it only defines REQUEST_EXECUTION_LEVEL
 ## if nothing has already.
 ####
-!define REQUEST_EXECUTION_LEVEL "Highest"
+!define REQUEST_EXECUTION_LEVEL "user"
 ####
 ## Build channel. The nightly workflow writes a channel.nsh next to this file
 ## containing `!define PELTON_NIGHTLY`; a normal release build has no such file
@@ -86,16 +86,23 @@ ManifestDPIAware true
 
 ####
 ## Per-machine (all users, needs admin) vs per-user (no admin) install choice.
-## Defaults preserve the old behavior (all users) unless the user picks the
-## other option on the new page this adds.
+## MultiUser supplies the two install modes; the page that offers them is
+## Pelton's own (pelton.modePage), since MultiUser's page only exists for an
+## installer that already runs elevated.
 ####
-!define MULTIUSER_EXECUTIONLEVEL Highest
+!define MULTIUSER_EXECUTIONLEVEL Standard
 !define MULTIUSER_MUI
 !define MULTIUSER_INSTALLMODE_COMMANDLINE
 !define MULTIUSER_INSTALLMODE_DEFAULT_REGISTRY_KEY "Software\${INFO_COMPANYNAME}\${INFO_PRODUCTNAME}"
 !define MULTIUSER_INSTALLMODE_INSTDIR "${INFO_PRODUCTNAME}"
 !define MULTIUSER_USE_PROGRAMFILES64
 !include "MultiUser.nsh"
+!include "nsDialogs.nsh"
+
+Var pelton.ModeFixed   ; "1" when the command line chose the install mode
+Var pelton.PreferAll   ; "1" when an all-users copy is already installed
+Var pelton.ModeMe
+Var pelton.ModeAll
 
 !insertmacro MUI_PAGE_WELCOME # Welcome to the installer page.
 !insertmacro MUI_PAGE_LICENSE "..\..\..\LICENSE" # GPL-3.0. Kept in the original English text on every install
@@ -131,7 +138,7 @@ ManifestDPIAware true
     !insertmacro MUI_PAGE_LICENSE "nightly.txt"
 !endif
 
-!insertmacro MULTIUSER_PAGE_INSTALLMODE # All users (admin) vs just me (no admin).
+Page custom pelton.modePage pelton.modePageLeave # Just me (no admin) vs all users (asks for admin).
 !insertmacro MUI_PAGE_DIRECTORY # In which folder install page.
 !insertmacro MUI_PAGE_COMPONENTS # Which shortcuts to create.
 !insertmacro MUI_PAGE_INSTFILES # Installing page.
@@ -201,28 +208,154 @@ ShowInstDetails show # This will always show the installation details.
 !macroend
 
 Function .onInit
+   ${GetParameters} $R0
 !ifdef PELTON_NIGHTLY
    ; before the installer ui is even up, so nobody double-clicks their way past
-   ; the page below without registering what they downloaded.
+   ; the page below without registering what they downloaded. The elevated
+   ; copy does not ask a second time.
+   ClearErrors
+   ${GetOptions} $R0 "/Elevated" $R1
+   ${IfNot} ${Errors}
+       Goto pelton_nightly_ok
+   ${EndIf}
    MessageBox MB_YESNO|MB_ICONEXCLAMATION|MB_DEFBUTTON2 "This is a NIGHTLY build of ${INFO_PRODUCTNAME}, not a release.$\r$\n$\r$\nIt is untested, expected to be broken, and can lose or damage email. Do not use it with your real inbox.$\r$\n$\r$\nContinue installing?" IDYES pelton_nightly_ok
        Quit
    pelton_nightly_ok:
 !endif
-   !insertmacro MULTIUSER_INIT # reads/handles the all-users vs per-user choice first; may relaunch elevated.
-   ${If} $MultiUser.InstallMode == "AllUsers"
-       UserInfo::GetAccountType
-       Pop $0
-       ${If} $0 != "Admin"
-           MessageBox MB_OK|MB_ICONEXCLAMATION "Installing ${INFO_PRODUCTNAME} for all users requires administrator rights.$\r$\n$\r$\nRe-run this installer as an administrator, or choose $\"Install just for me$\" instead."
-           Quit
+   ; R0 command line, R2 account type ("Admin" only when running elevated).
+   UserInfo::GetAccountType
+   Pop $R2
+   StrCpy $pelton.ModeFixed "0"
+   StrCpy $pelton.PreferAll "0"
+   ClearErrors
+   ${GetOptions} $R0 "/AllUsers" $R1
+   ${IfNot} ${Errors}
+       StrCpy $pelton.ModeFixed "1"
+       ${If} $R2 != "Admin"
+           Call pelton.elevate
+       ${EndIf}
+   ${EndIf}
+   ClearErrors
+   ${GetOptions} $R0 "/CurrentUser" $R1
+   ${IfNot} ${Errors}
+       StrCpy $pelton.ModeFixed "1"
+   ${EndIf}
+   ClearErrors
+   !insertmacro MULTIUSER_INIT # per-user unless /AllUsers was passed.
+   ${If} $pelton.ModeFixed != "1"
+       ; an all-users copy that is already installed is updated in place
+       ; rather than joined by a second, per-user one.
+       SetRegView 64
+       ReadRegStr $R1 HKLM "${UNINST_KEY}" "UninstallString"
+       SetRegView lastused
+       ${If} $R1 != ""
+           ${If} $R2 == "Admin"
+               Call MultiUser.InstallMode.AllUsers
+           ${ElseIf} ${Silent}
+               StrCpy $R0 "$R0 /AllUsers"
+               Call pelton.elevate
+           ${Else}
+               StrCpy $pelton.PreferAll "1"
+           ${EndIf}
        ${EndIf}
    ${EndIf}
    !insertmacro MUI_LANGDLL_DISPLAY # ask which of the installer languages above to use
    !insertmacro wails.checkArchitecture
 FunctionEnd
 
+; pelton.elevate hands the install over to a copy of this installer running
+; with administrator rights, passing the command line in $R0, and ends this
+; one. A copy that was already handed over does not try again.
+Function pelton.elevate
+   ClearErrors
+   ${GetOptions} $R0 "/Elevated" $R1
+   ${IfNot} ${Errors}
+       MessageBox MB_OK|MB_ICONEXCLAMATION "Installing ${INFO_PRODUCTNAME} for everyone on this computer requires administrator rights." /SD IDOK
+       SetErrorLevel 740
+       Quit
+   ${EndIf}
+   ClearErrors
+   ExecShellWait "runas" "$EXEPATH" "$R0 /Elevated"
+   ${If} ${Errors}
+       MessageBox MB_OK|MB_ICONEXCLAMATION "Administrator rights were not granted, so ${INFO_PRODUCTNAME} was not installed for everyone on this computer.$\r$\n$\r$\nRun the installer again and choose $\"Just for me$\" to install without them." /SD IDOK
+       SetErrorLevel 740
+   ${EndIf}
+   Quit
+FunctionEnd
+
+Function pelton.modePage
+   ${If} $pelton.ModeFixed == "1"
+       Abort
+   ${EndIf}
+   !insertmacro MUI_HEADER_TEXT "Choose who to install for" "${INFO_PRODUCTNAME} can be installed for you alone or for everyone using this computer."
+   nsDialogs::Create 1018
+   Pop $0
+   ${If} $0 == error
+       Abort
+   ${EndIf}
+   ${NSD_CreateRadioButton} 0 4u 100% 12u "Just for me"
+   Pop $pelton.ModeMe
+   ${NSD_CreateLabel} 12u 18u -12u 20u "Installs into your own account. No administrator rights are needed."
+   Pop $0
+   ${NSD_CreateRadioButton} 0 48u 100% 12u "For everyone on this computer"
+   Pop $pelton.ModeAll
+   ${NSD_CreateLabel} 12u 62u -12u 20u "Installs into Program Files. Windows asks for administrator rights before the installation starts."
+   Pop $0
+   ${If} $MultiUser.InstallMode == "AllUsers"
+   ${OrIf} $pelton.PreferAll == "1"
+       ${NSD_Check} $pelton.ModeAll
+   ${Else}
+       ${NSD_Check} $pelton.ModeMe
+   ${EndIf}
+   nsDialogs::Show
+FunctionEnd
+
+Function pelton.modePageLeave
+   ${NSD_GetState} $pelton.ModeAll $0
+   ${If} $0 != ${BST_CHECKED}
+       Call MultiUser.InstallMode.CurrentUser
+       Return
+   ${EndIf}
+   UserInfo::GetAccountType
+   Pop $1
+   ${If} $1 == "Admin"
+       Call MultiUser.InstallMode.AllUsers
+       Return
+   ${EndIf}
+   ; the elevated copy starts over with the choice already made; this one
+   ; stays on the page if Windows was told no.
+   ClearErrors
+   ExecShell "runas" "$EXEPATH" "/AllUsers /Elevated"
+   ${If} ${Errors}
+       MessageBox MB_OK|MB_ICONEXCLAMATION "Administrator rights were not granted. Choose $\"Just for me$\" to install without them, or try again."
+       Abort
+   ${EndIf}
+   Quit
+FunctionEnd
+
 Function un.onInit
-   !insertmacro MULTIUSER_UNINIT # recovers the install mode this copy was installed with.
+   ${un.GetParameters} $R0
+   !insertmacro MULTIUSER_UNINIT # per-user, corrected below for an all-users copy.
+   ; the all-users copy is the one Windows lists under HKLM; removing it
+   ; needs administrator rights, which the uninstaller asks for itself.
+   SetRegView 64
+   ReadRegStr $R1 HKLM "${UNINST_KEY}" "UninstallString"
+   SetRegView lastused
+   ${If} $R1 == "$\"$INSTDIR\uninstall.exe$\""
+       UserInfo::GetAccountType
+       Pop $R2
+       ${If} $R2 == "Admin"
+           Call un.MultiUser.InstallMode.AllUsers
+       ${Else}
+           ClearErrors
+           ExecShellWait "runas" "$INSTDIR\uninstall.exe" "$R0"
+           ${If} ${Errors}
+               MessageBox MB_OK|MB_ICONEXCLAMATION "Removing this copy of ${INFO_PRODUCTNAME} requires administrator rights, which were not granted." /SD IDOK
+               SetErrorLevel 740
+           ${EndIf}
+           Quit
+       ${EndIf}
+   ${EndIf}
    !insertmacro MUI_UNGETLANGUAGE
    MessageBox MB_YESNO|MB_ICONQUESTION "Are you sure you want to completely remove ${INFO_PRODUCTNAME} and all of its components?" IDYES un_confirmed
        Quit
