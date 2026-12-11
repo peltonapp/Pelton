@@ -13,6 +13,7 @@ const fr: Record<string, string> = {
   'menu.exportPdf': 'Exporter le message en PDF…',
   'menu.exportEml': 'Exporter le message en .eml…',
   'messageList.bulk.exportEml': 'Exporter les messages sélectionnés en .eml…',
+  'messageList.bulk.more': 'Autres actions',
   'messageList.bulk.exportEmlCount': 'Exporter {n} messages en .eml…',
   'export.eml.done': 'Message exporté.',
   'export.eml.doneCount': '{n} messages exportés.',
@@ -1763,6 +1764,14 @@ const fr: Record<string, string> = {
   'contacts.harvest.toggle': 'Apprendre les adresses du courrier',
   'contacts.harvest.hint': 'La complétion retient chaque adresse à qui vous écrivez ou qui vous écrit. Désactivée, elle ne propose que les contacts de vos carnets.',
   'reader.colors.forSender': "S'applique à tous les messages de {who}",
+  'whatsnew.count': '{count} nouveautés',
+  'whatsnew.lead': "Les plus grandes d'abord, puis le reste par domaine. Choisissez-en une pour l'essayer.",
+  'whatsnew.highlights': 'Points forts',
+  'whatsnew.group.spaces': 'Espaces',
+  'whatsnew.group.mail': 'Courrier et rédaction',
+  'whatsnew.group.reading': 'Lecture et navigation',
+  'whatsnew.group.calendar': 'Agenda et contacts',
+  'whatsnew.group.privacy': 'Confidentialité et sécurité',
 }
 
 export default fr

@@ -280,7 +280,7 @@ func attachmentLeaf(a Attachment) part {
 		contentType: attachmentContentType(a),
 		headers: [][2]string{
 			{headerContentTransferEncoding, cteBase64},
-			{headerContentDisposition, dispositionAttachment + "; filename=\"" + a.Filename + "\""},
+			{headerContentDisposition, disposition(dispositionAttachment, a.Filename)},
 		},
 		body: base64Body(a.Content),
 	}
@@ -291,7 +291,7 @@ func inlineLeaf(a Attachment) part {
 		contentType: attachmentContentType(a),
 		headers: [][2]string{
 			{headerContentTransferEncoding, cteBase64},
-			{headerContentDisposition, dispositionInline + "; filename=\"" + a.Filename + "\""},
+			{headerContentDisposition, disposition(dispositionInline, a.Filename)},
 			{headerContentID, "<" + a.ContentID + ">"},
 		},
 		body: base64Body(a.Content),

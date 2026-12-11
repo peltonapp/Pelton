@@ -13,6 +13,7 @@ const ar: Record<string, string> = {
   'menu.exportPdf': 'تصدير الرسالة كملف PDF…',
   'menu.exportEml': 'تصدير الرسالة كملف eml…',
   'messageList.bulk.exportEml': 'تصدير الرسائل المحددة كملفات eml…',
+  'messageList.bulk.more': 'إجراءات أخرى',
   'messageList.bulk.exportEmlCount': 'تصدير {n} رسائل كملفات eml…',
   'export.eml.done': 'تم تصدير الرسالة.',
   'export.eml.doneCount': 'تم تصدير {n} رسائل.',
@@ -1763,6 +1764,14 @@ const ar: Record<string, string> = {
   'contacts.harvest.toggle': 'تعلّم العناوين من البريد',
   'contacts.harvest.hint': 'يتذكر الإكمال التلقائي كل عنوان تكتب إليه أو تتلقى منه. عند الإيقاف، يعرض فقط جهات الاتصال الموجودة في دفاتر عناوينك.',
   'reader.colors.forSender': 'ينطبق على كل البريد من {who}',
+  'whatsnew.count': 'الإضافات: {count}',
+  'whatsnew.lead': 'الأكبر أولًا، ثم البقية حسب المجال. اختر واحدة لتجربتها.',
+  'whatsnew.highlights': 'أبرز الإضافات',
+  'whatsnew.group.spaces': 'المساحات',
+  'whatsnew.group.mail': 'البريد والكتابة',
+  'whatsnew.group.reading': 'القراءة والتنقل',
+  'whatsnew.group.calendar': 'التقويم وجهات الاتصال',
+  'whatsnew.group.privacy': 'الخصوصية والأمان',
 }
 
 export default ar
