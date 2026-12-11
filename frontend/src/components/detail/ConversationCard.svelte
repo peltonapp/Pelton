@@ -244,7 +244,7 @@
   .body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     padding: var(--space-2) var(--space-4) var(--space-4);
   }
 

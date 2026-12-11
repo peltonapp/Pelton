@@ -1722,9 +1722,10 @@
     line-height: var(--reading-leading);
   }
 
+  /* the new design's card spaces the parts of the body itself. */
   .remote-bar.tight {
     gap: var(--space-2);
-    margin-bottom: var(--space-2);
+    margin-bottom: 0;
     padding: var(--space-1) var(--space-2);
   }
 
@@ -1748,7 +1749,6 @@
     flex-wrap: wrap;
     align-items: center;
     gap: var(--space-2);
-    margin-bottom: var(--space-2);
   }
 
   .reader-line .end {
@@ -1759,7 +1759,6 @@
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
-    margin-bottom: var(--space-2);
     padding: var(--space-2);
     border: var(--hairline) solid var(--border-subtle);
     border-radius: var(--radius-control);
