@@ -2652,7 +2652,7 @@ export function IsDevMode(): $CancellablePromise<boolean> {
 }
 
 /**
- * IsFullscreen reports whether the window is fullscreen.
+ * IsFullscreen reports whether the window it is called from is fullscreen.
  */
 export function IsFullscreen(): $CancellablePromise<boolean> {
     return $Call.ByID(1729419047);
