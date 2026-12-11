@@ -48,6 +48,8 @@
   // while a drag from the list's left edge pulls the drawer out, it follows
   // the finger; once let go it settles where it rests.
   let navEl: HTMLElement
+  // the dimmed list beside the drawer; a push to the left there moves the drawer too.
+  let scrimEl: HTMLButtonElement | null = null
   let width = 0
   $: if (navEl) follow(peek)
 
@@ -70,6 +72,7 @@
     <button
       type="button"
       class="scrim"
+      bind:this={scrimEl}
       aria-label={$t('action.close')}
       style:opacity={scrimOpacity}
       transition:fade={{ duration: phoneDuration(170) }}
@@ -82,7 +85,7 @@
     bind:this={navEl}
     in:fly={{ x: -320, opacity: 1, duration: pulled || persistent ? 0 : phoneDuration(260) }}
     out:fly={{ x: -320, opacity: 1, duration: persistent ? 0 : phoneDuration(260) }}
-    use:dragDismiss={{ direction: 'left', onDismiss: () => dispatch('close'), enabled: !persistent }}
+    use:dragDismiss={{ direction: 'left', onDismiss: () => dispatch('close'), enabled: !persistent, also: scrimEl }}
   >
     <header class="head">
       <h2>{$t('mobile.mailboxes')}</h2>
@@ -168,6 +171,7 @@
     inset: 0;
     border: none;
     background: var(--scrim);
+    touch-action: none;
   }
 
   .drawer {

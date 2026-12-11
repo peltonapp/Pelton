@@ -13,6 +13,8 @@ export interface DragDismissOptions {
   onDismiss: () => void
   /** Off for an element that stays, as the mailboxes beside the list on the widest screens. */
   enabled?: boolean
+  /** Another element a drag may start on, as the dimmed list beside the drawer. */
+  also?: HTMLElement | null
 }
 
 /** dismissShift is how far a drag of (dx, dy) moves an element that leaves the given way: never the other way. */
@@ -71,7 +73,7 @@ export function dragDismiss(node: HTMLElement, options: DragDismissOptions): { u
         return
       }
       engaged = true
-      node.setPointerCapture?.(event.pointerId)
+      ;(event.currentTarget as HTMLElement | null)?.setPointerCapture?.(event.pointerId)
     }
     place(dismissShift(current.direction, dx, dy), false)
   }
@@ -110,21 +112,45 @@ export function dragDismiss(node: HTMLElement, options: DragDismissOptions): { u
     }
   }
 
-  node.addEventListener('pointerdown', down)
-  node.addEventListener('pointermove', move)
-  node.addEventListener('pointerup', up)
-  node.addEventListener('pointercancel', cancel)
-  node.addEventListener('click', click, true)
+  const listen = (el: HTMLElement): void => {
+    el.addEventListener('pointerdown', down)
+    el.addEventListener('pointermove', move)
+    el.addEventListener('pointerup', up)
+    el.addEventListener('pointercancel', cancel)
+    el.addEventListener('click', click, true)
+  }
+  const unlisten = (el: HTMLElement): void => {
+    el.removeEventListener('pointerdown', down)
+    el.removeEventListener('pointermove', move)
+    el.removeEventListener('pointerup', up)
+    el.removeEventListener('pointercancel', cancel)
+    el.removeEventListener('click', click, true)
+  }
+
+  listen(node)
+  let also = options.also ?? null
+  if (also) {
+    listen(also)
+  }
   return {
     update(next) {
       current = next
+      const wanted = next.also ?? null
+      if (wanted !== also) {
+        if (also) {
+          unlisten(also)
+        }
+        also = wanted
+        if (also) {
+          listen(also)
+        }
+      }
     },
     destroy() {
-      node.removeEventListener('pointerdown', down)
-      node.removeEventListener('pointermove', move)
-      node.removeEventListener('pointerup', up)
-      node.removeEventListener('pointercancel', cancel)
-      node.removeEventListener('click', click, true)
+      unlisten(node)
+      if (also) {
+        unlisten(also)
+      }
     },
   }
 }
