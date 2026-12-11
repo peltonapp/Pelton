@@ -1762,6 +1762,8 @@ const ru: Record<string, string> = {
   'contacts.books.field.collection': 'Путь к адресной книге',
   'contacts.harvest.toggle': 'Получать адреса из почты',
   'contacts.harvest.hint': 'Автозаполнение запоминает каждый адрес, на который вы пишете или с которого отправляете. Если отключено, то предлагаются только контакты из ваших адресных книг.',
+  'insights.mailboxes.title': 'Почтовые ящики',
+  'insights.mailboxes.share': '{n}% хранимой почты',
 }
 
 export default ru

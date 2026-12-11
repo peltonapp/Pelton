@@ -1762,6 +1762,8 @@ const ar: Record<string, string> = {
   'contacts.books.field.collection': 'مسار دفتر العناوين',
   'contacts.harvest.toggle': 'تعلّم العناوين من البريد',
   'contacts.harvest.hint': 'يتذكر الإكمال التلقائي كل عنوان تكتب إليه أو تتلقى منه. عند الإيقاف، يعرض فقط جهات الاتصال الموجودة في دفاتر عناوينك.',
+  'insights.mailboxes.title': 'صناديق البريد',
+  'insights.mailboxes.share': '{n}% من البريد المخزَّن',
 }
 
 export default ar

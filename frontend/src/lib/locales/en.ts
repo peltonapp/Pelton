@@ -4991,6 +4991,8 @@ const en: Record<string, string> = {
   'insights.storage.senders': 'Biggest senders',
   'insights.storage.attachments': 'Biggest attachments',
   'insights.storage.noAttachments': 'No attachments stored.',
+  'insights.mailboxes.title': 'Mailboxes',
+  'insights.mailboxes.share': '{n}% of stored mail',
   'insights.volume.title': 'Volume',
   'insights.volume.received': 'received',
   'insights.volume.sent': 'sent',

@@ -1762,6 +1762,8 @@ const de: Record<string, string> = {
   'contacts.books.field.collection': 'Pfad des Adressbuchs',
   'contacts.harvest.toggle': 'Adressen aus Mail lernen',
   'contacts.harvest.hint': 'Die Autovervollständigung merkt sich jede Adresse, an die du schreibst oder von der du hörst. Ausgeschaltet bietet sie nur die Kontakte aus deinen Adressbüchern an.',
+  'insights.mailboxes.title': 'Postfächer',
+  'insights.mailboxes.share': '{n} % der gespeicherten Mail',
 }
 
 export default de

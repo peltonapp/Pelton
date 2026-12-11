@@ -1762,6 +1762,8 @@ const es: Record<string, string> = {
   'contacts.books.field.collection': 'Ruta de la libreta',
   'contacts.harvest.toggle': 'Aprender direcciones del correo',
   'contacts.harvest.hint': 'El autocompletado recuerda cada dirección a la que escribes o de la que recibes. Desactivado, solo ofrece los contactos de tus libretas.',
+  'insights.mailboxes.title': 'Buzones',
+  'insights.mailboxes.share': '{n} % del correo almacenado',
 }
 
 export default es
