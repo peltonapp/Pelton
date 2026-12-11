@@ -29,6 +29,7 @@ export type StringArea =
   | 'projects'
   | 'tasks'
   | 'newsletters'
+  | 'inboxrun'
   | 'attachments'
   | 'passport'
   | 'vault'
@@ -46,7 +47,7 @@ export const stringAreas: Record<StringArea, string[]> = {
     'chat.share.action', 'chat.share.keywords', 'chat.signin', 'chat.verify.thisDevice',
     'chatSettings.enabled', 'coach', 'common', 'compose', 'confirm', 'contacts', 'crash',
     'dateHint.mark', 'design', 'detail', 'export', 'feeds', 'flagColor', 'focus', 'folders',
-    'followUp', 'history', 'import.entry', 'import.files.title', 'importExport', 'inboxZero',
+    'followUp', 'history', 'import.entry', 'inboxRun.entry', 'import.files.title', 'importExport', 'inboxZero',
     'insights.duration', 'insights.keywords', 'language.custom', 'layout', 'liability', 'links',
     'list.header', 'list.selectAll', 'mailboxes.cancel', 'mailboxes.colorHint',
     'mailboxes.export.failed', 'mailboxes.fromNameHint', 'mailboxes.localLabel',
@@ -91,7 +92,7 @@ export const stringAreas: Record<StringArea, string[]> = {
   settings: [
     'about', 'addressBook', 'applock.settings', 'autoEncrypt', 'calendarSettings', 'chat.setup',
     'chat.unlock', 'chatSettings', 'cli', 'composing', 'encryption', 'external', 'feedSettings',
-    'iconPicker', 'imageAllowlist', 'import.tb.title', 'insights', 'language', 'list', 'mailboxes',
+    'iconPicker', 'imageAllowlist', 'import.tb.title', 'inboxRun.settings', 'insights', 'language', 'list', 'mailboxes',
     'mcp', 'nightly.appName', 'notesSettings', 'notify', 'onboarding.accentTitle',
     'onboarding.extras', 'onboarding.flagopt', 'onboarding.font', 'preview', 'projects.settings',
     'promiseSettings', 'quickCompose.settings', 'sendCheck.setting', 'settings.list', 'settings2',
@@ -114,6 +115,7 @@ export const stringAreas: Record<StringArea, string[]> = {
   projects: ['projects'],
   tasks: ['tasks.conflict', 'tasks.empty', 'tasks.emptyDetail'],
   newsletters: ['newsletters'],
+  inboxrun: ['inboxRun'],
   attachments: ['attachments'],
   passport: ['passport.change', 'passport.history', 'passport.what', 'shield'],
   vault: ['mailvault.recovery', 'mailvault.temp'],
