@@ -177,8 +177,9 @@ function push(state: RunState, step: Omit<RunStep, 'id'>): RunState {
  * decide records a decision on the mail on screen and moves on to the next
  * one; the run ends after the last. The token undoes the action; it can be
  * attached later with settleStep. Nothing happens once every mail is decided.
+ * A reply moves on the same way when sending it also archived the mail.
  */
-export function decide(state: RunState, decision: RunDecision, now: number, token: number | null = null): RunState {
+export function decide(state: RunState, decision: RunDecision | 'reply', now: number, token: number | null = null): RunState {
   if (isAtEnd(state) || isOver(state)) {
     return state
   }
@@ -418,9 +419,16 @@ export class InboxRun {
     return flagged
   }
 
-  /** Records a reply sent to the mail on screen. */
-  noteReply(): void {
-    this.set(noteReply(this.value))
+  /**
+   * Records a reply sent to the mail on screen. moveOn goes on to the next
+   * mail, for a reply whose sending also archived it.
+   */
+  replied(moveOn: boolean): void {
+    if (isOver(this.value) || this.undoing) {
+      return
+    }
+    const next = noteReply(this.value)
+    this.set(moveOn ? decide(next, 'reply', this.clock()) : next)
   }
 
   /** Ends the run early; its summary shows. */

@@ -264,6 +264,15 @@ describe('InboxRun', () => {
     expect(currentItem(run.state)?.message.flagged).toBe(false)
   })
 
+  it('counts a sent reply, and moves on when sending archived the mail', () => {
+    const run = new InboxRun(items(3), fakeActions(), () => 0)
+    run.replied(false)
+    expect(run.state.position).toBe(0)
+    run.replied(true)
+    expect(run.state.position).toBe(1)
+    expect(runSummary(run.state, 0)).toMatchObject({ replied: 1, handled: 1, kept: 0, done: 0 })
+  })
+
   it('steps back over a keep without asking the actions', async () => {
     const actions = fakeActions()
     const run = new InboxRun(items(2), actions, () => 0)
