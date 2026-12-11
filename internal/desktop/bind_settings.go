@@ -235,6 +235,9 @@ const (
 	settingNotifyActionArchive  = "notify_action_archive"
 	settingNotifyActionMarkRead = "notify_action_mark_read"
 	settingNotifyActionReply    = "notify_action_reply"
+	// a one-time code that has just arrived is announced with a Copy code
+	// button, also when general new-mail notifications are off. On by default.
+	settingNotifyCodes = "notify_codes"
 	// links opened from a mail have tracking parameters and redirect wrappers
 	// taken off. Off by default.
 	settingCleanLinks = "clean_links"
@@ -661,6 +664,9 @@ type UIPrefsDTO struct {
 	NotifyActionArchive  bool `json:"notifyActionArchive"`
 	NotifyActionMarkRead bool `json:"notifyActionMarkRead"`
 	NotifyActionReply    bool `json:"notifyActionReply"`
+	// NotifyCodes announces a one-time code that has just arrived, with a
+	// button that copies it.
+	NotifyCodes bool `json:"notifyCodes"`
 	// CleanLinks removes tracking parameters and redirect wrappers from links
 	// opened from a mail.
 	CleanLinks bool `json:"cleanLinks"`
@@ -903,6 +909,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		NotifyActionArchive:        a.boolSetting(settingNotifyActionArchive, true),
 		NotifyActionMarkRead:       a.boolSetting(settingNotifyActionMarkRead, true),
 		NotifyActionReply:          a.boolSetting(settingNotifyActionReply, true),
+		NotifyCodes:                a.boolSetting(settingNotifyCodes, true),
 		CleanLinks:                 a.boolSetting(settingCleanLinks, false),
 		PrivacyCounters:            a.privacyCounting(),
 		UnsubscribeGraceDays:       a.unsubscribeGraceDays(),

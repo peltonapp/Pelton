@@ -40,6 +40,9 @@
   import noteIcon from '@phosphor-icons/core/assets/duotone/note-duotone.svg?raw'
   import mutedIcon from '@phosphor-icons/core/assets/duotone/bell-slash-duotone.svg?raw'
   import pinIcon from '@phosphor-icons/core/assets/duotone/push-pin-duotone.svg?raw'
+  import copyIcon from '@phosphor-icons/core/assets/duotone/copy-duotone.svg?raw'
+  import checkIcon from '@phosphor-icons/core/assets/duotone/check-duotone.svg?raw'
+  import { copiedFlashMs, copyCode } from '../../lib/copycode'
   import { taskMailMarks } from '../../stores/tasks'
   import { projectMailMarks, projects } from '../../stores/projects'
   import { projectColor } from '../../lib/projectlogic'
@@ -270,7 +273,26 @@
     )
   }
 
-  onDestroy(() => clearTimeout(releaseTimer))
+  // a mail with a one-time code offers to copy it ahead of the quick buttons,
+  // in either design.
+  $: code = message.code ?? ''
+  let codeCopied = false
+  let copiedTimer: ReturnType<typeof setTimeout> | undefined
+
+  async function onCopyCode(event: MouseEvent): Promise<void> {
+    event.stopPropagation()
+    if (!(await copyCode(code))) {
+      return
+    }
+    codeCopied = true
+    clearTimeout(copiedTimer)
+    copiedTimer = setTimeout(() => (codeCopied = false), copiedFlashMs)
+  }
+
+  onDestroy(() => {
+    clearTimeout(releaseTimer)
+    clearTimeout(copiedTimer)
+  })
 
   // quick buttons over the row. the list hands over which to show, already
   // cut to what applies; they are only reachable by Tab on the focused row.
@@ -491,12 +513,13 @@
       {/if}
     </div>
   </div>
-  {#if actionViews.length > 0 && offset === 0}
+  {#if (actionViews.length > 0 || code) && offset === 0}
     <!-- a sibling of the option rather than inside it, so the listbox keeps
          plain options and the buttons are their own toolbar. -->
     <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
     <div
       class="row-actions {template}"
+      class:on-selected={selected || checked}
       role="toolbar"
       tabindex="-1"
       aria-label={$t('rowActions.label').replace('{row}', rowLabel)}
@@ -504,6 +527,20 @@
       on:dblclick|stopPropagation
       on:keydown={onActionKey}
     >
+      {#if code}
+        <button
+          type="button"
+          class="row-action row-code"
+          class:copied={codeCopied}
+          tabindex={active ? 0 : -1}
+          aria-label={$t('detail.code.copyLabel').replace('{code}', code)}
+          use:tip={{ text: codeCopied ? $t('detail.code.copied') : $t('detail.code.copy'), side: 'top' }}
+          on:click={onCopyCode}
+        >
+          <span class="code-text">{code}</span>
+          <Ph svg={codeCopied ? checkIcon : copyIcon} size={13} />
+        </button>
+      {/if}
       {#each actionViews as view (view.id)}
         <button
           type="button"
@@ -597,7 +634,8 @@
     align-items: center;
     gap: var(--space-1);
     padding-inline-start: var(--space-1);
-    background: var(--surface-raised);
+    --row-actions-bg: var(--surface-raised);
+    background: var(--row-actions-bg);
     opacity: 0;
     pointer-events: none;
     transition: opacity var(--motion-fast) var(--ease-out);
@@ -610,7 +648,7 @@
     bottom: 0;
     inset-inline-end: 100%;
     width: var(--row-action-fade);
-    background: var(--surface-raised);
+    background: var(--row-actions-bg);
     -webkit-mask-image: linear-gradient(to left, currentColor, transparent);
     mask-image: linear-gradient(to left, currentColor, transparent);
     pointer-events: none;
@@ -641,6 +679,32 @@
   :global(body.mail-dragging) .row-actions {
     opacity: 0;
     pointer-events: none;
+  }
+
+  /* the classic design has no bands, so the toolbar takes the row's own hover
+     and selection fill. */
+  :global(:root[data-design='classic']) .swipe-wrap:hover .row-actions {
+    --row-actions-bg: var(--surface-hover);
+  }
+
+  :global(:root[data-design='classic']) .row-actions.on-selected,
+  :global(:root[data-design='classic']) .swipe-wrap:hover .row-actions.on-selected {
+    --row-actions-bg: linear-gradient(var(--selection-bg), var(--selection-bg)), var(--surface-raised);
+  }
+
+  .row-code {
+    width: auto;
+    gap: var(--space-1);
+    padding: 0 var(--space-2);
+    font-family: var(--font-mono);
+    font-size: var(--fz-meta);
+    font-variant-numeric: tabular-nums;
+    color: var(--text-secondary);
+  }
+
+  .row-code.copied,
+  .row-code.copied:hover {
+    color: var(--success);
   }
 
   .row-action {

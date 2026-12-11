@@ -9,7 +9,7 @@
   import ToastPreview from '../skeletons/ToastPreview.svelte'
   import DesktopPreview from '../skeletons/DesktopPreview.svelte'
   import FocusSchedule from '../FocusSchedule.svelte'
-  import { prefs, setToastPosition, setNotifyNewMail, setNotifyAction, setUnreadBadgeEnabled } from '../../../stores/prefs'
+  import { prefs, setToastPosition, setNotifyNewMail, setNotifyCodes, setNotifyAction, setUnreadBadgeEnabled } from '../../../stores/prefs'
   import { isMac, t } from '../../../lib/i18n'
 
   // the unread badge is a count on the dock tile on macOS and a dot on the tray
@@ -36,6 +36,9 @@
   <Row id="notify-new-mail" label={$t('vip.notifyNewMail')} hint={$t('vip.notifyNewMailHint')}>
     <DesktopPreview slot="preview" banner={$prefs.notifyNewMail} />
     <ToggleSwitch checked={$prefs.notifyNewMail} label={$t('vip.notifyNewMail')} on:change={(e) => setNotifyNewMail(e.detail)} />
+  </Row>
+  <Row id="notify-codes" label={$t('notify.codes')} hint={$t('notify.codesHint')}>
+    <ToggleSwitch checked={$prefs.notifyCodes} label={$t('notify.codes')} on:change={(e) => setNotifyCodes(e.detail)} />
   </Row>
   <Row id="unread-badge" label={$t(badgeToggleKey)} hint={$t(badgeHintKey)}>
     <span slot="preview" class="badge-pic">
