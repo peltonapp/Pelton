@@ -348,11 +348,11 @@
   }
 </script>
 
-<!-- svelte-ignore a11y-no-static-element-interactions -->
+<!-- svelte-ignore a11y-no-static-element-interactions a11y-click-events-have-key-events -->
 <div
   class="phone"
   bind:this={phoneEl}
-  on:pointerdown={(e) => {
+  on:click|capture={(e) => {
     if (e.target instanceof Element && e.target.closest('button, [role="button"], a[href]')) {
       pressHaptic()
     }
