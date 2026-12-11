@@ -60,9 +60,11 @@
   import { setEnergySaving } from './energy'
   import { haptic, loadHaptics, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
+  import { loadRunButton } from './runbutton'
 
   const loadSettings = withStrings(['settings', 'wizard'],() => import('./MobileSettings.svelte'))
-  const loadWelcome = withStrings(['onboarding', 'wizard'], () => import('./MobileWelcome.svelte'))
+  const loadRun = withStrings(['inboxrun'], () => import('./MobileRun.svelte'))
+  const loadWelcome =withStrings(['onboarding', 'wizard'], () => import('./MobileWelcome.svelte'))
 
   let ready = false
   // the first run on screen, and why, or null once it is done.
@@ -101,6 +103,7 @@
 
   onMount(async () => {
     void loadHaptics()
+    void loadRunButton()
     // a tapped notification can arrive the moment the page runs, before the
     // mailboxes are known; it is held until they are.
     unsubscribers.push(
@@ -380,6 +383,10 @@
             openLayer('drawer')
           }}
           on:compose={compose}
+          on:run={() => {
+            haptic('light')
+            openLayer('run')
+          }}
           on:outbox={() => (outboxOpen = true)}
           on:peek={(e) => {
             drawerPulled = true
@@ -421,6 +428,11 @@
           on:close={closeSettings}
           on:rerunOnboarding={rerunSetup}
         />
+      {/await}
+    {/if}
+    {#if $layers.includes('run')}
+      {#await loadRun() then m}
+        <svelte:component this={m.default} on:close={() => closeLayer('run')} />
       {/await}
     {/if}
     {#if outboxOpen}

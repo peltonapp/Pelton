@@ -35,13 +35,14 @@
   import { edgeWidth } from './edgeback'
   import { haptic } from './native'
   import { icons } from './icons'
+  import { runButtonShown } from './runbutton'
 
   /** Marks the open message's row, for a reader shown beside the list. */
   export let showSelection = false
   /** Offers the mailboxes as a drawer; off where they stay beside the list. */
   export let drawer = true
 
-  const dispatch = createEventDispatcher<{ mailboxes: void; compose: void; outbox: void; peek: number; peekEnd: boolean }>()
+  const dispatch = createEventDispatcher<{ mailboxes: void; compose: void; run: void; outbox: void; peek: number; peekEnd: boolean }>()
 
   // --- what the list shows ---
 
@@ -666,6 +667,11 @@
     </footer>
   {:else}
   <footer class="bottom">
+    {#if $runButtonShown && !searchOpen}
+      <button type="button" class="tool" aria-label={$t('mobile.run.open')} on:click={() => dispatch('run')}>
+        <Ph svg={icons.run} size={24} />
+      </button>
+    {/if}
     <!-- search sits at the bottom, under the thumb. -->
     <form class="search" class:open={searchOpen} role="search" on:submit|preventDefault={onSearchSubmit}>
       <label class="field">
