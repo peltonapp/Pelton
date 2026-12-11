@@ -18,6 +18,7 @@ void pelton_ios_start_scan(void);
 void pelton_ios_finish_scan(void);
 void pelton_ios_ask_code(const char *title, const char *message);
 void pelton_ios_set_badge(int count);
+int pelton_ios_preview_file(const char *path);
 */
 import "C"
 
@@ -152,6 +153,14 @@ func setPhonePrivacyCover(on bool) {
 		enabled = 1
 	}
 	C.pelton_ios_set_privacy_cover(enabled)
+}
+
+// mobileViewFile shows a saved file in QuickLook; false when QuickLook
+// cannot show it.
+func mobileViewFile(path string) bool {
+	cpath := C.CString(path)
+	defer C.free(unsafe.Pointer(cpath))
+	return C.pelton_ios_preview_file(cpath) != 0
 }
 
 func nativeStartScan() { C.pelton_ios_start_scan() }

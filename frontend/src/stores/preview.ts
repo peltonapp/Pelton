@@ -5,6 +5,9 @@
 // read and save instead.
 
 import { writable } from 'svelte/store'
+import { previewKind } from '../lib/filetype'
+import { isMobile } from '../lib/platform'
+import { viewInSystem } from '../lib/systemviewer'
 import type { Attachment, AttachmentContent } from '../lib/types'
 
 export interface PreviewTarget {
@@ -20,8 +23,21 @@ export interface PreviewTarget {
 
 export const previewTarget = writable<PreviewTarget | null>(null)
 
+/**
+ * openPreview shows an attachment. On the phone a PDF goes to the system's
+ * viewer first, and the built-in preview opens only when there is none.
+ */
 export function openPreview(messageId: number, attachment: Attachment): void {
-  previewTarget.set({ messageId, attachment })
+  const show = (): void => previewTarget.set({ messageId, attachment })
+  if (!isMobile() || previewKind(attachment.contentType, attachment.filename) !== 'pdf') {
+    show()
+    return
+  }
+  void viewInSystem(messageId, attachment).then((opened) => {
+    if (!opened) {
+      show()
+    }
+  })
 }
 
 /** Opens the previewer on a file that brings its own read and save. */

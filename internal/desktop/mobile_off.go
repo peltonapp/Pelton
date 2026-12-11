@@ -11,6 +11,10 @@ func mobileSavePath(string) (string, error) { return "", nil }
 
 func mobileShareFile(string) {}
 
+func mobilePreviewDir() (string, error) { return "", nil }
+
+func mobileViewFile(string) bool { return false }
+
 func mobileOpenURL(string) {}
 
 func mobileStatusBar(uint8, uint8, uint8, bool) {}

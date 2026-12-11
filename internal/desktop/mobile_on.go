@@ -84,6 +84,16 @@ func mobileSavePath(name string) (string, error) {
 	}
 }
 
+// mobilePreviewDir is the folder inside the app's own storage where copies of
+// attachments wait for the system viewer.
+func mobilePreviewDir() (string, error) {
+	root := application.Mobile.StoragePath()
+	if root == "" {
+		return "", fmt.Errorf("pelton: the app's storage folder is not available")
+	}
+	return filepath.Join(root, "preview"), nil
+}
+
 // mobileShareFile opens the system share sheet for a saved file, which is how
 // it reaches the Files app or another app.
 func mobileShareFile(path string) {
@@ -205,6 +215,7 @@ func (a *App) phoneStarted() {
 	phone.mu.Unlock()
 	if first {
 		close(phone.started)
+		a.clearPreviews()
 	}
 	a.watchEnergy()
 	a.applyBackgroundCheck()

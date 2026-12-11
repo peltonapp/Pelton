@@ -131,6 +131,21 @@ static int peltonCallInt(const char *name, int fallback) {
 	return result;
 }
 
+static int peltonCallStringInt(const char *name, const char *arg, int fallback) {
+	int attached;
+	JNIEnv *env = peltonEnv(&attached);
+	if (env == NULL) return fallback;
+	int result = fallback;
+	jmethodID m = peltonMethod(env, name, "(Ljava/lang/String;)I");
+	if (m != NULL) {
+		jstring s = (*env)->NewStringUTF(env, arg);
+		result = (*env)->CallStaticIntMethod(env, peltonNative, m, s);
+		(*env)->DeleteLocalRef(env, s);
+	}
+	peltonDone(env, attached);
+	return result;
+}
+
 static char *peltonString(JNIEnv *env, jstring s) {
 	if (s == NULL) return NULL;
 	const char *chars = (*env)->GetStringUTFChars(env, s, NULL);
@@ -231,6 +246,18 @@ func mobileBatteryExempt() bool {
 
 func setPhonePrivacyCover(on bool) {
 	callNativeBool("setPrivacyCover", on)
+}
+
+// mobileViewFile opens a saved file in the app Android picks for it; false
+// when no app can show it.
+func mobileViewFile(path string) bool {
+	result := 0
+	callNative("viewFile", func(cname *C.char) {
+		cpath := C.CString(path)
+		defer C.free(unsafe.Pointer(cpath))
+		result = int(C.peltonCallStringInt(cname, cpath, 0))
+	})
+	return result != 0
 }
 
 func nativeStartScan() {
