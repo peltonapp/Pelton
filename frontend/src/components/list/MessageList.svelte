@@ -5,7 +5,7 @@
   // enabled, cmd/ctrl-click or space toggles rows and shift-click or shift+up/down
   // selects a range, with a selection toolbar for bulk mark/flag/delete. loading, empty and error states
   // are all explicit so the pane is never blank.
-  import { tick, onMount } from 'svelte'
+  import { tick, onMount, type ComponentType } from 'svelte'
   import MessageRow from './MessageRow.svelte'
   import SearchBar from './SearchBar.svelte'
   import Spinner from '../common/Spinner.svelte'
@@ -49,6 +49,7 @@
     IconBell,
     IconBellOff,
     IconNote,
+    IconDots,
   } from '@tabler/icons-svelte'
   import InboxZero from './InboxZero.svelte'
   import FollowUpBand from './FollowUpBand.svelte'
@@ -124,7 +125,9 @@
   import { recordArchived } from '../../stores/undoarchive'
   import { openContextMenu, type MenuEntry } from '../../stores/contextmenu'
   import { activeBindings, bindings, menuHint, shortcutTitle } from '../../stores/shortcuts'
-  import { matchShortcut } from '../../lib/shortcuts'
+  import { matchShortcut, type ShortcutAction } from '../../lib/shortcuts'
+  import { fitSelectBar, type SelectBarFit } from './selectbarfit'
+  import { revealOffset } from './revealscroll'
   import { openInTab } from '../../stores/tabs'
   import { errorMessage, toastError } from '../../stores/toast'
   import { isVIPAddress } from '../../stores/vip'
@@ -587,10 +590,19 @@
   // behind, and the highlight goes with the cursor.
   $: cursorId = $rangeCursor ?? $openMessageId
   let lastCursorId: number | null = null
+  const pointerSettleMs = 600
+  let lastPointerAt = -Infinity
   $: if (cursorId !== lastCursorId) {
     lastCursorId = cursorId
     if (cursorId !== null) {
       highlightId = cursorId
+      // j and k, the next message after an archive or delete, and anything
+      // else that opens a row from outside the list bring it into view.
+      // A row picked with the pointer stays where it is, so a double click
+      // lands on the row the first click opened.
+      if (!classic && performance.now() - lastPointerAt > pointerSettleMs) {
+        void tick().then(scrollActiveIntoView)
+      }
     }
   }
 
@@ -770,24 +782,25 @@
         return
       }
       event.preventDefault()
-      if (extend && activeIndex >= 0) {
-        ensureAnchor(items[activeIndex].id)
-      }
       const next = event.key === 'ArrowDown' ? Math.min(activeIndex + 1, items.length - 1) : Math.max(activeIndex - 1, 0)
-      const id = items[next].id
-      highlightId = id
-      await tick()
-      // a plain move makes the row the anchor, so a range started from it
-      // includes it, the way a click does. With the setting on it also opens
-      // the row, the way a click does.
-      if (extend) {
-        selectRange(items.map((m) => m.id), id)
-      } else if ($prefs.openOnArrow) {
-        await open(activeIndex)
-      } else {
-        anchorAt(id)
-      }
-      await scrollActiveIntoView()
+      await moveHighlight(next, extend)
+    } else if (
+      !classic &&
+      (event.key === 'PageDown' || event.key === 'PageUp' || event.key === 'Home' || event.key === 'End') &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      matchShortcut(event, $activeBindings) === null
+    ) {
+      event.preventDefault()
+      const page = Math.max(1, Math.floor(listEl.clientHeight / estRowHeight) - 1)
+      const next =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? items.length - 1
+            : Math.min(Math.max(activeIndex + (event.key === 'PageDown' ? page : -page), 0), items.length - 1)
+      await moveHighlight(next, event.shiftKey && $prefs.multiSelectEnabled)
     } else if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && activeIndex >= 0 && threads) {
       // right opens a conversation and left closes it, or steps from a reply
       // up to its conversation; mirrored for a right to left interface.
@@ -820,6 +833,26 @@
     }
   }
 
+  async function moveHighlight(next: number, extend: boolean): Promise<void> {
+    if (extend && activeIndex >= 0) {
+      ensureAnchor(items[activeIndex].id)
+    }
+    const id = items[next].id
+    highlightId = id
+    await tick()
+    // a plain move makes the row the anchor, so a range started from it
+    // includes it, the way a click does. With the setting on it also opens
+    // the row, the way a click does.
+    if (extend) {
+      selectRange(items.map((m) => m.id), id)
+    } else if ($prefs.openOnArrow) {
+      await open(activeIndex)
+    } else {
+      anchorAt(id)
+    }
+    await scrollActiveIntoView()
+  }
+
   // scrollActiveIntoView keeps the highlighted row visible during arrow nav.
   // because rows are virtualized, it scrolls by computed offset rather than
   // asking a (possibly unrendered) node to scroll itself into view.
@@ -829,10 +862,18 @@
     }
     const top = activeIndex * estRowHeight + labelsAbove(activeIndex, groupLabels) * labelHeight
     const bottom = top + estRowHeight
-    if (top < listEl.scrollTop) {
-      listEl.scrollTop = top
-    } else if (bottom > listEl.scrollTop + listEl.clientHeight) {
-      listEl.scrollTop = bottom - listEl.clientHeight
+    if (classic) {
+      if (top < listEl.scrollTop) {
+        listEl.scrollTop = top
+      } else if (bottom > listEl.scrollTop + listEl.clientHeight) {
+        listEl.scrollTop = bottom - listEl.clientHeight
+      }
+    } else {
+      // half a row of room shows that there is more beyond the highlight.
+      const next = revealOffset(top, bottom, listEl.scrollTop, listEl.clientHeight, estRowHeight / 2)
+      if (next !== listEl.scrollTop) {
+        listEl.scrollTop = next
+      }
     }
     scrollTop = listEl.scrollTop
     await tick()
@@ -896,6 +937,99 @@
     const ids = selectedItems.map((m) => m.id)
     clearSelection()
     openSnoozeMany(ids)
+  }
+
+  interface BulkAction {
+    id: string
+    label: string
+    title: string
+    ariaLabel?: string
+    icon: ComponentType
+    danger?: boolean
+    shortcut?: ShortcutAction
+    run: () => void
+  }
+
+  $: anyUnseen = selectedItems.some((m) => !m.seen)
+  $: anyUnflagged = selectedItems.some((m) => !m.flagged)
+  let bulkActions: BulkAction[] = []
+  $: bulkActions = [
+    anyUnseen
+      ? { id: 'read', label: $t('shortcut.markRead'), title: $shortcutTitle($t('shortcut.markRead'), 'mark-read'), icon: IconMailOpened, shortcut: 'mark-read', run: () => void bulkSetSeen(true) }
+      : { id: 'unread', label: $t('shortcut.markUnread'), title: $shortcutTitle($t('shortcut.markUnread'), 'mark-unread'), icon: IconMailFilled, shortcut: 'mark-unread', run: () => void bulkSetSeen(false) },
+    anyUnflagged
+      ? { id: 'flag', label: $t('messageList.flag'), title: $shortcutTitle($t('messageList.flag'), 'flag'), icon: IconFlagFilled, shortcut: 'flag', run: () => void bulkSetFlagged(true) }
+      : { id: 'unflag', label: $t('messageList.unflag'), title: $shortcutTitle($t('messageList.unflag'), 'flag'), icon: IconFlag, shortcut: 'flag', run: () => void bulkSetFlagged(false) },
+    { id: 'archive', label: $t('action.archive'), title: $shortcutTitle($t('action.archive'), 'archive'), icon: IconArchive, shortcut: 'archive', run: () => void bulkArchiveSelection() },
+    ...(classic
+      ? []
+      : [{ id: 'done', label: $t('shortcut.done'), title: $shortcutTitle($t('shortcut.done'), 'done'), ariaLabel: $t('shortcut.done'), icon: IconCircleCheck, shortcut: 'done' as const, run: () => void markDone(selectedItems) }]),
+    { id: 'move', label: $t('messageList.menu.moveTo'), title: $shortcutTitle($t('messageList.menu.moveTo'), 'move-to'), icon: IconFolderSymlink, shortcut: 'move-to', run: bulkMove },
+    { id: 'export', label: $t('messageList.bulk.exportEml'), title: $t('messageList.bulk.exportEml'), ariaLabel: $t('messageList.bulk.exportEml'), icon: IconFileExport, run: () => void exportEml(selectedItems.map((m) => m.id)) },
+    { id: 'delete', label: $t('action.delete'), title: $shortcutTitle($t('action.delete'), 'delete-message'), icon: IconTrash, danger: true, shortcut: 'delete-message', run: () => void bulkDelete() },
+  ]
+
+  // the new design folds the actions that do not fit into a "more" menu.
+  let selectBarFit: SelectBarFit = { shown: Infinity, short: false }
+  let selectBarEl: HTMLElement | undefined
+  $: inlineActions = classic ? bulkActions : bulkActions.slice(0, selectBarFit.shown)
+  $: foldedActions = classic ? [] : bulkActions.slice(selectBarFit.shown)
+
+  function measureSelectBar(): void {
+    const bar = selectBarEl
+    if (!bar || classic) {
+      return
+    }
+    const style = getComputedStyle(bar)
+    const gap = parseFloat(style.columnGap) || 0
+    const width = (selector: string): number => bar.querySelector<HTMLElement>(selector)?.offsetWidth ?? 0
+    const lead = [...bar.querySelectorAll<HTMLElement>('.select-all, .clear')].reduce((sum, el) => sum + el.offsetWidth + gap, 0)
+    const number = width('.sel-n')
+    const shown = number > 0
+    const act = width('.act')
+    selectBarFit = fitSelectBar(
+      {
+        room: bar.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0),
+        lead,
+        label: shown ? number + width('.sel-suffix') + gap : 0,
+        shortLabel: shown ? number + gap : 0,
+        slot: act > 0 ? act + gap : 0,
+      },
+      bulkActions.length,
+    )
+  }
+
+  function fitsSelectBar(node: HTMLElement): { destroy: () => void } {
+    selectBarEl = node
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(() => measureSelectBar()) : undefined
+    observer?.observe(node)
+    measureSelectBar()
+    return {
+      destroy: () => {
+        observer?.disconnect()
+        if (selectBarEl === node) {
+          selectBarEl = undefined
+        }
+      },
+    }
+  }
+
+  // runs after the next update, whatever changed among its arguments.
+  function remeasure(..._deps: unknown[]): void {
+    void tick().then(measureSelectBar)
+  }
+
+  $: if (selectBarEl) {
+    remeasure(selectionCount, bulkActions.length, $prefs.showSelectedCount)
+  }
+
+  function openFoldedActions(event: MouseEvent): void {
+    const rect = (event.currentTarget as HTMLElement).getBoundingClientRect()
+    openContextMenu(
+      rect.left,
+      rect.bottom + 4,
+      foldedActions.map((a) => ({ label: a.label, icon: a.icon, danger: a.danger, hint: a.shortcut ? menuHint(a.shortcut) : '', action: a.run })),
+    )
   }
 
   // reply/forward need the full message (for quoting), so load it first.
@@ -1170,7 +1304,7 @@
   {/if}
 
   {#if selectionCount > 0}
-    <div class="select-bar">
+    <div class="select-bar" use:fitsSelectBar>
       {#if selectAllAvailable}
         <button
           type="button"
@@ -1192,50 +1326,33 @@
         <IconX size={15} stroke={1.9} />
       </button>
       {#if $prefs.showSelectedCount}
-        <span class="sel-count">{selectionCount} {$t('messageList.selectedSuffix')}</span>
+        {#if classic}
+          <span class="sel-count">{selectionCount} {$t('messageList.selectedSuffix')}</span>
+        {:else}
+          <span class="sel-count" class:short={selectBarFit.short} title={selectBarFit.short ? `${selectionCount} ${$t('messageList.selectedSuffix')}` : null}>
+            <span class="sel-n" aria-hidden="true">{selectionCount}</span><span class="sel-suffix" aria-hidden="true">{` ${$t('messageList.selectedSuffix')}`}</span>
+            <span class="sr-only">{selectionCount} {$t('messageList.selectedSuffix')}</span>
+          </span>
+        {/if}
       {/if}
       <span class="sel-spacer"></span>
-      {#if selectedItems.some((m) => !m.seen)}
-        <button type="button" class="act" title={$shortcutTitle($t('shortcut.markRead'), 'mark-read')} on:click={() => bulkSetSeen(true)}>
-          <IconMailOpened size={16} stroke={1.7} />
+      {#each inlineActions as action (action.id)}
+        <button type="button" class="act" class:danger={action.danger} title={action.title} aria-label={action.ariaLabel} on:click={action.run}>
+          <svelte:component this={action.icon} size={16} stroke={1.7} />
         </button>
-      {:else}
-        <button type="button" class="act" title={$shortcutTitle($t('shortcut.markUnread'), 'mark-unread')} on:click={() => bulkSetSeen(false)}>
-          <IconMailFilled size={16} stroke={1.7} />
-        </button>
-      {/if}
-      {#if selectedItems.some((m) => !m.flagged)}
-        <button type="button" class="act" title={$shortcutTitle($t('messageList.flag'), 'flag')} on:click={() => bulkSetFlagged(true)}>
-          <IconFlagFilled size={16} stroke={1.7} />
-        </button>
-      {:else}
-        <button type="button" class="act" title={$shortcutTitle($t('messageList.unflag'), 'flag')} on:click={() => bulkSetFlagged(false)}>
-          <IconFlag size={16} stroke={1.7} />
-        </button>
-      {/if}
-      <button type="button" class="act" title={$shortcutTitle($t('action.archive'), 'archive')} on:click={bulkArchiveSelection}>
-        <IconArchive size={16} stroke={1.7} />
-      </button>
-      {#if !classic}
+      {/each}
+      {#if foldedActions.length > 0}
         <button
           type="button"
           class="act"
-          title={$shortcutTitle($t('shortcut.done'), 'done')}
-          aria-label={$t('shortcut.done')}
-          on:click={() => void markDone(selectedItems)}
+          title={$t('messageList.bulk.more')}
+          aria-label={$t('messageList.bulk.more')}
+          aria-haspopup="menu"
+          on:click={openFoldedActions}
         >
-          <IconCircleCheck size={16} stroke={1.7} />
+          <IconDots size={16} stroke={1.7} />
         </button>
       {/if}
-      <button type="button" class="act" title={$shortcutTitle($t('messageList.menu.moveTo'), 'move-to')} on:click={bulkMove}>
-        <IconFolderSymlink size={16} stroke={1.7} />
-      </button>
-      <button type="button" class="act" title={$t('messageList.bulk.exportEml')} aria-label={$t('messageList.bulk.exportEml')} on:click={() => exportEml(selectedItems.map((m) => m.id))}>
-        <IconFileExport size={16} stroke={1.7} />
-      </button>
-      <button type="button" class="act danger" title={$shortcutTitle($t('action.delete'), 'delete-message')} on:click={bulkDelete}>
-        <IconTrash size={16} stroke={1.7} />
-      </button>
     </div>
   {:else if !classic}
     <ListHeader
@@ -1339,6 +1456,7 @@
     aria-activedescendant={activeIndex >= 0 ? `msg-${items[activeIndex]?.id}` : undefined}
     bind:this={listEl}
     on:keydown={onKeydown}
+    on:pointerdown={() => (lastPointerAt = performance.now())}
     on:scroll={onScroll}
     on:scroll={hideHover}
     on:pointermove={onRowsPointerMove}
@@ -1562,6 +1680,22 @@
 
   .sel-spacer {
     flex: 1;
+  }
+
+  .list-col.new .sel-count {
+    position: relative;
+    flex-shrink: 0;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .list-col.new .sel-count.short .sel-suffix {
+    position: absolute;
+    visibility: hidden;
+  }
+
+  .list-col.new .act {
+    flex-shrink: 0;
   }
 
   .select-all,

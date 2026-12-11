@@ -58,7 +58,7 @@ func fromAddressObject(obj carddav.AddressObject) (Contact, error) {
 	}
 	contact := FromCard(obj.Card)
 	contact.Path = obj.Path
-	contact.ETag = strings.Trim(obj.ETag, `"`)
+	contact.ETag = PlainETag(obj.ETag)
 	return contact, nil
 }
 

@@ -9,7 +9,7 @@
 import { get } from 'svelte/store'
 import type { MessageSummary } from '../lib/types'
 import { deleteMessage, undoDelete } from '../lib/api'
-import { removeFromList, restoreToList } from './messages'
+import { listGeneration, removeFromList, restoreToList } from './messages'
 import { t } from '../lib/i18n'
 import { messageKeys, recordHistory, subjectDetail } from './undohistory'
 
@@ -40,6 +40,7 @@ export function recordDeletedBatch(summaries: MessageSummary[]): void {
   if (summaries.length === 0) {
     return
   }
+  const from = listGeneration()
   recordHistory({
     kind: 'delete',
     label: get(t)('history.kind.delete'),
@@ -49,7 +50,7 @@ export function recordDeletedBatch(summaries: MessageSummary[]): void {
     undo: () =>
       each(summaries, async (m) => {
         await undoDelete(m.id)
-        restoreToList(m)
+        restoreToList(m, from)
       }),
     redo: () =>
       each(summaries, async (m) => {

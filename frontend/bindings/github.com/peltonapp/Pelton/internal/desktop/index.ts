@@ -173,6 +173,7 @@ export {
     PrepAttendeeDTO,
     PrepMeetingDTO,
     PrepThreadDTO,
+    PrivacyDayDTO,
     PrivacyReportDTO,
     PrivacySenderDTO,
     ProfileDTO,

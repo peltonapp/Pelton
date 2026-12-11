@@ -340,6 +340,8 @@ export interface MessageDetail extends MessageSummary {
   references: string[]
   toAddresses: string
   ccAddresses: string
+  /** Where the sender asked replies to go; empty or absent when nowhere else. */
+  replyTo?: string
   bodyPlain: string
   // bodyQuote is the message as plain text for a reply or forward to quote:
   // bodyPlain when the message has a text part, and the html rendered down to
@@ -537,6 +539,16 @@ export interface PrivacyReport {
   mails: number
   senders: number
   rows: PrivacySender[]
+  /** Counters per local day, oldest first; days without counted mail are absent. */
+  days: PrivacyDay[]
+}
+
+/** What the mail of one local day, YYYY-MM-DD, tried to learn. */
+export interface PrivacyDay {
+  day: string
+  pixels: number
+  links: number
+  receipts: number
 }
 
 export interface MessageList {

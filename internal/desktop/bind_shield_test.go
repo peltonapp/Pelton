@@ -123,6 +123,10 @@ func TestShieldCountsOnceAndObeysTheSwitch(t *testing.T) {
 	if row := report.Rows[0]; row.Address != "news@shop.example" || row.Name != "Shop" || len(row.Companies) != 1 {
 		t.Errorf("row = %+v", row)
 	}
+	today := time.Now().Format(time.DateOnly)
+	if len(report.Days) != 1 || report.Days[0] != (PrivacyDayDTO{Day: today, Pixels: 1, Links: 1}) {
+		t.Errorf("days = %+v, want today's mail", report.Days)
+	}
 
 	if err := a.store.Set(a.ctx, settingPrivacyCounters, "false"); err != nil {
 		t.Fatal(err)
@@ -139,7 +143,7 @@ func TestShieldCountsOnceAndObeysTheSwitch(t *testing.T) {
 	if err := a.ClearPrivacyHistory(); err != nil {
 		t.Fatal(err)
 	}
-	if report, _ = a.PrivacyReport(0); report.Mails != 0 || len(report.Rows) != 0 {
+	if report, _ = a.PrivacyReport(0); report.Mails != 0 || len(report.Rows) != 0 || len(report.Days) != 0 {
 		t.Errorf("after clearing = %+v", report)
 	}
 
