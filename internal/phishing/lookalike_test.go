@@ -19,10 +19,11 @@ func TestLookalikeCorpus(t *testing.T) {
 		{"gogle.com", "google.com"},            // dropped letter
 		{"linkedln.com", "linkedin.com"},       // l for i
 		{"pay-pal.com", "paypal.com"},          // added hyphen
-		{"paypal-secure.com", "paypal.com"},    // bait word
-		{"secure-paypal.com", "paypal.com"},    // bait word in front
-		{"paypalsupport.com", "paypal.com"},    // bait word, no hyphen
 		{"paypal.com.evil.test", "paypal.com"}, // the real domain buried in another
+		{"rnicrosoft.net", "microsoft.com"},    // rn for m under another suffix
+		{"vvhatsapp.com", "whatsapp.com"},      // vv for w
+		{"clropbox.com", "dropbox.com"},        // cl for d
+		{"ｐａｙｐａｌ.com", "paypal.com"},           // fullwidth
 		{"examp1e-bank.de", "example-bank.de"},
 		{"anna-mueller.de", "annamueller.de"},
 	}
@@ -46,6 +47,14 @@ func TestLookalikeCorpus(t *testing.T) {
 		{"paypal.com", "paypal.com"},
 		{"acme-billing.io", "acme-corp.io"},
 		{"bookings.example", "booking.example"},
+		// the brand with letters added is another registrable domain, and
+		// often the brand's own: Apple's relay, Google's and Microsoft's mail
+		// and sign-in domains.
+		{"privaterelay.appleid.com", "apple.com"},
+		{"appleid.com", "apple.com"},
+		{"googlemail.com", "google.com"},
+		{"microsoftonline.com", "microsoft.com"},
+		{"paypal-secure.com", "paypal.com"},
 	}
 	for _, tt := range negatives {
 		if got := lookalikeStrength(tt.candidate, tt.known); got == strong {
@@ -81,6 +90,10 @@ func TestLookalikeOfKnownSet(t *testing.T) {
 	}
 	if got, _ := LookalikeOf("x@paypa1.com", nil); got != "" {
 		t.Errorf("no correspondents still produced %q", got)
+	}
+	// the sender passport reads the same rule: Apple's relay is not apple.com.
+	if got, _ := LookalikeOf("notifications_at_replit_com_abcd@privaterelay.appleid.com", []string{"support@apple.com"}); got != "" {
+		t.Errorf("privaterelay.appleid.com was called a lookalike of %q", got)
 	}
 }
 

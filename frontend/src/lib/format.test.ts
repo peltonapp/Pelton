@@ -9,6 +9,7 @@ import {
   formatStatusClock,
   initials,
   linkifySegments,
+  senderParts,
 } from './format'
 
 describe('contactName', () => {
@@ -183,6 +184,30 @@ describe('displayName', () => {
   it('falls back to the address when the name is blank', () => {
     expect(displayName('', 'ada@example.com')).toBe('ada@example.com')
     expect(displayName('   ', 'ada@example.com')).toBe('ada@example.com')
+  })
+})
+
+describe('senderParts', () => {
+  const relay = 'notifications_at_replit_com_abcd1234@privaterelay.appleid.com'
+
+  it('takes the bare address out of a stored "Name <addr>" header', () => {
+    expect(senderParts('Replit', `Replit <${relay}>`)).toEqual({ name: 'Replit', address: relay })
+  })
+
+  it('reads the last bracket when the name holds an address of its own', () => {
+    expect(senderParts('Replit <notifications@replit.com>', `Replit <notifications@replit.com> <${relay}>`)).toEqual({
+      name: 'Replit <notifications@replit.com>',
+      address: relay,
+    })
+  })
+
+  it('recovers the name from the header when the name column is empty', () => {
+    expect(senderParts('', `"Arne K." <arne@example.com>`)).toEqual({ name: 'Arne K.', address: 'arne@example.com' })
+  })
+
+  it('takes a bare address as it is', () => {
+    expect(senderParts('', 'ada@example.com')).toEqual({ name: 'ada@example.com', address: 'ada@example.com' })
+    expect(senderParts('Ada', 'ada@example.com')).toEqual({ name: 'Ada', address: 'ada@example.com' })
   })
 })
 

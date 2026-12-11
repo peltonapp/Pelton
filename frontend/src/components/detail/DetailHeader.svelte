@@ -4,10 +4,14 @@
   // unsubscribe button when the message advertises a mechanism (or, failing
   // that, contains an unsubscribe link in its body).
   import { IconMailOff, IconCheck, IconStar, IconStarFilled } from '@tabler/icons-svelte'
+  import copyIcon from '@phosphor-icons/core/assets/duotone/copy-duotone.svg?raw'
   import Avatar from '../common/Avatar.svelte'
+  import Ph from '../common/Ph.svelte'
   import TechBadges from '../common/TechBadges.svelte'
   import { prefs } from '../../stores/prefs'
-  import { formatFullDate, displayName, type TimeFormat } from '../../lib/format'
+  import { formatFullDate, displayName, senderParts, type TimeFormat } from '../../lib/format'
+  import { plainText } from '../../lib/hiddentext'
+  import { tip } from '../../lib/tip'
   import { unsubscribeMessage, checkSMIMERevocation, noteUnsubscribeLink } from '../../lib/api'
   import { openURL } from '../../lib/browser'
   import { errorMessage, toastError, toastSuccess } from '../../stores/toast'
@@ -24,6 +28,25 @@
   export let readingTime: string = ''
 
   $: avatarPlacement = $prefs.design === 'classic' ? 'column' : $prefs.avatarPlacement
+
+  // the new design shows the sender as name and bare address, with the
+  // characters that could disguise either taken out, and the address whole on
+  // a click when the line has no room for it.
+  $: newDesign = $prefs.design === 'new'
+  $: sender = senderParts(detail.fromName, detail.fromAddress)
+  $: shownAddress = plainText(sender.address)
+  $: hasName = sender.name !== sender.address
+  $: addressText = hasName ? `<${shownAddress}>` : shownAddress
+  let wholeAddress = false
+
+  async function copyAddress(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(sender.address)
+      toastSuccess($t('detail.header.addressCopied'))
+    } catch (err) {
+      toastError(errorMessage(err))
+    }
+  }
 
   // what the signing certificate's authority says about it now. The check runs
   // when a signed message is opened rather than at sync: a certificate valid
@@ -105,6 +128,7 @@
     confirming = false
     working = false
     doneHere = false
+    wholeAddress = false
   }
 
   const unsubWords = /unsubscrib|abmelden|abbestellen|d[eé]sabonn|desuscrib|afmeld/i
@@ -183,7 +207,7 @@
   <!-- the subject is the sender's words, so it reads in its own direction
        whatever the interface is set to (#356). -->
   {#if !compact}
-    <h1 dir="auto" class="subject">{detail.subject || $t('detail.noSubject')}</h1>
+    <h1 dir="auto" class="subject">{(newDesign ? plainText(detail.subject) : detail.subject) || $t('detail.noSubject')}</h1>
   {/if}
 
   <div class="from-row">
@@ -191,7 +215,7 @@
       <Avatar name={detail.fromName} email={detail.fromAddress} size={36} />
     {/if}
     <div class="from-info">
-      <div class="from-line">
+      <div class="from-line" class:expanded={wholeAddress}>
         {#if avatarPlacement === 'inline'}
           <Avatar name={detail.fromName} email={detail.fromAddress} size={18} />
         {/if}
@@ -211,9 +235,36 @@
             <IconStar size={15} stroke={1.6} />
           {/if}
         </button>
-        <span dir="auto" class="from-name">{displayName(detail.fromName, detail.fromAddress)}</span>
-        {#if detail.fromName}
-          <span class="from-addr">&lt;{detail.fromAddress}&gt;</span>
+        {#if newDesign}
+          {#if hasName}
+            <span dir="auto" class="from-name">{plainText(sender.name)}</span>
+          {/if}
+          {#if wholeAddress}
+            <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+            <span class="from-addr whole" class:solo={!hasName} on:click|stopPropagation>{addressText}</span>
+            <button
+              type="button"
+              class="addr-copy"
+              aria-label={$t('detail.header.copyAddress')}
+              use:tip={{ text: $t('detail.header.copyAddress') }}
+              on:click={copyAddress}
+            >
+              <Ph svg={copyIcon} size={13} />
+            </button>
+          {:else}
+            <button
+              type="button"
+              class="from-addr addr-toggle"
+              class:solo={!hasName}
+              use:tip={{ text: shownAddress }}
+              on:click={() => (wholeAddress = true)}>{addressText}</button
+            >
+          {/if}
+        {:else}
+          <span dir="auto" class="from-name">{displayName(detail.fromName, detail.fromAddress)}</span>
+          {#if detail.fromName}
+            <span class="from-addr">&lt;{detail.fromAddress}&gt;</span>
+          {/if}
         {/if}
         {#if compact}
           <span class="to-line" title={[detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')}>
@@ -343,6 +394,61 @@
     color: var(--text-tertiary);
   }
 
+  .addr-toggle {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    font-family: inherit;
+    line-height: inherit;
+    text-align: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: var(--cursor-action);
+  }
+
+  .addr-toggle:hover {
+    color: var(--text-secondary);
+  }
+
+  .from-addr.solo {
+    font-size: inherit;
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+  }
+
+  .from-addr.whole {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .addr-copy {
+    align-self: center;
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 2px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-tertiary);
+    cursor: var(--cursor-action);
+  }
+
+  .addr-copy:hover {
+    background: var(--surface-hover);
+    color: var(--text-secondary);
+  }
+
+  .addr-toggle:focus-visible,
+  .addr-copy:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
   .recipients {
     display: flex;
     flex-wrap: wrap;
@@ -446,6 +552,19 @@
   .compact .from-name {
     flex-shrink: 0;
     max-width: 50%;
+  }
+
+  .compact .from-line.expanded {
+    flex-wrap: wrap;
+  }
+
+  .compact .from-addr.whole {
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .compact .from-line.expanded .to-line {
+    flex-basis: 100%;
   }
 
   .to-line {
