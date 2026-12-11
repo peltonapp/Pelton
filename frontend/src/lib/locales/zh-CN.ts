@@ -491,6 +491,8 @@ const zhCN: Record<string, string> = {
   'compose.confirmClose.message': '将这封邮件保存为草稿，还是丢弃？',
   'compose.confirmClose.saveToDrafts': '保存到草稿',
   'compose.editor.loading': '正在加载编辑器…',
+  'compose.image.show': '显示图片',
+  'compose.image.inline': '内嵌图片',
   'compose.editor.placeholderMarkdown': '用 Markdown 书写…',
   'compose.editor.placeholderPlain': '写下你的内容…',
   'compose.action.sending': '发送中…',

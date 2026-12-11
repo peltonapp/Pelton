@@ -484,6 +484,8 @@ const pl: Record<string, string> = {
   'compose.confirmClose.message': 'Zapisać tę wiadomość jako wersję roboczą czy ją odrzucić?',
   'compose.confirmClose.saveToDrafts': 'Zapisz w wersjach roboczych',
   'compose.editor.loading': 'Wczytywanie edytora…',
+  'compose.image.show': 'Pokaż obraz',
+  'compose.image.inline': 'Obraz osadzony',
   'compose.editor.placeholderMarkdown': 'Pisz w Markdown…',
   'compose.editor.placeholderPlain': 'Napisz wiadomość…',
   'compose.action.sending': 'Wysyłanie…',

@@ -484,6 +484,8 @@ const de: Record<string, string> = {
   'compose.confirmClose.message': 'Diese Nachricht als Entwurf speichern oder verwerfen?',
   'compose.confirmClose.saveToDrafts': 'Als Entwurf speichern',
   'compose.editor.loading': 'Editor wird geladen…',
+  'compose.image.show': 'Bild anzeigen',
+  'compose.image.inline': 'Eingebettetes Bild',
   'compose.editor.placeholderMarkdown': 'Markdown schreiben…',
   'compose.editor.placeholderPlain': 'Schreibe deine Nachricht…',
   'compose.action.sending': 'Wird gesendet…',

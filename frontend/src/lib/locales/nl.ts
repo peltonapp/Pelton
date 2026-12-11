@@ -484,6 +484,8 @@ const nl: Record<string, string> = {
   'compose.confirmClose.message': 'Dit bericht opslaan als concept, of verwijderen?',
   'compose.confirmClose.saveToDrafts': 'Opslaan als concept',
   'compose.editor.loading': 'Editor laden…',
+  'compose.image.show': 'Afbeelding tonen',
+  'compose.image.inline': 'Ingesloten afbeelding',
   'compose.editor.placeholderMarkdown': 'Schrijf in markdown…',
   'compose.editor.placeholderPlain': 'Schrijf je bericht…',
   'compose.action.sending': 'Verzenden…',

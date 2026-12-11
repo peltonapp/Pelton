@@ -484,6 +484,8 @@ const fr: Record<string, string> = {
   'compose.confirmClose.message': 'Enregistrer ce message comme brouillon, ou l\'abandonner ?',
   'compose.confirmClose.saveToDrafts': 'Enregistrer dans les brouillons',
   'compose.editor.loading': 'Chargement de l\'éditeur…',
+  'compose.image.show': 'Afficher l\'image',
+  'compose.image.inline': 'Image intégrée',
   'compose.editor.placeholderMarkdown': 'Écris en markdown…',
   'compose.editor.placeholderPlain': 'Écris ton message…',
   'compose.action.sending': 'Envoi en cours…',

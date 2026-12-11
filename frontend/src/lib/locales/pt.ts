@@ -484,6 +484,8 @@ const pt: Record<string, string> = {
   'compose.confirmClose.message': 'Guardar esta mensagem como rascunho, ou descartá-la?',
   'compose.confirmClose.saveToDrafts': 'Guardar em rascunhos',
   'compose.editor.loading': 'A carregar editor…',
+  'compose.image.show': 'Mostrar imagem',
+  'compose.image.inline': 'Imagem incorporada',
   'compose.editor.placeholderMarkdown': 'Escreva markdown…',
   'compose.editor.placeholderPlain': 'Escreva a sua mensagem…',
   'compose.action.sending': 'A enviar…',

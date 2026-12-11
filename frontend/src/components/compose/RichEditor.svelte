@@ -21,6 +21,8 @@
   import { t } from '../../lib/i18n'
   import { get } from 'svelte/store'
   import { caretMark } from '../../lib/richtext'
+  import { ComposeImage } from '../../lib/composeimage'
+  import { prefs } from '../../stores/prefs'
   import { looksLikeMarkdown, renderMarkdown } from '../../lib/markdown'
 
   // the initial html to seed the editor with (a draft or reply body).
@@ -62,6 +64,11 @@
       extensions: [
         StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
         Link.configure({ openOnClick: false, autolink: true }),
+        ComposeImage.configure({
+          showImages: () => get(prefs).alwaysLoadImages,
+          showLabel: get(t)('compose.image.show'),
+          inlineLabel: get(t)('compose.image.inline'),
+        }),
       ],
       content,
       enableInputRules: inputRules,
@@ -451,6 +458,31 @@
 
   .surface :global(.ProseMirror a) {
     color: var(--link);
+  }
+
+  .surface :global(.ProseMirror img) {
+    max-width: 100%;
+    height: auto;
+    vertical-align: middle;
+  }
+
+  .surface :global(.compose-image-blocked) {
+    display: inline-block;
+    padding: var(--space-1) var(--space-2);
+    border: var(--hairline) solid var(--border-subtle);
+    border-radius: var(--radius-control);
+    background: var(--surface-sunken);
+    color: var(--text-secondary);
+    font: inherit;
+    font-size: var(--fz-meta);
+  }
+
+  .surface :global(button.compose-image-blocked) {
+    cursor: var(--cursor-action);
+  }
+
+  .surface :global(button.compose-image-blocked:hover) {
+    color: var(--text-primary);
   }
 
   .surface :global(.ProseMirror code) {
