@@ -85,7 +85,7 @@
   on:click={() => (open = !open)}
 >
   {#if active}
-    <PieProgress value={syncShare} size={14} label={summary} />
+    <PieProgress value={syncShare} busy={$syncing} size={14} label={summary} />
   {:else if failed.length > 0}
     <Ph svg={warnIcon} size={15} />
   {:else}
@@ -146,7 +146,7 @@
       {#if syncLine}
         <footer>
           {#if $syncing}
-            <PieProgress value={syncShare} size={12} label={syncLine} />
+            <PieProgress value={syncShare} busy size={12} label={syncLine} />
           {:else}
             <Ph svg={syncIcon} size={13} />
           {/if}

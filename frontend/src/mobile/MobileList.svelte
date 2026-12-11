@@ -191,8 +191,9 @@
   function onScroll(): void {
     const top = scroller.scrollTop
     const span = titleEl?.offsetHeight || 40
-    const start = (titleEl?.offsetTop ?? 0) + span * 0.25
-    const eased = Math.min(1, Math.max(0, (top - start) / (span * 0.75)))
+    // the swap starts once half the large title is under the bar and ends as its last line goes.
+    const start = (titleEl?.offsetTop ?? 0) + span * 0.5
+    const eased = Math.min(1, Math.max(0, (top - start) / (span * 0.6)))
     dock = eased * eased * (3 - 2 * eased)
     scrolled = dock >= 1 || top > start + span
   }
@@ -219,8 +220,21 @@
   onDestroy(
     onSyncProgress((e) => {
       progress = e.folder === '' ? null : e
+      if (e.folder === '') {
+        finished = new Set(finished).add(e.accountId)
+        partial.delete(e.accountId)
+      } else {
+        partial.set(e.accountId, e.total > 0 ? Math.min(1, e.done / e.total) : 0)
+      }
+      partial = partial
     }),
   )
+  // how much of the refresh is done: each mailbox that finished counts whole,
+  // one still running by the share of its messages fetched.
+  let finished = new Set<number>()
+  let partial = new Map<number, number>()
+  $: mailboxCount = $sidebar.data?.accounts.length ?? 0
+  $: syncShare = mailboxCount > 0 ? Math.min(1, (finished.size + [...partial.values()].reduce((a, b) => a + b, 0)) / mailboxCount) : 0
   // the last step stays up between two steps, so the lines do not blink empty.
   let shownSync: SyncProgressEvent | null = null
   $: if (progress) {
@@ -345,6 +359,8 @@
 
   async function refresh(): Promise<void> {
     refreshing = true
+    finished = new Set()
+    partial = new Map()
     syncing.set(true)
     try {
       await triggerSync()
@@ -382,13 +398,17 @@
     {#if drawer}
       <button type="button" class="tool labelled" aria-label={$t('mobile.mailboxes')} on:click={() => dispatch('mailboxes')}>
         <Ph svg={icons.mailboxes} size={22} />
-        <span>{$t('mobile.mailboxes')}</span>
+        <!-- one label: the button's name at the top; the list's title takes its place as the large one scrolls under the bar. -->
+        <span class="swap" style:--dock={dock} aria-hidden="true">
+          <span class="at-top">{$t('mobile.mailboxes')}</span>
+          <span class="at-scroll">{title}</span>
+        </span>
       </button>
+    {:else}
+      <span class="dock" style:--dock={dock} aria-hidden="true">
+        <span class="bar-title">{title}</span>
+      </span>
     {/if}
-    <!-- the title docks beside the button as the large one scrolls under the bar. -->
-    <span class="dock" style:--dock={dock} aria-hidden="true">
-      <span class="bar-title">{title}</span>
-    </span>
   </header>
 
   <!-- the touch handlers only watch for a pull at the top; scrolling is native. -->
@@ -405,7 +425,7 @@
     <div class="pull" style:opacity={refreshing ? '1' : String(Math.min(1, pull / pullCommit))} aria-live="polite">
       <!-- one fixed frame for both states: the pie and the two lines keep their places whatever the text says. -->
       {#if refreshing}
-        <PieProgress value={null} size={22} label={$t('mobile.refreshing')} />
+        <PieProgress value={syncShare} busy size={22} label={$t('mobile.refreshing')} />
         <span class="pull-sync">
           <span>{shownSync ? $t('common.statusBar.syncingMailbox').replace('{mailbox}', shownSync.accountEmail) : $t('mobile.refreshing')}</span>
           <span class="pull-detail">{shownDetail || ' '}</span>
@@ -422,7 +442,7 @@
     <!-- the content moves down with the pull, so nothing is laid out again while the finger moves. -->
     <div class="content" class:dragging={pullStart !== null} style:transform={refreshing ? `translateY(${pullCommit}px)` : pull > 0 ? `translateY(${pull}px)` : undefined}>
     <div class="head">
-      <h1 bind:this={titleEl} style:--dock={dock}>{title}</h1>
+      <h1 bind:this={titleEl}>{title}</h1>
       {#if unread > 0 && !$activeSearch}
         <p class="sub">{$t('list.header.unread').replace('{count}', String(unread))}</p>
       {/if}
@@ -564,6 +584,37 @@
     transform-origin: 0 100%;
     transform: translateY(calc((1 - var(--dock, 0)) * 1.4em)) scale(calc(1.25 - 0.25 * var(--dock, 0)));
     will-change: transform, opacity;
+  }
+
+  /* the two labels share one cell and follow the scroll: the button's name
+     leaves upwards as the title rises into its place. */
+  .swap {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    text-align: start;
+    line-height: 1.5;
+  }
+
+  .swap > span {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    will-change: transform, opacity;
+  }
+
+  .swap .at-top {
+    opacity: calc(1 - var(--dock, 0) * 1.6);
+    transform: translateY(calc(var(--dock, 0) * -100%));
+  }
+
+  .swap .at-scroll {
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+    opacity: calc(var(--dock, 0) * 1.6 - 0.6);
+    transform: translateY(calc((1 - var(--dock, 0)) * 100%));
   }
 
   /* the window the docking title rises into; it follows the scroll, so it has no transition of its own. */
@@ -722,9 +773,6 @@
     line-height: 1.15;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
-    opacity: calc(1 - var(--dock, 0));
-    transform-origin: 0 0;
-    transform: scale(calc(1 - 0.12 * var(--dock, 0)));
   }
 
   .sub {
