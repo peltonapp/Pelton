@@ -20,6 +20,7 @@ const zhCN: Record<string, string> = {
   'menu.exportPdf': '将邮件导出为 PDF…',
   'menu.exportEml': '将邮件导出为 .eml…',
   'messageList.bulk.exportEml': '将所选邮件导出为 .eml…',
+  'messageList.bulk.more': '更多操作',
   'messageList.bulk.exportEmlCount': '将 {n} 封邮件导出为 .eml…',
   'export.eml.done': '邮件已导出。',
   'export.eml.doneCount': '已导出 {n} 封邮件。',
