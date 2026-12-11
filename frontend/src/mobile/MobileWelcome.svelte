@@ -98,6 +98,7 @@
     { key: 'system', label: 'onboarding.theme.system' },
     { key: 'light', label: 'onboarding.theme.light' },
     { key: 'dark', label: 'onboarding.theme.dark' },
+    { key: 'oled', label: 'onboarding.theme.oled' },
   ]
 
   $: title = {
