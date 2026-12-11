@@ -106,6 +106,9 @@ export const loadTasksScreen = withStrings(['tasks'], () => import('../component
 /** loadNewsletterManager loads the newsletter overview. */
 export const loadNewsletterManager = withStrings(['newsletters'], () => import('../components/newsletters/NewsletterManager.svelte'))
 
+/** loadPrivacyReport loads the tracking report, which unsubscribes like the newsletter overview. */
+export const loadPrivacyReport = withStrings(['newsletters'], () => import('../components/privacy/PrivacyReport.svelte'))
+
 /** loadVaultDialogs loads the mail vault's dialogs. */
 export const loadVaultDialogs = withStrings(['vault'], () => import('../components/vault/VaultDialogs.svelte'))
 

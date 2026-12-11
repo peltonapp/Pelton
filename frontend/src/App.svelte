@@ -72,6 +72,7 @@
     loadMenuBarEditor,
     loadMyDayPanel,
     loadNewsletterManager,
+    loadPrivacyReport,
     loadNightlyDialog,
     loadNotesScreen,
     loadOnboarding,
@@ -122,8 +123,9 @@
   import { liabilityAccepted } from './lib/liability'
   import { setDemoActive } from './lib/demo'
   import { recordArchived } from './stores/undoarchive'
+  import { scheduleUndo } from './stores/undosend'
   import { accountPhase, applyProgressEvent, applySyncState, currentProgress, currentVerify, isSyncing, startProgressSweep, type SyncView } from './lib/syncprogress'
-  import { onMailNew, onMailRepaired, onMailUpdated, onMailBodyFailed, onMailVault, onSyncState, onSyncProgress, onOutboxChanged, onMenu, onViewsChanged, onFoldersChanged, onProfileChanged, onMailtoCompose, onAgentProposals, onOpenMessage, onReplyMessage, onArchiveAfterSend, onFeedsOpen, onCalendarReminder, onTaskReminder, onICSOpen, onAssistantScript, type Unsubscribe, type MailtoDraft, type CalendarReminderEvent, type TaskReminderEvent } from './lib/events'
+  import { onMailNew, onMailRepaired, onMailUpdated, onMailBodyFailed, onMailVault, onSyncState, onSyncProgress, onOutboxChanged, onMenu, onViewsChanged, onFoldersChanged, onProfileChanged, onMailtoCompose, onAgentProposals, onOpenMessage, onReplyMessage, onArchiveAfterSend, onUndoSend, onFeedsOpen, onCalendarReminder, onTaskReminder, onICSOpen, onAssistantScript, type Unsubscribe, type MailtoDraft, type CalendarReminderEvent, type TaskReminderEvent } from './lib/events'
   import { assistantToastKey } from './lib/assistantScripts'
   import { selectScript } from './stores/scripts'
   import { refreshMessage } from './stores/message'
@@ -1017,6 +1019,13 @@
     unsubscribers.push(
       onArchiveAfterSend((e) => {
         setTimeout(() => void markAnsweredDone(e.messageId), e.delaySeconds * 1000)
+      }),
+    )
+    // a send held for undo from a compose window: the countdown and the undo
+    // live here, along with the archive once the send is final.
+    unsubscribers.push(
+      onUndoSend((e) => {
+        scheduleUndo(e.messageId, e.session, e.delaySeconds, e.archiveId ? () => void markAnsweredDone(e.archiveId) : undefined)
       }),
     )
 
@@ -2501,7 +2510,7 @@
           </div>
         {:else if $mailScreen === 'privacy'}
           <div class="screen">
-            {#await import('./components/privacy/PrivacyReport.svelte') then m}
+            {#await loadPrivacyReport() then m}
               <svelte:component this={m.default} on:close={closeMailScreen} />
             {/await}
           </div>
