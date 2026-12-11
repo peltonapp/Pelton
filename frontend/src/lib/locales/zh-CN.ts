@@ -1762,6 +1762,14 @@ const zhCN: Record<string, string> = {
   'contacts.books.field.collection': '通讯录路径',
   'contacts.harvest.toggle': '从邮件中学习地址',
   'contacts.harvest.hint': '自动补全会记住你写给的、以及收到邮件的每一个地址。关闭后，它只提供通讯录中的联系人。',
+  'whatsnew.count': '{count} 项新增',
+  'whatsnew.lead': '最大的在前，其余按类别排列。选择一项即可试用。',
+  'whatsnew.highlights': '亮点',
+  'whatsnew.group.spaces': '空间',
+  'whatsnew.group.mail': '邮件与撰写',
+  'whatsnew.group.reading': '阅读与导航',
+  'whatsnew.group.calendar': '日历与联系人',
+  'whatsnew.group.privacy': '隐私与安全',
 }
 
 export default zhCN

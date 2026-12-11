@@ -1762,6 +1762,14 @@ const fr: Record<string, string> = {
   'contacts.books.field.collection': 'Chemin du carnet',
   'contacts.harvest.toggle': 'Apprendre les adresses du courrier',
   'contacts.harvest.hint': 'La complétion retient chaque adresse à qui vous écrivez ou qui vous écrit. Désactivée, elle ne propose que les contacts de vos carnets.',
+  'whatsnew.count': '{count} nouveautés',
+  'whatsnew.lead': "Les plus grandes d'abord, puis le reste par domaine. Choisissez-en une pour l'essayer.",
+  'whatsnew.highlights': 'Points forts',
+  'whatsnew.group.spaces': 'Espaces',
+  'whatsnew.group.mail': 'Courrier et rédaction',
+  'whatsnew.group.reading': 'Lecture et navigation',
+  'whatsnew.group.calendar': 'Agenda et contacts',
+  'whatsnew.group.privacy': 'Confidentialité et sécurité',
 }
 
 export default fr
