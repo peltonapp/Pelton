@@ -539,6 +539,16 @@ export interface PrivacyReport {
   mails: number
   senders: number
   rows: PrivacySender[]
+  /** Counters per local day, oldest first; days without counted mail are absent. */
+  days: PrivacyDay[]
+}
+
+/** What the mail of one local day, YYYY-MM-DD, tried to learn. */
+export interface PrivacyDay {
+  day: string
+  pixels: number
+  links: number
+  receipts: number
 }
 
 export interface MessageList {

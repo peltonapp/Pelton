@@ -712,7 +712,7 @@ export function getMessageHtmlBlockingTrackers(id: number): Promise<string> {
 
 /** The tracking report over the last days days, 0 for all of it. */
 export function privacyReport(days: number): Promise<PrivacyReport> {
-  return App.PrivacyReport(days).then((r) => ({ ...r, rows: r.rows ?? [] }) as unknown as PrivacyReport)
+  return App.PrivacyReport(days).then((r) => ({ ...r, rows: r.rows ?? [], days: r.days ?? [] }) as unknown as PrivacyReport)
 }
 
 /** Forgets every tracking counter. */
