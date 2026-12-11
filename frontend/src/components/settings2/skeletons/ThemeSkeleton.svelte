@@ -6,7 +6,7 @@
   import MiniWindow from './MiniWindow.svelte'
 
   /** Which mode to draw. */
-  export let mode: 'light' | 'dark' | 'system' | 'schedule' = 'light'
+  export let mode: 'light' | 'dark' | 'oled' | 'system' | 'schedule' = 'light'
   /** Height of the picture in px. */
   export let height: number = 84
 
@@ -18,7 +18,7 @@
     <div class="half theme-light"><MiniWindow /></div>
     <div class="half end theme-dark"><MiniWindow /></div>
   {:else}
-    <div class="whole {mode === 'dark' ? 'theme-dark' : 'theme-light'}"><MiniWindow /></div>
+    <div class="whole {mode === 'dark' ? 'theme-dark' : mode === 'oled' ? 'theme-oled' : 'theme-light'}"><MiniWindow /></div>
   {/if}
   {#if mode === 'schedule'}
     <span class="clock"><Ph svg={clockIcon} size={18} /></span>

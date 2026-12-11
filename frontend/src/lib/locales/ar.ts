@@ -196,6 +196,8 @@ const ar: Record<string, string> = {
   'onboarding.theme.system': 'النظام',
   'onboarding.theme.light': 'فاتح',
   'onboarding.theme.dark': 'داكن',
+  'onboarding.theme.oled': 'OLED',
+  'onboarding.theme.oled.hint': 'داكن مع أسود خالص. يوفر الطاقة على شاشات OLED.',
   'onboarding.accentTitle': 'اختر لوناً مميزاً',
   'onboarding.customColor': 'لون مخصص',
   'onboarding.density.compact': 'مضغوط',

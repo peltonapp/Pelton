@@ -196,6 +196,8 @@ const pt: Record<string, string> = {
   'onboarding.theme.system': 'Sistema',
   'onboarding.theme.light': 'Claro',
   'onboarding.theme.dark': 'Escuro',
+  'onboarding.theme.oled': 'OLED',
+  'onboarding.theme.oled.hint': 'Escuro com preto puro. Poupa energia em ecrãs OLED.',
   'onboarding.accentTitle': 'Escolha uma cor de destaque',
   'onboarding.customColor': 'Cor personalizada',
   'onboarding.density.compact': 'Compacto',
