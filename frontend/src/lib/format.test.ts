@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   accountLabel,
+  accountOption,
   avatarColor,
   displayName,
   formatBytes,
@@ -187,6 +188,18 @@ describe('accountLabel', () => {
 
   it('falls back to the address when there is no name at all', () => {
     expect(accountLabel({ ...base, displayName: '' })).toBe('ada@example.com')
+  })
+})
+
+describe('accountOption', () => {
+  const base = { id: 3, email: 'ada@example.com', displayName: 'Ada Lovelace', localLabel: '', useLocalLabel: false }
+
+  it('carries the address so mailboxes with the same name differ', () => {
+    expect(accountOption(base)).toEqual({ value: '3', label: 'Ada Lovelace', detail: 'ada@example.com' })
+  })
+
+  it('shows the address once when it is the name', () => {
+    expect(accountOption({ ...base, displayName: '' })).toEqual({ value: '3', label: 'ada@example.com' })
   })
 })
 

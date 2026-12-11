@@ -3,7 +3,7 @@
   // the folder's path, which scripts resolve in a message's own account.
   import Select from '../../common/Select.svelte'
   import { t } from '../../../lib/i18n'
-  import { accountLabel } from '../../../lib/format'
+  import { accountOption } from '../../../lib/format'
   import { listFolders } from '../../../lib/api'
   import type { ScriptAsk } from '../../../lib/scripting'
   import type { Folder } from '../../../lib/types'
@@ -43,7 +43,7 @@
 
 <div class="folder">
   {#if accounts.length > 1}
-    <Select ariaLabel={$t('scripts.ask.account')} value={String(account)} items={accounts.map((a) => ({ value: String(a.id), label: accountLabel(a) }))} on:change={(e) => (account = Number(e.detail))} />
+    <Select ariaLabel={$t('scripts.ask.account')} value={String(account)} items={accounts.map(accountOption)} on:change={(e) => (account = Number(e.detail))} />
   {/if}
   <Select ariaLabel={ask.prompt || $t('scripts.ask.answer')} value={String(value ?? '')} {items} on:change={(e) => (value = e.detail)} />
 </div>

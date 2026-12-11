@@ -2,7 +2,7 @@
   // one of the user's accounts; the answer is its id.
   import Select from '../../common/Select.svelte'
   import { t } from '../../../lib/i18n'
-  import { accountLabel } from '../../../lib/format'
+  import { accountOption } from '../../../lib/format'
   import type { ScriptAsk } from '../../../lib/scripting'
   import { sidebar } from '../../../stores/accounts'
 
@@ -12,7 +12,7 @@
   export let value: unknown = undefined
 
   $: accounts = $sidebar.data?.accounts ?? []
-  $: items = accounts.map((a) => ({ value: String(a.id), label: accountLabel(a) }))
+  $: items = accounts.map(accountOption)
   $: if (value === undefined && accounts.length > 0) {
     value = accounts[0].id
   }

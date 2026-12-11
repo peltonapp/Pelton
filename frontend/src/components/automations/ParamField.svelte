@@ -9,7 +9,7 @@
   import { entryLabel, type ScriptParam } from '../../lib/scripting'
   import { flagColors } from '../../theme/flagcolors'
   import { sidebar } from '../../stores/accounts'
-  import { accountLabel } from '../../lib/format'
+  import { accountOption } from '../../lib/format'
   import '../../theme/controls.css'
 
   /** The parameter's schema. */
@@ -26,7 +26,7 @@
   $: enumItems = (param.options ?? []).map((o) => ({ value: o.value, label: entryLabel($t, o) }))
   $: accountItems = [
     { value: '0', label: $t('scripts.param.anyAccount') },
-    ...($sidebar.data?.accounts ?? []).map((a) => ({ value: String(a.id), label: accountLabel(a) })),
+    ...($sidebar.data?.accounts ?? []).map(accountOption),
   ]
   $: colorItems = [
     { value: '0', label: $t('scripts.param.noColor') },
