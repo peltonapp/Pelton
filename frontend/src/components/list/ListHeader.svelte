@@ -7,6 +7,9 @@
   import funnelIcon from '@phosphor-icons/core/assets/duotone/funnel-duotone.svg?raw'
   import checkIcon from '@phosphor-icons/core/assets/duotone/check-duotone.svg?raw'
   import backIcon from '@phosphor-icons/core/assets/duotone/arrow-left-duotone.svg?raw'
+  import runIcon from '@phosphor-icons/core/assets/duotone/cards-duotone.svg?raw'
+  import { openInboxRun } from '../../stores/inboxrun'
+  import { menuHint } from '../../stores/shortcuts'
   import Ph from '../common/Ph.svelte'
   import { float } from '../../lib/floating'
   import { tip } from '../../lib/tip'
@@ -55,6 +58,13 @@
   function pickSort(pref: SearchSortPref): void {
     dispatch('sort', pref)
     menuOpen = false
+  }
+
+  $: runHint = menuOpen ? menuHint('inbox-run') : ''
+
+  function startRun(): void {
+    menuOpen = false
+    openInboxRun()
   }
 
   function onOutside(event: PointerEvent): void {
@@ -168,6 +178,12 @@
     >
       <span class="check">{#if $prefs.rowShowSnippet}<Ph svg={checkIcon} size={13} />{/if}</span>
       <span class="name">{$t('settingsPanel.toggle.showMessagePreview')}</span>
+    </button>
+    <div class="sep" role="separator"></div>
+    <button type="button" class="opt" role="menuitem" on:click={startRun}>
+      <span class="check"><Ph svg={runIcon} size={13} /></span>
+      <span class="name">{$t('inboxRun.entry.open')}</span>
+      {#if runHint}<span class="hint">{runHint}</span>{/if}
     </button>
   </div>
 {/if}
@@ -314,6 +330,11 @@
 
   .name {
     flex: 1;
+  }
+
+  .hint {
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
   }
 
   .sep {
