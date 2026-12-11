@@ -34,6 +34,7 @@
   import Select from '../common/Select.svelte'
   import { sidebar } from '../../stores/accounts'
   import { openPassphrase } from '../../stores/passphrase'
+  import { askConfirm } from '../../stores/confirm'
   import { errorMessage, toastError, toastSuccess, toastInfo } from '../../stores/toast'
   import { formatDateTimeMedium } from '../../lib/format'
   import { t } from '../../lib/i18n'
@@ -145,8 +146,13 @@
   async function onDelete(key: PGPKey): Promise<void> {
     // deleting a private key destroys the only copy of it unless the user
     // exported one, and every message encrypted to it becomes unreadable.
-    const prompt = key.hasPrivate ? 'encryption.confirmDeletePrivate' : 'encryption.confirmDelete'
-    if (!window.confirm($t(prompt).replace('{name}', label(key)))) {
+    const ok = await askConfirm({
+      title: $t('encryption.confirmDelete').replace('{name}', label(key)),
+      body: key.hasPrivate ? $t('encryption.confirmDeletePrivate').replace('{name}', label(key)) : '',
+      confirmLabel: $t('action.delete'),
+      danger: true,
+    })
+    if (!ok) {
       return
     }
     try {

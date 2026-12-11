@@ -12,6 +12,7 @@
   import { isLocalAddress, newProviderInput, providerInput, type AIKind, type AIProvider, type AIProviderInput } from '../../lib/ai'
   import { errorMessage } from '../../stores/toast'
   import { t } from '../../lib/i18n'
+  import '../../theme/controls.css'
 
   /** Kinds a provider can be. */
   export let kinds: AIKind[]
@@ -101,12 +102,12 @@
     />
 
     <label for="ai-name">{$t('ai.field.name')}</label>
-    <input id="ai-name" bind:value={input.name} autocomplete="off" />
+    <input id="ai-name" class="cal-field" type="text" bind:value={input.name} autocomplete="off" />
 
     <label for="ai-url">{$t('ai.field.url')}</label>
-    <div class="stack">
-      <input id="ai-url" bind:value={input.baseUrl} autocomplete="off" spellcheck="false" placeholder="https://" />
-      <span><WhereDataGoes {local} /></span>
+    <div class="cal-field affix">
+      <input id="ai-url" type="text" bind:value={input.baseUrl} autocomplete="off" spellcheck="false" placeholder="https://" />
+      <WhereDataGoes {local} />
     </div>
 
     {#if kind.key !== 'none'}
@@ -114,6 +115,7 @@
       <div class="stack">
         <input
           id="ai-key"
+          class="cal-field"
           type="password"
           bind:value={input.key}
           autocomplete="off"
@@ -133,13 +135,13 @@
     <label for="ai-model">{$t('ai.field.model')}</label>
     <div class="stack">
       <div class="row">
-        <input id="ai-model" bind:value={input.model} list="ai-models" autocomplete="off" spellcheck="false" />
+        <input id="ai-model" class="cal-field" type="text" bind:value={input.model} list="ai-models" autocomplete="off" spellcheck="false" />
         <datalist id="ai-models">
           {#each input.models as m (m)}
             <option value={m}></option>
           {/each}
         </datalist>
-        <button type="button" class="cal-btn" disabled={busy !== '' || needsKey} on:click={fetchModels}>
+        <button type="button" class="cal-btn" aria-busy={busy === 'models'} disabled={busy !== '' || needsKey} on:click={fetchModels}>
           {busy === 'models' ? $t('ai.models.fetching') : $t('ai.models.fetch')}
         </button>
       </div>
@@ -149,20 +151,14 @@
     </div>
   </form>
 
-  {#if tested}
-    <p class="result" class:ok={tested.ok}>{tested.text}</p>
-  {/if}
-  {#if error}
-    <p class="result">{error}</p>
-  {/if}
   <Live text={tested?.text ?? ''} />
   <Live text={error} assertive />
 
   <div slot="footer" class="buttons">
-    <button type="button" class="cal-btn" disabled={busy !== '' || needsKey || input.model.trim() === ''} on:click={test}>
+    <button type="button" class="cal-btn" aria-busy={busy === 'test'} disabled={busy !== '' || needsKey || input.model.trim() === ''} on:click={test}>
       {busy === 'test' ? $t('ai.test.running') : $t('ai.test')}
     </button>
-    <span class="spacer"></span>
+    <span class="result" class:ok={!error && tested?.ok} title={error || tested?.text || undefined}>{error || tested?.text || ''}</span>
     <button type="button" class="cal-btn" on:click={() => dispatch('close')}>{$t('signatures.cancel')}</button>
     <button type="submit" form="ai-provider-form" class="cal-btn primary" disabled={!canSave}>{$t('action.save')}</button>
   </div>
@@ -171,21 +167,36 @@
 <style>
   .grid {
     display: grid;
-    grid-template-columns: max-content 1fr;
+    grid-template-columns: max-content minmax(0, 1fr);
     align-items: start;
-    gap: var(--space-3) var(--space-4);
+    gap: var(--space-4) var(--space-4);
   }
 
+  /* a label sits on the line of its field's control, whatever follows below. */
   .grid > label {
-    padding-top: var(--space-2);
+    display: flex;
+    align-items: center;
+    min-height: var(--control-height);
     font-size: var(--fz-label);
     color: var(--text-secondary);
+  }
+
+  .grid :global(button.select) {
+    width: 100%;
+    height: var(--control-height);
+    padding-block: 0;
+  }
+
+  .grid :global(button.select:focus-visible) {
+    outline: none;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
   }
 
   .stack {
     display: flex;
     flex-direction: column;
-    gap: var(--space-2);
+    gap: var(--space-1);
     min-width: 0;
   }
 
@@ -196,7 +207,35 @@
 
   .row input {
     flex: 1;
+  }
+
+  .row .cal-btn {
+    height: var(--control-height);
+  }
+
+  /* the address field with where its data goes at the field's end. */
+  .affix {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding-inline-end: var(--space-2);
+  }
+
+  .affix:focus-within {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
+  }
+
+  .affix input {
+    flex: 1;
     min-width: 0;
+    height: 100%;
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    outline: none;
   }
 
   .check {
@@ -213,8 +252,14 @@
     color: var(--text-tertiary);
   }
 
+  /* one line between the test button and cancel, so a result never moves the
+     footer; the whole text is in the tooltip and read out by the live region. */
   .result {
-    margin: var(--space-3) 0 0;
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     font-size: var(--fz-label);
     color: var(--danger);
   }
@@ -228,9 +273,5 @@
     align-items: center;
     gap: var(--space-2);
     width: 100%;
-  }
-
-  .spacer {
-    flex: 1;
   }
 </style>
