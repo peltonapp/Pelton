@@ -379,10 +379,11 @@ export async function bulkSetOffline(items: MessageSummary[], offline: boolean):
  *
  * Sequential rather than parallel: each delete mutates the list, and the server
  * is happier with a queue than with fifty concurrent stores. The whole batch is
- * one undo step, so one press brings all of them back.
+ * one undo step, so one press brings all of them back. ask false skips the
+ * question, for a delete of one conversation chosen as a whole.
  */
-export async function bulkTrash(items: MessageSummary[]): Promise<void> {
-  if (items.length > 1 && !(await confirmBulkDelete(items.length))) {
+export async function bulkTrash(items: MessageSummary[], ask = true): Promise<void> {
+  if (ask && items.length > 1 && !(await confirmBulkDelete(items.length))) {
     return
   }
   clearSelection()

@@ -11,6 +11,7 @@
   import { t } from '../lib/i18n'
   import { energySaving } from './energy'
   import { haptic, loadButtonHaptics, loadHaptics, setButtonHaptics, setHaptics } from './native'
+  import { runButtonShown, setRunButton } from './runbutton'
 
   /** The key of the settings page these rows sit above. */
   export let page: string
@@ -107,6 +108,14 @@
         />
       </Row>
     {/if}
+  </Card>
+{/if}
+
+{#if page === 'list'}
+  <Card title={$t('mobile.run.card')}>
+    <Row label={$t('mobile.run.show')} hint={$t('mobile.run.showHint')}>
+      <ToggleSwitch checked={$runButtonShown} label={$t('mobile.run.show')} on:change={(e) => setRunButton(e.detail)} />
+    </Row>
   </Card>
 {/if}
 
