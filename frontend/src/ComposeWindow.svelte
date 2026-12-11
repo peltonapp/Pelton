@@ -27,7 +27,7 @@
   import { loadSignatures } from './stores/signatures'
   import { loadSnippets } from './stores/snippets'
   import { loadSidebar } from './stores/accounts'
-  import { applyTrafficLights, closeCurrentWindow, setWindowTitle, takeComposeSession, titleBarDoubleClick } from './lib/api'
+  import { applyTrafficLights, closeCurrentWindow, isFullscreen, setWindowTitle, takeComposeSession, titleBarDoubleClick } from './lib/api'
   import { onComposeCloseRequest } from './lib/events'
   import { isMac, t } from './lib/i18n'
 
@@ -46,6 +46,33 @@
   })
   onDestroy(stopCloseRequests)
 
+  // full screen hides the window buttons, and the room kept for them goes too.
+  let fullscreen = false
+  // set once the new composer's toolbar is known to be the title bar.
+  let fitsLights = false
+  function applyTitlebar(): void {
+    const root = document.documentElement
+    if (fullscreen) {
+      delete root.dataset.titlebar
+      root.style.removeProperty('--titlebar-lights')
+      root.style.removeProperty('--titlebar-inset')
+      return
+    }
+    root.dataset.titlebar = 'mac'
+    void applyTrafficLights(token, true).then(() => fullscreen && applyTitlebar())
+  }
+
+  async function refreshFullscreen(): Promise<void> {
+    if (!fitsLights) {
+      return
+    }
+    const now = await isFullscreen().catch(() => false)
+    if (now !== fullscreen) {
+      fullscreen = now
+      applyTitlebar()
+    }
+  }
+
   onMount(async () => {
     composeInWindow.set(true)
     if (isMac) {
@@ -55,7 +82,9 @@
     if (isMac && $prefs.design !== 'classic') {
       // the composer's toolbar is this window's title bar, so it is sized to
       // put the window buttons on its centre line.
-      void applyTrafficLights(token, true)
+      fitsLights = true
+      fullscreen = await isFullscreen().catch(() => false)
+      applyTitlebar()
     }
     await initComposePrefs()
     await initShortcuts()
@@ -94,7 +123,7 @@
   }
 </script>
 
-<svelte:window on:keydown={onKeydown} />
+<svelte:window on:keydown={onKeydown} on:resize={refreshFullscreen} />
 
 <!-- the new composer's toolbar is the title bar of its window, so only the
      classic pane needs the strip. -->
