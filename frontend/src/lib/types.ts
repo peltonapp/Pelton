@@ -191,6 +191,9 @@ export interface MessageSummary {
   pinned?: boolean
   muted?: boolean
   hasNote?: boolean
+  // code is the one-time code the message carries, without spaces; empty or
+  // absent for most mail.
+  code?: string
 }
 
 /** A private note on a message or a conversation. body is '' when there is none. */
@@ -1193,6 +1196,9 @@ export interface UIPrefs {
   notifyActionArchive: boolean
   notifyActionMarkRead: boolean
   notifyActionReply: boolean
+  // notifyCodes announces a one-time code that has just arrived, with a Copy
+  // code button, even when notifyNewMail is off.
+  notifyCodes: boolean
   // cleanLinks takes known tracking parameters and redirect wrappers off links
   // opened from a mail. Off by default: it can break a sign-in or verification link.
   cleanLinks: boolean
@@ -1787,7 +1793,7 @@ export type PGPStatus = 'none' | 'signed' | 'encrypted'
 export type EditorMode = 'plaintext' | 'markdown' | 'wysiwyg'
 
 // theme and density preference values.
-export type ThemePref = 'system' | 'light' | 'dark' | 'schedule'
+export type ThemePref = 'system' | 'light' | 'dark' | 'oled' | 'schedule'
 export type DensityPref = 'compact' | 'medium' | 'luxe'
 /** The interface design: the redesign or the shell from before it. */
 export type DesignPref = 'new' | 'classic'

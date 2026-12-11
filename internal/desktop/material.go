@@ -24,7 +24,7 @@ func (a *App) applyWindowMaterial(o *application.WebviewWindowOptions) {
 	case "darwin":
 		style := application.LiquidGlassStyleAutomatic
 		switch a.stringSetting(storage.SettingTheme, defaultTheme) {
-		case "dark":
+		case "dark", "oled":
 			style = application.LiquidGlassStyleDark
 		case "light":
 			style = application.LiquidGlassStyleLight

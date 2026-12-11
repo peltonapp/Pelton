@@ -3,6 +3,7 @@ import {
   accountLabel,
   accountOption,
   avatarColor,
+  contactName,
   displayName,
   formatBytes,
   formatRelative,
@@ -10,6 +11,21 @@ import {
   initials,
   linkifySegments,
 } from './format'
+
+describe('contactName', () => {
+  it('keeps a plain name', () => {
+    expect(contactName('Nitrado', 'no-reply@nitrado.net')).toBe('Nitrado')
+  })
+  it('drops the address a stored name still carries', () => {
+    expect(contactName('nitrado <no-reply@nitrado.net>', 'no-reply@nitrado.net')).toBe('nitrado')
+    expect(contactName('"Arne K." <a@x.com>', 'a@x.com')).toBe('Arne K.')
+  })
+  it('is empty when only the address is left', () => {
+    expect(contactName('', 'a@x.com')).toBe('')
+    expect(contactName('<a@x.com>', 'a@x.com')).toBe('')
+    expect(contactName('A@x.com', 'a@x.com')).toBe('')
+  })
+})
 
 describe('formatBytes', () => {
   it('renders whole bytes without a decimal', () => {

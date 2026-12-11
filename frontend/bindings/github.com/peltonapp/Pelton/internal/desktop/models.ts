@@ -525,6 +525,35 @@ export class AccountSignaturesDTO {
 }
 
 /**
+ * AccountSizeDTO is how many bytes one mailbox's mail takes on this computer:
+ * stored message text plus downloaded attachments.
+ */
+export class AccountSizeDTO {
+    "accountId": number;
+    "bytes": number;
+
+    /** Creates a new AccountSizeDTO instance. */
+    constructor($$source: Partial<AccountSizeDTO> = {}) {
+        if (!("accountId" in $$source)) {
+            this["accountId"] = 0;
+        }
+        if (!("bytes" in $$source)) {
+            this["bytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AccountSizeDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AccountSizeDTO {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AccountSizeDTO($$parsedSource as Partial<AccountSizeDTO>);
+    }
+}
+
+/**
  * AccountSyncStateDTO is how one account's last sync went. LastOK survives a
  * later failure, so the ui can say how long a mailbox has been broken rather
  * than only that it is. Both times are rfc3339, empty for never.
@@ -7393,6 +7422,11 @@ export class MessageDetailDTO {
     "hasNote": boolean;
 
     /**
+     * Code is the one-time code the message carries, empty for most mail.
+     */
+    "code": string;
+
+    /**
      * MessageID is the bare RFC Message-ID, empty when missing or invalid.
      */
     "messageId": string;
@@ -7579,6 +7613,9 @@ export class MessageDetailDTO {
         if (!("hasNote" in $$source)) {
             this["hasNote"] = false;
         }
+        if (!("code" in $$source)) {
+            this["code"] = "";
+        }
         if (!("messageId" in $$source)) {
             this["messageId"] = "";
         }
@@ -7657,49 +7694,49 @@ export class MessageDetailDTO {
      */
     static createFrom($$source: any = {}): MessageDetailDTO {
         const $$createField19_0 = $$createType98;
-        const $$createField27_0 = $$createType0;
         const $$createField28_0 = $$createType0;
-        const $$createField38_0 = $$createType0;
-        const $$createField39_0 = $$createType50;
-        const $$createField40_0 = $$createType100;
-        const $$createField41_0 = $$createType101;
-        const $$createField43_0 = $$createType103;
-        const $$createField44_0 = $$createType105;
-        const $$createField46_0 = $$createType14;
+        const $$createField29_0 = $$createType0;
+        const $$createField39_0 = $$createType0;
+        const $$createField40_0 = $$createType50;
+        const $$createField41_0 = $$createType100;
+        const $$createField42_0 = $$createType101;
+        const $$createField44_0 = $$createType103;
+        const $$createField45_0 = $$createType105;
         const $$createField47_0 = $$createType14;
+        const $$createField48_0 = $$createType14;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("smime" in $$parsedSource) {
             $$parsedSource["smime"] = $$createField19_0($$parsedSource["smime"]);
         }
         if ("inReplyTo" in $$parsedSource) {
-            $$parsedSource["inReplyTo"] = $$createField27_0($$parsedSource["inReplyTo"]);
+            $$parsedSource["inReplyTo"] = $$createField28_0($$parsedSource["inReplyTo"]);
         }
         if ("references" in $$parsedSource) {
-            $$parsedSource["references"] = $$createField28_0($$parsedSource["references"]);
+            $$parsedSource["references"] = $$createField29_0($$parsedSource["references"]);
         }
         if ("remoteHosts" in $$parsedSource) {
-            $$parsedSource["remoteHosts"] = $$createField38_0($$parsedSource["remoteHosts"]);
+            $$parsedSource["remoteHosts"] = $$createField39_0($$parsedSource["remoteHosts"]);
         }
         if ("trackingPixels" in $$parsedSource) {
-            $$parsedSource["trackingPixels"] = $$createField39_0($$parsedSource["trackingPixels"]);
+            $$parsedSource["trackingPixels"] = $$createField40_0($$parsedSource["trackingPixels"]);
         }
         if ("attachments" in $$parsedSource) {
-            $$parsedSource["attachments"] = $$createField40_0($$parsedSource["attachments"]);
+            $$parsedSource["attachments"] = $$createField41_0($$parsedSource["attachments"]);
         }
         if ("phishing" in $$parsedSource) {
-            $$parsedSource["phishing"] = $$createField41_0($$parsedSource["phishing"]);
+            $$parsedSource["phishing"] = $$createField42_0($$parsedSource["phishing"]);
         }
         if ("encryption" in $$parsedSource) {
-            $$parsedSource["encryption"] = $$createField43_0($$parsedSource["encryption"]);
+            $$parsedSource["encryption"] = $$createField44_0($$parsedSource["encryption"]);
         }
         if ("unsubscribe" in $$parsedSource) {
-            $$parsedSource["unsubscribe"] = $$createField44_0($$parsedSource["unsubscribe"]);
+            $$parsedSource["unsubscribe"] = $$createField45_0($$parsedSource["unsubscribe"]);
         }
         if ("replyIds" in $$parsedSource) {
-            $$parsedSource["replyIds"] = $$createField46_0($$parsedSource["replyIds"]);
+            $$parsedSource["replyIds"] = $$createField47_0($$parsedSource["replyIds"]);
         }
         if ("forwardIds" in $$parsedSource) {
-            $$parsedSource["forwardIds"] = $$createField47_0($$parsedSource["forwardIds"]);
+            $$parsedSource["forwardIds"] = $$createField48_0($$parsedSource["forwardIds"]);
         }
         return new MessageDetailDTO($$parsedSource as Partial<MessageDetailDTO>);
     }
@@ -7994,6 +8031,11 @@ export class MessageSummaryDTO {
     "muted": boolean;
     "hasNote": boolean;
 
+    /**
+     * Code is the one-time code the message carries, empty for most mail.
+     */
+    "code": string;
+
     /** Creates a new MessageSummaryDTO instance. */
     constructor($$source: Partial<MessageSummaryDTO> = {}) {
         if (!("id" in $$source)) {
@@ -8073,6 +8115,9 @@ export class MessageSummaryDTO {
         }
         if (!("hasNote" in $$source)) {
             this["hasNote"] = false;
+        }
+        if (!("code" in $$source)) {
+            this["code"] = "";
         }
 
         Object.assign(this, $$source);
@@ -14213,6 +14258,11 @@ export class ThreadMessageDTO {
     "pinned": boolean;
     "muted": boolean;
     "hasNote": boolean;
+
+    /**
+     * Code is the one-time code the message carries, empty for most mail.
+     */
+    "code": string;
     "folderRole": string;
     "fromMe": boolean;
 
@@ -14295,6 +14345,9 @@ export class ThreadMessageDTO {
         }
         if (!("hasNote" in $$source)) {
             this["hasNote"] = false;
+        }
+        if (!("code" in $$source)) {
+            this["code"] = "";
         }
         if (!("folderRole" in $$source)) {
             this["folderRole"] = "";
@@ -15492,6 +15545,12 @@ export class UIPrefsDTO {
     "notifyActionReply": boolean;
 
     /**
+     * NotifyCodes announces a one-time code that has just arrived, with a
+     * button that copies it.
+     */
+    "notifyCodes": boolean;
+
+    /**
      * CleanLinks removes tracking parameters and redirect wrappers from links
      * opened from a mail.
      */
@@ -16045,6 +16104,9 @@ export class UIPrefsDTO {
         }
         if (!("notifyActionReply" in $$source)) {
             this["notifyActionReply"] = false;
+        }
+        if (!("notifyCodes" in $$source)) {
+            this["notifyCodes"] = false;
         }
         if (!("cleanLinks" in $$source)) {
             this["cleanLinks"] = false;

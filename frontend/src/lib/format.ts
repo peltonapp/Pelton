@@ -199,6 +199,16 @@ export function displayName(name: string, email: string): string {
   return name.trim().replace(/^\\?["“”]([^"“”\\]*)\\?["“”]/, '$1') || email
 }
 
+/**
+ * contactName returns the person's name from a stored name that may still
+ * carry the address ("Foo <foo@x.com>") or quotes, or '' when nothing but the
+ * address is left.
+ */
+export function contactName(name: string, email: string): string {
+  const cleaned = displayName(name.replace(/<[^>]*>/g, ' '), '').replace(/\s+/g, ' ').trim()
+  return cleaned.toLowerCase() === email.toLowerCase() ? '' : cleaned
+}
+
 // AccountNames is the part of an Account that names it. Taking the fields
 // rather than the whole account keeps this usable from the wizard, which is
 // still building one.

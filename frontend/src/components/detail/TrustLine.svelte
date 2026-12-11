@@ -1,14 +1,18 @@
 <script lang="ts">
   // the sender passport and the privacy shield under the sender in the new
-  // design: one line saying who sent the mail as far as the user's own server
-  // and local mail can tell, a chip when something tried to track the reader,
-  // and the panel with the evidence behind both, loaded on first open.
+  // design: who sent the mail as far as the user's own server and local mail
+  // can tell, a chip when something tried to track the reader, and the panel
+  // with the evidence behind both, loaded on first open. A verified sender is
+  // one mark with the sentence as its tooltip and the evidence in a popover;
+  // every other verdict keeps its words on the line.
   import shieldCheckIcon from '@phosphor-icons/core/assets/duotone/shield-check-duotone.svg?raw'
   import shieldWarningIcon from '@phosphor-icons/core/assets/duotone/shield-warning-duotone.svg?raw'
   import shieldIcon from '@phosphor-icons/core/assets/duotone/shield-duotone.svg?raw'
   import eyeSlashIcon from '@phosphor-icons/core/assets/duotone/eye-slash-duotone.svg?raw'
   import Ph from '../common/Ph.svelte'
+  import AnchoredPopover from '../common/AnchoredPopover.svelte'
   import { t } from '../../lib/i18n'
+  import { tip } from '../../lib/tip'
   import { fill, passportLine, passportTone, shieldLabel } from '../../lib/passport'
   import { linkCheck, loadTrust, passports, replyCheck, shields } from '../../stores/trust'
   import type { MessageDetail } from '../../lib/types'
@@ -29,6 +33,7 @@
   $: line = passport ? passportLine(passport, $t) : ''
   $: chip = shield ? shieldLabel(shield, $t) : ''
   $: still = shield?.unsub?.stillSending ? shield.unsub : null
+  $: mark = tone === 'good'
 
   // which part of the panel is open, null while it is closed.
   let open: 'passport' | 'shield' | null = null
@@ -36,8 +41,17 @@
   let announce = ''
   const panelId = `trust-panel-${Math.random().toString(36).slice(2)}`
 
+  let markButton: HTMLButtonElement
+  let Panel: typeof import('./TrustPanel.svelte').default | null = null
+
+  $: inPopover = open === 'passport' && mark
+  $: inline = open !== null && !inPopover
+
   function toggle(part: 'passport' | 'shield'): void {
     open = open === part ? null : part
+    if (open && !Panel) {
+      void import('./TrustPanel.svelte').then((m) => (Panel = m.default))
+    }
   }
 
   $: checking = ($replyCheck !== null && $replyCheck.detail.id === detail.id) || ($linkCheck !== null && $linkCheck.messageId === detail.id)
@@ -45,16 +59,29 @@
 
 {#if passport || chip}
   <div class="trust">
-    {#if passport}
+    {#if passport && mark}
+      <button
+        type="button"
+        class="mark"
+        aria-label={line}
+        aria-haspopup="dialog"
+        aria-expanded={inPopover}
+        bind:this={markButton}
+        use:tip={{ text: line }}
+        on:click={() => toggle('passport')}
+      >
+        <Ph svg={shieldCheckIcon} size={14} />
+      </button>
+    {:else if passport}
       <button
         type="button"
         class="verdict {tone}"
         aria-expanded={open === 'passport'}
-        aria-controls={panelId}
+        aria-controls={open === 'passport' ? panelId : undefined}
         title={$t('passport.panel')}
         on:click={() => toggle('passport')}
       >
-        <Ph svg={tone === 'good' ? shieldCheckIcon : tone === 'neutral' ? shieldIcon : shieldWarningIcon} size={14} />
+        <Ph svg={tone === 'neutral' ? shieldIcon : shieldWarningIcon} size={14} />
         <span class="text">{line}</span>
       </button>
     {/if}
@@ -63,7 +90,7 @@
         type="button"
         class="chip"
         aria-expanded={open === 'shield'}
-        aria-controls={panelId}
+        aria-controls={open === 'shield' ? panelId : undefined}
         title={$t('shield.title')}
         on:click={() => toggle('shield')}
       >
@@ -75,26 +102,38 @@
   {#if still && open === null}
     <p class="still">
       {fill($t('shield.unsub.still'), { name: detail.fromName || still.sender, date: new Date(still.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short' }) })}
-      <button type="button" class="link" on:click={() => (open = 'shield')}>{$t('shield.unsub.choices')}</button>
+      <button type="button" class="link" on:click={() => toggle('shield')}>{$t('shield.unsub.choices')}</button>
     </p>
   {/if}
 {/if}
 
-<div id={panelId}>
-  {#if open && passport}
-    {#await import('./TrustPanel.svelte') then m}
-      <svelte:component
-        this={m.default}
-        {detail}
-        {passport}
-        {shield}
-        focus={open}
-        on:close={() => (open = null)}
-        on:announce={(e) => (announce = e.detail)}
-      />
-    {/await}
-  {/if}
-</div>
+{#if inline && passport && Panel}
+  <div class="panel-host" id={panelId}>
+    <svelte:component
+      this={Panel}
+      {detail}
+      {passport}
+      {shield}
+      focus={open === 'shield' ? 'shield' : 'passport'}
+      on:close={() => (open = null)}
+      on:announce={(e) => (announce = e.detail)}
+    />
+  </div>
+{/if}
+
+{#if inPopover && passport && Panel && markButton}
+  <AnchoredPopover anchor={markButton} align="start" label={$t('passport.panel')} on:close={() => (open = null)}>
+    <svelte:component
+      this={Panel}
+      {detail}
+      {passport}
+      shield={null}
+      bare
+      on:close={() => (open = null)}
+      on:announce={(e) => (announce = e.detail)}
+    />
+  </AnchoredPopover>
+{/if}
 <span class="sr-only" role="status" aria-live="polite">{announce}</span>
 
 {#if checking}
@@ -104,12 +143,16 @@
 {/if}
 
 <style>
+  /* the buttons sit in the header's row of chips; what opens below them
+     takes a line of its own. */
   .trust {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: var(--space-2);
-    margin-top: var(--space-2);
+    display: contents;
+  }
+
+  .still,
+  .panel-host {
+    order: 1;
+    flex-basis: 100%;
     min-width: 0;
   }
 
@@ -131,14 +174,31 @@
     cursor: var(--cursor-action);
   }
 
+  .mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--chip-height);
+    height: var(--chip-height);
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: transparent;
+    color: var(--text-secondary);
+    cursor: var(--cursor-action);
+  }
+
   .verdict:hover,
-  .chip:hover {
+  .chip:hover,
+  .mark:hover,
+  .mark[aria-expanded='true'] {
     background: var(--surface-hover);
     color: var(--text-primary);
   }
 
   .verdict:focus-visible,
   .chip:focus-visible,
+  .mark:focus-visible,
   .link:focus-visible {
     outline: 2px solid var(--accent);
     outline-offset: 1px;
@@ -162,7 +222,7 @@
   }
 
   .still {
-    margin: var(--space-2) 0 0;
+    margin: 0;
     font-size: var(--fz-meta);
     color: var(--warning);
   }
