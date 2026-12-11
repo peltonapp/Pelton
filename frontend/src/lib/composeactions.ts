@@ -4,7 +4,8 @@
 // close prompt and the send-later menu need.
 
 import { get } from 'svelte/store'
-import { closeCompose, getSession, restoreSession, updateCompose, type ComposeSession } from '../stores/compose'
+import { attachmentsRead, closeCompose, composeInWindow, getSession, restoreSession, updateCompose, type ComposeSession } from '../stores/compose'
+import { emitArchiveAfterSend, emitUndoSend } from './events'
 import { composeProtectionStatus, deleteDraft, removeServerDraft, saveDraft, sendMessage, uploadDraft } from './api'
 import { buildRequest, hasRecipients, parseAddressList } from './mailcompose'
 import type { FollowUpInterval, ProtectionStatus } from './types'
@@ -116,13 +117,20 @@ export interface SendOptions {
    * queued, or when the undo-send window closes without an undo.
    */
   afterSent?: () => void
+  /**
+   * In a compose window: the message whose conversation the main window
+   * archives once the send can no longer be taken back.
+   */
+  archiveInMain?: number
 }
 
 /**
  * sendSession enqueues a session's message and closes its composer, and
  * reports whether it was queued. With no scheduledAt it goes through the
  * undo-send delay when one is set; with scheduledAt it is held until that time
- * and skips the undo window (see resolveNotBefore in bind_compose.go).
+ * and skips the undo window (see resolveNotBefore in bind_compose.go). A
+ * compose window closes as it sends, so it hands the undo window to the main
+ * window, where afterSent does not follow it.
  */
 export async function sendSession(id: number, fallback: ComposeSession, options: SendOptions = {}): Promise<boolean> {
   const tr = get(t)
@@ -130,10 +138,15 @@ export async function sendSession(id: number, fallback: ComposeSession, options:
     toastError(tr('compose.error.noRecipients'))
     return false
   }
-  const { scheduledAt, beforeClose, afterSent } = options
+  const { scheduledAt, beforeClose, afterSent, archiveInMain } = options
   const followUp = (getSession(id) ?? fallback).followUpAt
   if (followUp && Date.parse(followUp) <= (scheduledAt ?? new Date()).getTime()) {
     toastError(tr('followUp.tooEarly'))
+    return false
+  }
+  const files = await attachmentsRead(id)
+  if (files !== 'read') {
+    toastError(tr(files === 'failed' ? 'compose.attach.notAdded' : 'compose.attach.stillAdding'))
     return false
   }
   try {
@@ -148,20 +161,26 @@ export async function sendSession(id: number, fallback: ComposeSession, options:
       await deleteDraft(current.draftId)
     }
     await loadOutbox()
+    const delay = scheduledAt ? 0 : get(prefs).sendDelaySeconds
+    const inWindow = get(composeInWindow)
+    if (inWindow && delay > 0) {
+      emitUndoSend({ messageId: queued, session: snapshot, delaySeconds: delay, archiveId: archiveInMain ?? 0 })
+    } else if (inWindow && archiveInMain) {
+      emitArchiveAfterSend({ messageId: archiveInMain, delaySeconds: 0 })
+    }
     await beforeClose?.()
     closeCompose(id)
 
     if (scheduledAt) {
       toastSuccess(tr('compose.sendLater.scheduledToast').replace('{when}', formatSendWhen(scheduledAt)))
       afterSent?.()
-    } else {
-      const delay = get(prefs).sendDelaySeconds
-      if (delay > 0) {
+    } else if (delay > 0) {
+      if (!inWindow) {
         scheduleUndo(queued, snapshot, delay, afterSent)
-      } else {
-        toastSuccess(tr('compose.toast.queued'))
-        afterSent?.()
       }
+    } else {
+      toastSuccess(tr('compose.toast.queued'))
+      afterSent?.()
     }
     return true
   } catch (err) {

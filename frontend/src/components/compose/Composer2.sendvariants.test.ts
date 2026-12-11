@@ -11,6 +11,12 @@ const api = vi.hoisted(() => ({
 
 const triage = vi.hoisted(() => ({ markAnsweredDone: vi.fn() }))
 const undo = vi.hoisted(() => ({ scheduleUndo: vi.fn() }))
+const events = vi.hoisted(() => ({ emitUndoSend: vi.fn(), emitArchiveAfterSend: vi.fn() }))
+
+vi.mock('../../lib/events', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/events')>()),
+  ...events,
+}))
 
 vi.mock('../../lib/api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('../../lib/api')>()),
@@ -35,7 +41,7 @@ vi.mock('../../stores/signatures', async (importOriginal) => ({
 }))
 
 import Composer2 from './Composer2.svelte'
-import { composeSessions, getSession, openCompose, openReply, updateCompose, type ComposeSession } from '../../stores/compose'
+import { composeInWindow, composeSessions, getSession, openCompose, openReply, updateCompose, type ComposeSession } from '../../stores/compose'
 import { activeComposer } from '../../stores/composecommands'
 import { extraPaletteCommands } from '../../lib/palettesources'
 import { canArchiveAfter, remindAt, sendPlan } from '../../lib/sendvariants'
@@ -91,6 +97,8 @@ beforeEach(() => {
   api.composeProtectionStatus.mockReset().mockResolvedValue({ canSign: false, canEncrypt: false, suggested: 'none', recipients: [] })
   triage.markAnsweredDone.mockReset().mockResolvedValue(undefined)
   undo.scheduleUndo.mockReset()
+  events.emitUndoSend.mockReset()
+  events.emitArchiveAfterSend.mockReset()
   prefs.update((p) => ({
     ...p,
     reduceMotion: true,
@@ -108,6 +116,7 @@ afterEach(() => {
   unsubscribe?.()
   unsubscribe = null
   composeSessions.set([])
+  composeInWindow.set(false)
 })
 
 describe('sendPlan', () => {
@@ -224,6 +233,57 @@ describe('send and archive', () => {
 
     await waitFor(() => expect(api.sendMessage).toHaveBeenCalledOnce())
     await waitFor(() => expect(getSession(id)).toBeUndefined())
+    expect(triage.markAnsweredDone).not.toHaveBeenCalled()
+  })
+})
+
+describe('sending from a compose window', () => {
+  beforeEach(() => {
+    composeInWindow.set(true)
+  })
+
+  it('hands the undo window and the archive to the main window', async () => {
+    prefs.update((p) => ({ ...p, sendDelaySeconds: 10 }))
+    const id = reply()
+    mount(id)
+    await openMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: /Send and archive/ }))
+
+    await waitFor(() => expect(events.emitUndoSend).toHaveBeenCalledOnce())
+    expect(events.emitUndoSend).toHaveBeenCalledWith({
+      messageId: 7,
+      session: expect.objectContaining({ subject: 'Re: Quarterly plan', to: expect.stringContaining('ada@example.com') }),
+      delaySeconds: 10,
+      archiveId: 42,
+    })
+    // it crosses to the other window as JSON.
+    const payload = events.emitUndoSend.mock.calls[0][0]
+    expect(JSON.parse(JSON.stringify(payload))).toEqual(payload)
+    expect(undo.scheduleUndo).not.toHaveBeenCalled()
+    expect(events.emitArchiveAfterSend).not.toHaveBeenCalled()
+    expect(triage.markAnsweredDone).not.toHaveBeenCalled()
+    await waitFor(() => expect(getSession(id)).toBeUndefined())
+  })
+
+  it('hands over a plain send held for undo with nothing to archive', async () => {
+    prefs.update((p) => ({ ...p, sendDelaySeconds: 10 }))
+    const id = reply()
+    mount(id)
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    await waitFor(() => expect(events.emitUndoSend).toHaveBeenCalledOnce())
+    expect(events.emitUndoSend.mock.calls[0][0].archiveId).toBe(0)
+    expect(undo.scheduleUndo).not.toHaveBeenCalled()
+  })
+
+  it('hands over only the archive when there is no undo window', async () => {
+    const id = reply()
+    mount(id)
+    await openMenu()
+    await userEvent.click(screen.getByRole('menuitem', { name: /Send and archive/ }))
+
+    await waitFor(() => expect(events.emitArchiveAfterSend).toHaveBeenCalledWith({ messageId: 42, delaySeconds: 0 }))
+    expect(events.emitUndoSend).not.toHaveBeenCalled()
     expect(triage.markAnsweredDone).not.toHaveBeenCalled()
   })
 })

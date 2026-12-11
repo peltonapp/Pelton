@@ -13,6 +13,7 @@ const pt: Record<string, string> = {
   'menu.exportPdf': 'Exportar Mensagem como PDF…',
   'menu.exportEml': 'Exportar Mensagem como .eml…',
   'messageList.bulk.exportEml': 'Exportar mensagens selecionadas como .eml…',
+  'messageList.bulk.more': 'Mais ações',
   'messageList.bulk.exportEmlCount': 'Exportar {n} mensagens como .eml…',
   'export.eml.done': 'Mensagem exportada.',
   'export.eml.doneCount': '{n} mensagens exportadas.',
@@ -1825,6 +1826,14 @@ const pt: Record<string, string> = {
   'inboxRun.summary.replied': 'Respondidas',
   'inboxRun.summary.undo': 'Desfazer a última',
   'inboxRun.summary.close': 'Fechar',
+  'whatsnew.count': '{count} novidades',
+  'whatsnew.lead': 'As maiores primeiro, depois o resto por área. Escolha uma para a experimentar.',
+  'whatsnew.highlights': 'Destaques',
+  'whatsnew.group.spaces': 'Espaços',
+  'whatsnew.group.mail': 'Correio e escrita',
+  'whatsnew.group.reading': 'Leitura e navegação',
+  'whatsnew.group.calendar': 'Calendário e contactos',
+  'whatsnew.group.privacy': 'Privacidade e segurança',
 }
 
 export default pt

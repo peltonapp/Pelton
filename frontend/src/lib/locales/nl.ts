@@ -13,6 +13,7 @@ const nl: Record<string, string> = {
   'menu.exportPdf': 'Bericht exporteren als PDF…',
   'menu.exportEml': 'Bericht exporteren als .eml…',
   'messageList.bulk.exportEml': 'Geselecteerde berichten exporteren als .eml…',
+  'messageList.bulk.more': 'Meer acties',
   'messageList.bulk.exportEmlCount': '{n} berichten exporteren als .eml…',
   'export.eml.done': 'Bericht geëxporteerd.',
   'export.eml.doneCount': '{n} berichten geëxporteerd.',
@@ -1832,6 +1833,14 @@ const nl: Record<string, string> = {
   'inboxRun.summary.replied': 'Beantwoord',
   'inboxRun.summary.undo': 'Laatste ongedaan maken',
   'inboxRun.summary.close': 'Sluiten',
+  'whatsnew.count': '{count} nieuwigheden',
+  'whatsnew.lead': 'De grootste eerst, daarna de rest per onderdeel. Kies er een om het te proberen.',
+  'whatsnew.highlights': 'Hoogtepunten',
+  'whatsnew.group.spaces': 'Ruimtes',
+  'whatsnew.group.mail': 'Mail en schrijven',
+  'whatsnew.group.reading': 'Lezen en navigeren',
+  'whatsnew.group.calendar': 'Agenda en contacten',
+  'whatsnew.group.privacy': 'Privacy en beveiliging',
 }
 
 export default nl

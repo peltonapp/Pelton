@@ -13,6 +13,7 @@ const fr: Record<string, string> = {
   'menu.exportPdf': 'Exporter le message en PDF…',
   'menu.exportEml': 'Exporter le message en .eml…',
   'messageList.bulk.exportEml': 'Exporter les messages sélectionnés en .eml…',
+  'messageList.bulk.more': 'Autres actions',
   'messageList.bulk.exportEmlCount': 'Exporter {n} messages en .eml…',
   'export.eml.done': 'Message exporté.',
   'export.eml.doneCount': '{n} messages exportés.',
@@ -1832,6 +1833,14 @@ const fr: Record<string, string> = {
   'inboxRun.summary.replied': 'Répondus',
   'inboxRun.summary.undo': 'Annuler le dernier',
   'inboxRun.summary.close': 'Fermer',
+  'whatsnew.count': '{count} nouveautés',
+  'whatsnew.lead': "Les plus grandes d'abord, puis le reste par domaine. Choisissez-en une pour l'essayer.",
+  'whatsnew.highlights': 'Points forts',
+  'whatsnew.group.spaces': 'Espaces',
+  'whatsnew.group.mail': 'Courrier et rédaction',
+  'whatsnew.group.reading': 'Lecture et navigation',
+  'whatsnew.group.calendar': 'Agenda et contacts',
+  'whatsnew.group.privacy': 'Confidentialité et sécurité',
 }
 
 export default fr
