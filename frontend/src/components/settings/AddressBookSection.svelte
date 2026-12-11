@@ -8,6 +8,11 @@
   import { errorMessage, toastError } from '../../stores/toast'
   import type { AddressBookEntry } from '../../lib/types'
   import { t } from '../../lib/i18n'
+  import { contactName } from '../../lib/format'
+  import Avatar from '../common/Avatar.svelte'
+
+  // detailed rows add a picture, a cleaned up name and a labelled use count.
+  export let detailed = false
 
   let entries: AddressBookEntry[] = []
   let query = ''
@@ -63,12 +68,27 @@
 {:else}
   <ul class="list">
     {#each filtered as e (e.email)}
+      {@const person = contactName(e.name, e.email)}
       <li>
-        <div class="who">
-          <span class="name">{e.name || e.email}</span>
-          {#if e.name}<span class="addr">{e.email}</span>{/if}
-        </div>
-        <span class="uses" title={$t('addressBook.timesUsed')}>{e.useCount}×</span>
+        {#if detailed}
+          <Avatar name={person} email={e.email} size={28} remote={false} />
+          <div class="who">
+            <span class="name">{person || e.email}</span>
+            {#if person}<span class="addr">{e.email}</span>{/if}
+          </div>
+          <span
+            class="uses"
+            role="img"
+            aria-label={$t('addressBook.usedCount').replace('{n}', String(e.useCount))}
+            title={$t('addressBook.usedCount').replace('{n}', String(e.useCount))}
+          >{e.useCount}</span>
+        {:else}
+          <div class="who">
+            <span class="name">{e.name || e.email}</span>
+            {#if e.name}<span class="addr">{e.email}</span>{/if}
+          </div>
+          <span class="uses" title={$t('addressBook.timesUsed')}>{e.useCount}×</span>
+        {/if}
         {#if confirming === e.email}
           <div class="confirm">
             <span class="warn">{$t('addressBook.removeConfirm')}</span>

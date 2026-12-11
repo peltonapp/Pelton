@@ -25,12 +25,13 @@
   import { t } from '../../lib/i18n'
   import type { DensityPref, PaneStyle, ThemePref } from '../../lib/types'
 
-  const themeIcons: Record<string, string> = { system: monitorIcon, light: sunIcon, dark: moonIcon, schedule: clockIcon }
+  const themeIcons: Record<string, string> = { system: monitorIcon, light: sunIcon, dark: moonIcon, oled: moonIcon, schedule: clockIcon }
 
   $: themes = [
     { key: 'system', label: $t('onboarding.theme.system') },
     { key: 'light', label: $t('onboarding.theme.light') },
     { key: 'dark', label: $t('onboarding.theme.dark') },
+    { key: 'oled', label: $t('onboarding.theme.oled') },
     { key: 'schedule', label: $t('settingsPanel.theme.schedule') },
   ]
   $: densities = [

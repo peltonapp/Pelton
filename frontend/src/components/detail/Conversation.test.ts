@@ -237,6 +237,23 @@ describe('the conversation reader', () => {
     expect(actions.sendSession).not.toHaveBeenCalled()
   })
 
+  it('starts the quick reply empty when another conversation opens', async () => {
+    const other = summary(10, { threadId: 8, fromName: 'Cy', fromAddress: 'cy@example.com', subject: 'Invoice' })
+    api.getThread.mockImplementation(async (id: number) =>
+      id === 8
+        ? { threadId: 8, messages: [member(other)] }
+        : { threadId: 7, messages: [member(first), member(mine, true), member(bob), member(latest)] },
+    )
+    const user = userEvent.setup()
+    const { rerender } = render(Conversation, { props: { detail: opened } })
+    await user.type(await screen.findByRole('textbox', { name: 'Quick reply' }), 'See you there')
+    await user.click(screen.getByRole('button', { name: 'Reply all', pressed: false }))
+    await rerender({ detail: full(other, 'Please pay') })
+    expect(await screen.findByRole('article', { name: 'Cy' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Quick reply' })).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Reply all', pressed: true })).toBeNull()
+  })
+
   it('keeps the text size for the sender, with a reset, and changes the reading width', async () => {
     const user = userEvent.setup()
     const before = get(prefs).messageFontSize
@@ -365,5 +382,27 @@ describe('html mail in a dark theme', () => {
     await screen.findAllByRole('article')
     expect(screen.queryByRole('button', { name: 'Show original colors' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Adapt to theme' })).toBeNull()
+  })
+})
+
+describe('a one-time code in the conversation', () => {
+  it('shows the code on the card of the message that has it and copies it whole', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const coded = { ...bob, code: '482913' }
+    api.getMessage.mockImplementation(async (id: number) => {
+      const m = [first, mine, coded, latest].find((x) => x.id === id)!
+      return full(m, `Body of ${id}`)
+    })
+    render(Conversation, { props: { detail: opened } })
+    const bobCard = await screen.findByRole('article', { name: 'Bob' })
+    const copy = await within(bobCard).findByRole('button', { name: 'Copy code 482913' })
+    expect(within(bobCard).getByText('482 913')).toBeInTheDocument()
+    const [, open] = screen.getAllByRole('article', { name: 'Ada' })
+    expect(within(open).queryByRole('button', { name: /Copy code/ })).toBeNull()
+
+    await user.click(copy)
+    expect(writeText).toHaveBeenCalledWith('482913')
+    await waitFor(() => expect(copy).toHaveTextContent('Copied'))
   })
 })

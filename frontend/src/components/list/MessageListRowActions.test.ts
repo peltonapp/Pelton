@@ -251,3 +251,37 @@ describe('row script buttons', () => {
     expect(within(bar).getByRole('button', { name: 'Archive' }).querySelector('[data-script-mark]')).toBeNull()
   })
 })
+
+describe('copy code on a row', () => {
+  it('shows the code ahead of the quick buttons only on a mail that has one', async () => {
+    await showList([{ ...summary(1, 'Sign in'), code: '482913' }, { ...summary(2, 'Plain'), code: '' }])
+    const coded = screen.getByRole('toolbar', { name: /Sign in/ })
+    const names = within(coded)
+      .getAllByRole('button')
+      .map((b) => b.getAttribute('aria-label'))
+    expect(names).toEqual(['Copy code 482913', 'Archive', 'Mark as unread', 'Pin'])
+    expect(within(coded).getByText('482913')).toBeInTheDocument()
+    const plain = screen.getByRole('toolbar', { name: /Plain/ })
+    expect(within(plain).queryByRole('button', { name: /Copy code/ })).toBeNull()
+  })
+
+  it('copies the code without opening or selecting the message', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    await showList([summary(1, 'First'), { ...summary(2, 'Sign in'), code: '482913' }])
+    await user.click(screen.getByRole('button', { name: 'Copy code 482913' }))
+    expect(writeText).toHaveBeenCalledWith('482913')
+    expect(get(openMessageId)).toBeNull()
+    expect(get(selectedIds).size).toBe(0)
+    await waitFor(() => expect(get(toasts).some((x) => x.kind === 'success' && x.message === 'Code copied.')).toBe(true))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Copy code 482913' })).toHaveClass('copied'))
+  })
+
+  it('adds no toolbar to a classic row without a code', async () => {
+    prefs.update((p) => ({ ...p, design: 'classic' }))
+    await showList([summary(1, 'Plain'), { ...summary(2, 'Sign in'), code: '482913' }])
+    expect(screen.queryByRole('toolbar', { name: /Plain/ })).toBeNull()
+    const bar = screen.getByRole('toolbar', { name: /Sign in/ })
+    expect(within(bar).getAllByRole('button').map((b) => b.getAttribute('aria-label'))).toEqual(['Copy code 482913'])
+  })
+})

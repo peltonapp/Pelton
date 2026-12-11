@@ -53,13 +53,10 @@ func (a *App) OpenMessageWindow(id int64, title string) error {
 		w.Focus()
 		return nil
 	}
+	page := messageWindowURL(id, title)
 	if title == "" {
 		title = "Pelton"
 	}
-
-	query := url.Values{}
-	query.Set("window", "message")
-	query.Set("id", strconv.FormatInt(id, 10))
 
 	opts := application.WebviewWindowOptions{
 		Name:      name,
@@ -68,7 +65,7 @@ func (a *App) OpenMessageWindow(id int64, title string) error {
 		Height:    max(a.intSetting(settingMessageWindowHeight, defaultMessageWindowHeight), minMessageWindowHeight),
 		MinWidth:  minMessageWindowWidth,
 		MinHeight: minMessageWindowHeight,
-		URL:       "/?" + query.Encode(),
+		URL:       page,
 		// the same look as the main window: the dark surface before the first
 		// paint, the hidden macOS title bar, the theme-following caption bar.
 		BackgroundColour: a.windowOptions.BackgroundColour,
@@ -81,6 +78,18 @@ func (a *App) OpenMessageWindow(id int64, title string) error {
 		a.saveWindowSize(w, settingMessageWindowWidth, settingMessageWindowHeight)
 	})
 	return nil
+}
+
+// messageWindowURL is the page a message window loads. It carries the subject,
+// when there is one, so the page can show it before the message has loaded.
+func messageWindowURL(id int64, subject string) string {
+	query := url.Values{}
+	query.Set("window", "message")
+	query.Set("id", strconv.FormatInt(id, 10))
+	if subject != "" {
+		query.Set("subject", subject)
+	}
+	return "/?" + query.Encode()
 }
 
 // saveWindowSize remembers the size a secondary window was closed at, for the

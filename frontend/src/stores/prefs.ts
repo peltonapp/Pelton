@@ -140,6 +140,7 @@ const defaults: UIPrefs = {
   notifyActionArchive: true,
   notifyActionMarkRead: true,
   notifyActionReply: true,
+  notifyCodes: true,
   cleanLinks: false,
   privacyCounters: true,
   unsubscribeGraceDays: 10,
@@ -213,6 +214,9 @@ function applyAll(p: UIPrefs): void {
 // initPrefs loads preferences, applies them, and keeps the theme in sync with
 // the os while in system mode. call once at startup.
 export async function initPrefs(): Promise<void> {
+  // the scheme is read while the prefs are, since neither waits on the other.
+  const schemeRead = systemColorScheme()
+  schemeRead.catch(() => undefined)
   const loaded = await getUIPrefs()
   prefs.set(loaded)
 
@@ -220,7 +224,7 @@ export async function initPrefs(): Promise<void> {
   // preference, so resolve it natively first; elsewhere this returns "" and the
   // media query is used. done before applyAll so the first paint is correct.
   try {
-    const scheme = await systemColorScheme()
+    const scheme = await schemeRead
     if (scheme === 'dark' || scheme === 'light') {
       setSystemSchemeOverride(scheme)
     }
@@ -583,6 +587,12 @@ export function setNotifyAction(action: NotifyAction, value: boolean): void {
   const [field, key] = notifyActionKeys[action]
   prefs.update((p) => ({ ...p, [field]: value }))
   void setSetting(key, String(value))
+}
+
+// setNotifyCodes turns the notification for a fresh one-time code on or off.
+export function setNotifyCodes(value: boolean): void {
+  prefs.update((p) => ({ ...p, notifyCodes: value }))
+  void setSetting(SettingKeys.notifyCodes, String(value))
 }
 
 // setCleanLinks turns tracking and redirect cleaning of opened links on or off.

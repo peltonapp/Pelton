@@ -9,12 +9,12 @@
 
 <Card title={$t('settingsPanel.category.mailboxes')} bare>
   <div class="s2-section" data-setting="mailboxes">
-    <MailboxesSection />
+    <MailboxesSection detailed />
   </div>
 </Card>
 
 <Card title={$t('addressBook.title')} bare>
   <div class="s2-section" data-setting="address-book">
-    <AddressBookSection />
+    <AddressBookSection detailed />
   </div>
 </Card>

@@ -308,6 +308,19 @@ export function listAccounts(): Promise<Account[]> {
   return App.ListAccounts()
 }
 
+/**
+ * accountSizes maps each account id to the bytes its mail takes on this
+ * computer: stored message text plus downloaded attachments. An account with
+ * nothing stored is absent.
+ */
+export async function accountSizes(): Promise<Map<number, number>> {
+  if (isDemoActive()) {
+    return new Map()
+  }
+  const sizes = (await App.AccountSizes()) ?? []
+  return new Map(sizes.map((s) => [s.accountId, s.bytes]))
+}
+
 // updateAccount persists edits to an account's display name and server
 // settings. An empty password leaves the stored one alone.
 export function updateAccount(req: {
@@ -712,7 +725,7 @@ export function getMessageHtmlBlockingTrackers(id: number): Promise<string> {
 
 /** The tracking report over the last days days, 0 for all of it. */
 export function privacyReport(days: number): Promise<PrivacyReport> {
-  return App.PrivacyReport(days).then((r) => ({ ...r, rows: r.rows ?? [] }) as unknown as PrivacyReport)
+  return App.PrivacyReport(days).then((r) => ({ ...r, rows: r.rows ?? [], days: r.days ?? [] }) as unknown as PrivacyReport)
 }
 
 /** Forgets every tracking counter. */
@@ -2379,6 +2392,7 @@ export const SettingKeys = {
   notifyActionArchive: 'notify_action_archive',
   notifyActionMarkRead: 'notify_action_mark_read',
   notifyActionReply: 'notify_action_reply',
+  notifyCodes: 'notify_codes',
   cleanLinks: 'clean_links',
   privacyCounters: 'privacy_counters',
   unsubscribeGraceDays: 'unsubscribe_grace_days',

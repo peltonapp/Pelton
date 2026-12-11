@@ -214,6 +214,11 @@
     margin-top: var(--space-2);
   }
 
+  /* the new design: the tools continue the rows above them without a break. */
+  :global(:root[data-design='new']) .tools {
+    margin-top: 0;
+  }
+
   .top {
     display: flex;
     gap: var(--space-2);

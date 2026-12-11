@@ -108,4 +108,8 @@
     flex: 1;
     min-width: 0;
   }
+
+  .add button {
+    height: var(--control-height);
+  }
 </style>
