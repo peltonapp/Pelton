@@ -32,7 +32,7 @@
   import { refreshCountsSoon } from '../stores/sidebarcounts'
   import { errorMessage, toastError } from '../stores/toast'
   import Ph from '../components/common/Ph.svelte'
-  import { energySaving, getSetting, isDemoMode, setSetting, SettingKeys } from '../lib/api'
+  import { energySaving, getSetting, isDemoMode, setSetting, setUnreadBadge, SettingKeys } from '../lib/api'
   import {
     onEnergySaving,
     onFoldersChanged,
@@ -195,6 +195,11 @@
 
   // the composer has one editor, as in the desktop's new design.
   $: setForcedComposeMode($prefs.composeVimMode ? 'plaintext' : 'wysiwyg')
+
+  // the app icon carries the unified inbox's unread count.
+  $: if ($sidebar.data) {
+    setUnreadBadge($sidebar.data.views?.find((v) => v.key === 'inbox')?.unreadCount ?? 0)
+  }
 
   $: accounts = $sidebar.data?.accounts ?? []
   $: noAccounts = ready && $sidebar.status === 'ready' && accounts.length === 0

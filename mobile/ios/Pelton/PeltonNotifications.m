@@ -85,6 +85,24 @@ int pelton_ios_request_notification_permission(void) {
     return granted;
 }
 
+// The number on the app icon; zero takes it away. Shown only once the user
+// has allowed notifications, which is never asked for from here.
+void pelton_ios_set_badge(int count) {
+    NSInteger shown = count > 0 ? count : 0;
+    if (@available(iOS 16.0, *)) {
+        [UNUserNotificationCenter.currentNotificationCenter setBadgeCount:shown
+                                                     withCompletionHandler:^(NSError *error) {
+                                                         if (error != nil) {
+                                                             NSLog(@"pelton: set badge: %@", error);
+                                                         }
+                                                     }];
+        return;
+    }
+    dispatch_async(dispatch_get_main_queue(), ^{
+        UIApplication.sharedApplication.applicationIconBadgeNumber = shown;
+    });
+}
+
 // json: {"id", "title", "body", "messageId"}. messageId is left out for a
 // notification about no single message. Posted without a sound, like on the
 // desktop.

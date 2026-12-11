@@ -17,6 +17,7 @@ int pelton_ios_keychain_delete(const char *key);
 void pelton_ios_start_scan(void);
 void pelton_ios_finish_scan(void);
 void pelton_ios_ask_code(const char *title, const char *message);
+void pelton_ios_set_badge(int count);
 */
 import "C"
 
@@ -108,6 +109,12 @@ func postMobileNotification(n notification) {
 	raw := C.CString(payload)
 	defer C.free(unsafe.Pointer(raw))
 	C.pelton_ios_post_notification(raw)
+}
+
+// mobileSetBadge puts the unread count on the app icon, or clears it at zero.
+func mobileSetBadge(count int) bool {
+	C.pelton_ios_set_badge(C.int(count))
+	return true
 }
 
 func mobileNotificationStatus() string {

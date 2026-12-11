@@ -208,6 +208,9 @@ func mobileNotificationStatus() string {
 	}
 }
 
+// mobileSetBadge reports false: Android shows no count on the app icon.
+func mobileSetBadge(int) bool { return false }
+
 func mobileRequestNotifications() bool {
 	return callNativeInt("requestNotificationPermission", 0) != 0
 }

@@ -29,6 +29,8 @@ func mobileNotificationStatus() string { return notificationPermissionUnsupporte
 
 func mobileRequestNotifications() bool { return false }
 
+func mobileSetBadge(int) bool { return false }
+
 func mobileOpenBatterySettings() {}
 
 func mobileBatteryExempt() bool { return false }
