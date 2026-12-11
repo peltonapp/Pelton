@@ -463,7 +463,6 @@
               swipeable={$prefs.swipeEnabled}
               selected={showSelection && item.id === $openMessageId}
               on:open={(e) => void open(e.detail)}
-              on:archive={(e) => void archive(e.detail)}
               on:delete={(e) => void trashMessage(e.detail)}
               on:toggleRead={(e) => void markSeen(e.detail, !e.detail.seen)}
               on:more={(e) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { backDragDone, dragAxis, pullCommit, pullOffset, swipeAction, swipeCommit, swipeLong } from './gesture'
+import { backDragDone, dragAxis, pullCommit, pullOffset, swipeAction, swipeCommit, swipeFlick } from './gesture'
 
 describe('swipeAction', () => {
   it('snaps back from a short swipe', () => {
@@ -7,13 +7,19 @@ describe('swipeAction', () => {
     expect(swipeAction(-(swipeCommit - 1))).toBeNull()
   })
 
-  it('archives on a swipe left and deletes on a long one', () => {
-    expect(swipeAction(-swipeCommit)).toBe('archive')
-    expect(swipeAction(-swipeLong)).toBe('delete')
+  it('deletes on a swipe left', () => {
+    expect(swipeAction(-swipeCommit)).toBe('delete')
   })
 
   it('toggles read on a swipe right', () => {
     expect(swipeAction(swipeCommit)).toBe('toggleRead')
+  })
+
+  it('acts on a quick flick from a shorter distance', () => {
+    expect(swipeAction(-swipeFlick, -1)).toBe('delete')
+    expect(swipeAction(swipeFlick, 1)).toBe('toggleRead')
+    expect(swipeAction(swipeFlick - 1, 1)).toBeNull()
+    expect(swipeAction(-swipeFlick, 1)).toBeNull()
   })
 })
 

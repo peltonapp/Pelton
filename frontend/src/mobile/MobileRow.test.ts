@@ -6,7 +6,7 @@ import { messageDetail } from '../test/fixtures'
 import type { MessageSummary } from '../lib/types'
 
 function renderRow(patch: Partial<MessageSummary> = {}, props: Record<string, unknown> = {}) {
-  const events = { open: vi.fn(), archive: vi.fn(), delete: vi.fn(), toggleRead: vi.fn(), more: vi.fn() }
+  const events = { open: vi.fn(), delete: vi.fn(), toggleRead: vi.fn(), more: vi.fn() }
   const message = messageDetail({ subject: 'Q4 potato numbers', fromName: 'Marina Tuber', fromAddress: 'marina@example.com', snippet: 'Yields are up', ...patch })
   render(MobileRow, { props: { message, ...props }, events })
   return events
@@ -53,30 +53,32 @@ describe('MobileRow', () => {
     expect(events.open).toHaveBeenCalledTimes(1)
   })
 
-  it('archives on a swipe left, without opening', () => {
+  it('deletes on a swipe left, without opening', () => {
     vi.useFakeTimers()
     const events = renderRow()
     const row = screen.getByRole('button')
     drag(row, -120)
     fireEvent.click(row)
     vi.runAllTimers()
-    expect(events.archive).toHaveBeenCalledTimes(1)
+    expect(events.delete).toHaveBeenCalledTimes(1)
     expect(events.open).not.toHaveBeenCalled()
   })
 
-  it('deletes on a long swipe left', () => {
+  it('snaps back from a short swipe left', () => {
     vi.useFakeTimers()
     const events = renderRow()
-    drag(screen.getByRole('button'), -240)
+    drag(screen.getByRole('button'), -30)
     vi.runAllTimers()
-    expect(events.delete).toHaveBeenCalledTimes(1)
+    expect(events.delete).not.toHaveBeenCalled()
   })
 
   it('toggles read on a swipe right and stays', () => {
+    vi.useFakeTimers()
     const events = renderRow()
     drag(screen.getByRole('button'), 120)
+    vi.runAllTimers()
     expect(events.toggleRead).toHaveBeenCalledTimes(1)
-    expect(events.archive).not.toHaveBeenCalled()
+    expect(events.delete).not.toHaveBeenCalled()
   })
 
   it('asks for its actions when held, and does not open', () => {

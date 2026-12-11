@@ -1,8 +1,8 @@
 <script lang="ts">
   // one message in the phone's list: sender, time, subject and snippet, with
-  // the unread, flag and attachment marks. A row can be swiped: left to
-  // archive (further to delete), right to mark it read or unread. Holding it
-  // asks for the rest of its actions.
+  // the unread, flag and attachment marks. A row can be swiped: from right
+  // to left to delete it, from left to right to mark it read or unread.
+  // Holding it asks for the rest of its actions, archive among them.
   import { createEventDispatcher, onDestroy } from 'svelte'
   import Avatar from '../components/common/Avatar.svelte'
   import Ph from '../components/common/Ph.svelte'
@@ -12,7 +12,7 @@
   import { t } from '../lib/i18n'
   import type { TimeFormat } from '../lib/format'
   import type { MessageSummary } from '../lib/types'
-  import { dragAxis, phoneDuration, swipeAction, swipeLong, type SwipeAction } from './gesture'
+  import { dragAxis, phoneDuration, swipeAction, swipeCommit, type SwipeAction } from './gesture'
   import { edgeWidth } from './edgeback'
   import { haptic } from './native'
 
@@ -76,8 +76,22 @@
   let leaving = false
   let swallowClick = false
   let rowEl: HTMLButtonElement
+  // the finger's speed along the swipe in px per ms, and where it was last seen.
+  let velocity = 0
+  let lastX = 0
+  let lastTime = 0
+  // which action shows under the row; it stays while the row slides back.
+  let side: 'read' | 'delete' = 'delete'
+  let settleTimer: ReturnType<typeof setTimeout> | undefined
 
   $: pending = swipeAction(dx)
+  $: if (dx !== 0) {
+    side = dx > 0 ? 'read' : 'delete'
+  }
+  // past the point of no return the cue leaves its edge and travels with the row.
+  $: cueShift = Math.max(0, Math.abs(dx) - swipeCommit) * (dx > 0 ? 1 : -1)
+
+  onDestroy(() => clearTimeout(settleTimer))
 
   function onPointerDown(event: PointerEvent): void {
     // a touch at the very edge belongs to the drawer, not the row.
@@ -91,6 +105,10 @@
     axis = null
     settling = false
     swallowClick = false
+    velocity = 0
+    lastX = event.clientX
+    lastTime = event.timeStamp
+    clearTimeout(settleTimer)
     cancelHold()
     holdTimer = setTimeout(hold, holdMs)
   }
@@ -103,16 +121,30 @@
     const my = event.clientY - startY
     if (axis === null) {
       axis = dragAxis(mx, my)
+      // a drag has to be clearly sideways to move the row; anything else scrolls the list.
+      if (axis === 'x' && Math.abs(mx) < Math.abs(my) * 1.4) {
+        axis = 'y'
+      }
       if (axis !== null) {
         cancelHold()
+      }
+      if (axis === 'y') {
+        pointer = null
+        return
       }
       if (axis === 'x' && swipeable) {
         rowEl.setPointerCapture?.(event.pointerId)
       }
     }
     if (axis === 'x' && swipeable) {
+      const dt = event.timeStamp - lastTime
+      if (dt > 0) {
+        velocity = velocity * 0.4 + ((event.clientX - lastX) / dt) * 0.6
+        lastX = event.clientX
+        lastTime = event.timeStamp
+      }
       dx = mx
-      // each point where letting go would do something else is felt once.
+      // the point where letting go acts is felt once.
       const now = swipeAction(dx)
       if (now !== felt) {
         if (now !== null) {
@@ -133,9 +165,10 @@
       return
     }
     swallowClick = true
-    const action = swipeAction(dx)
-    if (action === 'archive' || action === 'delete') {
-      leave(action)
+    // a finger that rested before lifting is not a flick.
+    const action = swipeAction(dx, event.timeStamp - lastTime > 80 ? 0 : velocity)
+    if (action === 'delete') {
+      leave()
       return
     }
     if (action === 'toggleRead') {
@@ -152,17 +185,32 @@
     }
   }
 
-  function snapBack(): void {
+  // how long the row takes to slide back or out.
+  const settleMs = 240
+
+  // settle ends the slide even where no transition ran to report its end.
+  function settle(then?: () => void): void {
     settling = true
+    clearTimeout(settleTimer)
+    settleTimer = setTimeout(() => {
+      settling = false
+      then?.()
+    }, phoneDuration(settleMs))
+  }
+
+  function snapBack(): void {
+    if (dx === 0) {
+      return
+    }
     dx = 0
+    settle()
   }
 
   // the row slides the rest of the way out before the list drops it.
-  function leave(action: 'archive' | 'delete'): void {
+  function leave(): void {
     leaving = true
-    settling = true
-    dx = -(rowEl.offsetWidth || swipeLong * 2)
-    setTimeout(() => dispatch(action, message), phoneDuration(170))
+    dx = -(rowEl.offsetWidth || swipeCommit * 4)
+    settle(() => dispatch('delete', message))
   }
 
   function onClick(): void {
@@ -175,25 +223,17 @@
 </script>
 
 <div class="swipe">
-  {#if dx !== 0}
-    <div
-      class="under"
-      class:read={dx > 0}
-      class:archive={dx < 0 && pending !== 'delete'}
-      class:delete={pending === 'delete'}
-      class:armed={pending !== null}
-      aria-hidden="true"
-    >
-      {#if dx > 0}
-        <span class="cue start">
-          <Ph svg={message.seen ? icons.markUnread : icons.markRead} size={22} />
-        </span>
-      {:else}
-        <span class="cue end">
-          <Ph svg={pending === 'delete' ? icons.trash : icons.archive} size={22} />
-          <span>{pending === 'delete' ? $t('action.delete') : $t('action.archive')}</span>
-        </span>
-      {/if}
+  {#if dx !== 0 || settling}
+    <div class="under" class:read={side === 'read'} class:delete={side === 'delete'} class:armed={pending !== null || leaving} aria-hidden="true">
+      <span class="cue" class:start={side === 'read'} class:end={side === 'delete'} class:follow={settling} style:transform={`translateX(${cueShift}px)`}>
+        {#if side === 'read'}
+          <Ph svg={message.seen ? icons.markUnread : icons.markRead} size={24} />
+          <span>{message.seen ? $t('shortcut.markUnread') : $t('shortcut.markRead')}</span>
+        {:else}
+          <Ph svg={icons.trash} size={24} />
+          <span>{$t('action.delete')}</span>
+        {/if}
+      </span>
     </div>
   {/if}
   <button
@@ -210,7 +250,6 @@
     on:pointerup={onPointerUp}
     on:pointercancel={onPointerCancel}
     on:contextmenu={onContextMenu}
-    on:transitionend={() => (settling = false)}
     on:click={onClick}
   >
     <span class="dot" aria-hidden="true"></span>
@@ -259,20 +298,12 @@
     inset: 0;
     display: flex;
     align-items: center;
-    padding: 0 var(--space-6);
-    background: var(--surface-sunken);
-    color: var(--text-secondary);
-    transition: background-color var(--motion-fast) var(--ease-out);
+    padding: 0 var(--space-5);
   }
 
-  .under.read.armed {
+  .under.read {
     background: var(--accent);
     color: var(--accent-fg);
-  }
-
-  .under.archive.armed {
-    background: var(--success);
-    color: var(--text-inverse);
   }
 
   .under.delete {
@@ -280,12 +311,31 @@
     color: var(--text-inverse);
   }
 
+  /* the cue is small and faint until letting go would act. */
   .cue {
     display: inline-flex;
+    flex-direction: column;
     align-items: center;
-    gap: var(--space-3);
-    font-size: var(--fz-label);
+    gap: var(--space-1);
+    min-width: calc(var(--target-min) + var(--space-4));
+    font-size: var(--fz-meta);
     font-weight: var(--fw-medium);
+    opacity: 0.7;
+    scale: 0.82;
+    transition:
+      opacity var(--motion-fast) var(--ease-out),
+      scale var(--motion-base) var(--ease-spring);
+  }
+
+  .under.armed .cue {
+    opacity: 1;
+    scale: 1;
+  }
+
+  .cue.follow {
+    transition:
+      transform var(--motion-slow) var(--ease-out),
+      opacity var(--motion-fast) var(--ease-out);
   }
 
   .cue.end {
@@ -321,7 +371,7 @@
 
   .row.settling {
     transition:
-      transform var(--motion-slow) var(--ease-spring),
+      transform var(--motion-slow) var(--ease-out),
       background-color var(--motion-fast) var(--ease-out);
   }
 

@@ -7,9 +7,6 @@ import { isEnergySaving } from './energy'
 /** How far a row travels before letting go acts on it, in px. */
 export const swipeCommit = 88
 
-/** How far a row travels left before letting go deletes it rather than archives it, in px. */
-export const swipeLong = 200
-
 /** How far the list is pulled before letting go refreshes it, in px. */
 export const pullCommit = 64
 
@@ -17,24 +14,25 @@ export const pullCommit = 64
 export const dragSlop = 10
 
 /**
- * What letting go of a swiped row does. As on the desktop's trackpad swipe,
- * a short swipe left archives, a long one deletes, and a swipe right marks
- * the message read or unread.
+ * What letting go of a swiped row does: a swipe from right to left deletes,
+ * one from left to right marks the message read or unread.
  */
-export type SwipeAction = 'archive' | 'delete' | 'toggleRead'
+export type SwipeAction = 'delete' | 'toggleRead'
 
-/** swipeAction is what letting go of a row dragged by dx does, or null for snapping back. */
-export function swipeAction(dx: number): SwipeAction | null {
-  if (dx <= -swipeLong) {
-    return 'delete'
+/** How far a quick flick has to travel to count like a full swipe, in px. */
+export const swipeFlick = 36
+
+/**
+ * swipeAction is what letting go of a row dragged by dx does, or null for
+ * snapping back. velocity is the finger's speed along the swipe in px per
+ * ms, signed like dx; a quick flick acts from a shorter distance.
+ */
+export function swipeAction(dx: number, velocity = 0): SwipeAction | null {
+  const flick = Math.abs(dx) >= swipeFlick && Math.abs(velocity) > 0.6 && Math.sign(velocity) === Math.sign(dx)
+  if (Math.abs(dx) < swipeCommit && !flick) {
+    return null
   }
-  if (dx <= -swipeCommit) {
-    return 'archive'
-  }
-  if (dx >= swipeCommit) {
-    return 'toggleRead'
-  }
-  return null
+  return dx < 0 ? 'delete' : 'toggleRead'
 }
 
 /**
