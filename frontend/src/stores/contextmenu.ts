@@ -37,7 +37,22 @@ export interface MenuColors {
   onPick: (color: number) => void
 }
 
-export type MenuEntry = MenuItem | 'separator' | MenuColors | MenuGroup
+// the few actions a menu is most often opened for, side by side as buttons
+// with their icon over their label.
+export interface MenuActions {
+  kind: 'actions'
+  items: MenuItem[]
+}
+
+// entries kept folded under one row until it is opened, for what is rarely
+// wanted.
+export interface MenuMore {
+  kind: 'more'
+  label: string
+  items: MenuItem[]
+}
+
+export type MenuEntry = MenuItem | 'separator' | MenuColors | MenuGroup | MenuActions | MenuMore
 
 export interface MenuState {
   x: number
