@@ -1067,7 +1067,7 @@ func (a *App) SetSetting(key, value string) error {
 // chrome (title bar/menu strip on Windows; no-op on macOS/Linux).
 func (a *App) applyNativeTheme(theme string) {
 	switch theme {
-	case "dark":
+	case "dark", "oled":
 		a.setNativeTheme(nativeThemeDark)
 	case "light":
 		a.setNativeTheme(nativeThemeLight)

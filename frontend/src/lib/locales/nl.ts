@@ -197,6 +197,8 @@ const nl: Record<string, string> = {
   'onboarding.theme.system': 'Systeem',
   'onboarding.theme.light': 'Licht',
   'onboarding.theme.dark': 'Donker',
+  'onboarding.theme.oled': 'OLED',
+  'onboarding.theme.oled.hint': 'Donker met zuiver zwart. Bespaart energie op OLED-schermen.',
   'onboarding.accentTitle': 'Kies een accentkleur',
   'onboarding.customColor': 'Aangepaste kleur',
   'onboarding.density.compact': 'Compact',

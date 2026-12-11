@@ -204,6 +204,8 @@ const zhCN: Record<string, string> = {
   'onboarding.theme.system': '跟随系统',
   'onboarding.theme.light': '浅色',
   'onboarding.theme.dark': '深色',
+  'onboarding.theme.oled': 'OLED',
+  'onboarding.theme.oled.hint': '深色搭配纯黑。可在 OLED 屏幕上节省电量。',
   'onboarding.accentTitle': '选择强调色',
   'onboarding.customColor': '自定义颜色',
   'onboarding.density.compact': '紧凑',

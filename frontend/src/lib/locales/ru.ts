@@ -197,6 +197,8 @@ const ru: Record<string, string> = {
   'onboarding.theme.system': 'Системная',
   'onboarding.theme.light': 'Светлая',
   'onboarding.theme.dark': 'Тёмная',
+  'onboarding.theme.oled': 'OLED',
+  'onboarding.theme.oled.hint': 'Тёмная с чисто чёрным цветом. Экономит энергию на OLED-экранах.',
   'onboarding.accentTitle': 'Выберите акцент',
   'onboarding.customColor': 'Пользовательский цвет',
   'onboarding.density.compact': 'Компактно',
