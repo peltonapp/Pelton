@@ -184,8 +184,17 @@
   let scrolled = false
   let observer: IntersectionObserver | null = null
 
+  // how far the large title has gone under the bar, 0 to 1; the bar's title follows it.
+  let dock = 0
+  let titleEl: HTMLHeadingElement
+
   function onScroll(): void {
-    scrolled = scroller.scrollTop > 40
+    const top = scroller.scrollTop
+    const span = titleEl?.offsetHeight || 40
+    const start = (titleEl?.offsetTop ?? 0) + span * 0.25
+    const eased = Math.min(1, Math.max(0, (top - start) / (span * 0.75)))
+    dock = eased * eased * (3 - 2 * eased)
+    scrolled = dock >= 1 || top > start + span
   }
 
   onMount(() => {
@@ -212,7 +221,14 @@
       progress = e.folder === '' ? null : e
     }),
   )
-  $: syncDetail = progress ? [progress.folder, progress.total > 0 ? `${progress.done}/${progress.total}` : ''].filter(Boolean).join(' · ') : ''
+  // the last step stays up between two steps, so the lines do not blink empty.
+  let shownSync: SyncProgressEvent | null = null
+  $: if (progress) {
+    shownSync = progress
+  } else if (!refreshing) {
+    shownSync = null
+  }
+  $: shownDetail = shownSync ? [shownSync.folder, shownSync.total > 0 ? `${shownSync.done}/${shownSync.total}` : ''].filter(Boolean).join(' · ') : ''
 
   function nearEnd(): void {
     if (!busy && !backfilling && (hasMore || canLoadOlder)) {
@@ -366,15 +382,13 @@
     {#if drawer}
       <button type="button" class="tool labelled" aria-label={$t('mobile.mailboxes')} on:click={() => dispatch('mailboxes')}>
         <Ph svg={icons.mailboxes} size={22} />
-        <!-- one label: the button's name at the top, the list's title once it has scrolled away. -->
-        <span class="swap" class:scrolled aria-hidden="true">
-          <span class="at-top">{$t('mobile.mailboxes')}</span>
-          <span class="at-scroll">{title}</span>
-        </span>
+        <span>{$t('mobile.mailboxes')}</span>
       </button>
-    {:else}
-      <span class="bar-title" class:shown={scrolled} aria-hidden={!scrolled}>{title}</span>
     {/if}
+    <!-- the title docks beside the button as the large one scrolls under the bar. -->
+    <span class="dock" style:--dock={dock} aria-hidden="true">
+      <span class="bar-title">{title}</span>
+    </span>
   </header>
 
   <!-- the touch handlers only watch for a pull at the top; scrolling is native. -->
@@ -389,26 +403,26 @@
     on:touchcancel={onTouchEnd}
   >
     <div class="pull" style:opacity={refreshing ? '1' : String(Math.min(1, pull / pullCommit))} aria-live="polite">
+      <!-- one fixed frame for both states: the pie and the two lines keep their places whatever the text says. -->
       {#if refreshing}
         <PieProgress value={null} size={22} label={$t('mobile.refreshing')} />
-        {#if progress}
-          <span class="pull-sync">
-            <span>{$t('common.statusBar.syncingMailbox').replace('{mailbox}', progress.accountEmail)}</span>
-            {#if syncDetail}
-              <span class="pull-detail">{syncDetail}</span>
-            {/if}
-          </span>
-        {/if}
+        <span class="pull-sync">
+          <span>{shownSync ? $t('common.statusBar.syncingMailbox').replace('{mailbox}', shownSync.accountEmail) : $t('mobile.refreshing')}</span>
+          <span class="pull-detail">{shownDetail || ' '}</span>
+        </span>
       {:else if pull > 0}
         <PieProgress value={pullShown} size={22} />
-        <span class="pull-text">{pull >= pullCommit ? $t('mobile.release') : $t('mobile.pull')}</span>
+        <span class="pull-sync">
+          <span>{pull >= pullCommit ? $t('mobile.release') : $t('mobile.pull')}</span>
+          <span class="pull-detail">&nbsp;</span>
+        </span>
       {/if}
     </div>
 
     <!-- the content moves down with the pull, so nothing is laid out again while the finger moves. -->
     <div class="content" class:dragging={pullStart !== null} style:transform={refreshing ? `translateY(${pullCommit}px)` : pull > 0 ? `translateY(${pull}px)` : undefined}>
     <div class="head">
-      <h1>{title}</h1>
+      <h1 bind:this={titleEl} style:--dock={dock}>{title}</h1>
       {#if unread > 0 && !$activeSearch}
         <p class="sub">{$t('list.header.unread').replace('{count}', String(unread))}</p>
       {/if}
@@ -546,48 +560,22 @@
     padding-inline-start: var(--space-2);
     font-size: var(--fz-list);
     font-weight: var(--fw-semibold);
-    opacity: 0;
-    transition: opacity var(--motion-fast) var(--ease-out);
+    opacity: var(--dock, 0);
+    transform-origin: 0 100%;
+    transform: translateY(calc((1 - var(--dock, 0)) * 1.4em)) scale(calc(1.25 - 0.25 * var(--dock, 0)));
+    will-change: transform, opacity;
   }
 
-  .bar-title.shown {
-    opacity: 1;
-  }
-
-  /* the two labels share one cell; one slides up and out as the other comes in. */
-  .swap {
-    display: grid;
+  /* the window the docking title rises into; it follows the scroll, so it has no transition of its own. */
+  .dock {
+    flex: 1;
     min-width: 0;
+    align-self: stretch;
+    display: flex;
+    align-items: center;
     overflow: hidden;
-    text-align: start;
-  }
-
-  .swap > span {
-    grid-area: 1 / 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    transition:
-      opacity var(--motion-base) var(--ease-out),
-      transform var(--motion-base) var(--ease-out);
-  }
-
-  .swap .at-scroll {
-    font-weight: var(--fw-semibold);
-    color: var(--text-primary);
-    opacity: 0;
-    transform: translateY(60%);
-  }
-
-  .swap.scrolled .at-top {
-    opacity: 0;
-    transform: translateY(-60%);
-  }
-
-  .swap.scrolled .at-scroll {
-    opacity: 1;
-    transform: none;
+    padding-top: env(safe-area-inset-top);
+    margin-top: calc(-1 * env(safe-area-inset-top));
   }
 
   .bottom {
@@ -698,6 +686,8 @@
   .pull-sync {
     display: flex;
     flex-direction: column;
+    flex: 0 0 auto;
+    width: min(15rem, 62vw);
     min-width: 0;
     line-height: 1.25;
   }
@@ -732,6 +722,9 @@
     line-height: 1.15;
     letter-spacing: -0.01em;
     overflow-wrap: anywhere;
+    opacity: calc(1 - var(--dock, 0));
+    transform-origin: 0 0;
+    transform: scale(calc(1 - 0.12 * var(--dock, 0)));
   }
 
   .sub {
