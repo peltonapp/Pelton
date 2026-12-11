@@ -3,6 +3,7 @@
 // screen follows the finger and either slides away or springs back.
 
 import { backDragDone, dragAxis, phoneDuration } from './gesture'
+import { haptic } from './native'
 
 /** How close to the left edge a drag has to start, in px. */
 export const edgeWidth = 24
@@ -72,6 +73,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions): { update:
     if (backDragDone(shift, node.offsetWidth, velocity)) {
       // the screen's own leaving transition carries on from where the finger let go.
       node.style.transition = 'none'
+      haptic('light')
       current.onBack()
       return
     }

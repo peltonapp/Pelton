@@ -96,7 +96,10 @@
     side = dx > 0 ? 'read' : 'delete'
   }
   // past the point of no return the cue leaves its edge and travels with the row.
-  $: cueShift = Math.max(0, Math.abs(dx) - swipeCommit) * (dx > 0 ? 1 : -1)
+  // the cue sits in the middle of the strip the row has uncovered; its word
+  // shows once the strip is wide enough to hold it.
+  $: cueRoom = Math.abs(dx)
+  $: cueWord = cueRoom >= swipeCommit + 32
 
   onDestroy(() => clearTimeout(settleTimer))
 
@@ -174,6 +177,10 @@
     swallowClick = true
     // a finger that rested before lifting is not a flick.
     const action = swipeAction(dx, event.timeStamp - lastTime > 80 ? 0 : velocity)
+    // a flick that acts before the row got far enough to be felt is felt now.
+    if (action !== null && felt !== action) {
+      haptic(action === 'delete' ? 'medium' : 'selection')
+    }
     if (action === 'delete') {
       leave()
       return
@@ -232,7 +239,7 @@
 <div class="swipe">
   {#if dx !== 0 || settling}
     <div class="under" class:read={side === 'read'} class:delete={side === 'delete'} class:armed={pending !== null || leaving} aria-hidden="true">
-      <span class="cue" class:start={side === 'read'} class:end={side === 'delete'} class:follow={settling} style:transform={`translateX(${cueShift}px)`}>
+      <span class="cue" class:start={side === 'read'} class:end={side === 'delete'} class:follow={settling} class:word={cueWord} style:width={`${cueRoom}px`}>
         {#if side === 'read'}
           <Ph svg={message.seen ? icons.markUnread : icons.markRead} size={24} />
           <span>{message.seen ? $t('shortcut.markUnread') : $t('shortcut.markRead')}</span>
@@ -301,6 +308,8 @@
   .swipe {
     position: relative;
     overflow: hidden;
+    content-visibility: auto;
+    contain-intrinsic-size: auto 104px;
   }
 
   .under {
@@ -308,7 +317,6 @@
     inset: 0;
     display: flex;
     align-items: center;
-    padding: 0 var(--space-5);
   }
 
   .under.read {
@@ -326,8 +334,11 @@
     display: inline-flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: var(--space-1);
-    min-width: calc(var(--target-min) + var(--space-4));
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
     font-size: var(--fz-meta);
     font-weight: var(--fw-medium);
     opacity: 0.7;
@@ -342,9 +353,22 @@
     scale: 1;
   }
 
+  .cue > span {
+    max-height: 0;
+    opacity: 0;
+    transition:
+      max-height var(--motion-fast) var(--ease-out),
+      opacity var(--motion-fast) var(--ease-out);
+  }
+
+  .cue.word > span {
+    max-height: 1.5em;
+    opacity: 1;
+  }
+
   .cue.follow {
     transition:
-      transform var(--motion-slow) var(--ease-out),
+      width var(--motion-slow) var(--ease-out),
       opacity var(--motion-fast) var(--ease-out);
   }
 

@@ -21,6 +21,7 @@
   import { t } from '../lib/i18n'
   import { phoneDuration } from './gesture'
   import { dragDismiss } from './drag'
+  import { haptic } from './native'
 
   /** The choices, top to bottom. */
   export let actions: SheetAction[]
@@ -30,6 +31,7 @@
   const dispatch = createEventDispatcher<{ close: void }>()
 
   function choose(action: SheetAction): void {
+    haptic(action.danger ? 'medium' : 'light')
     dispatch('close')
     action.run()
   }

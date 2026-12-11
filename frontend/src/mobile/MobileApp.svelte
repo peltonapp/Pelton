@@ -58,7 +58,7 @@
   import { stopPinchZoom, watchViewport } from './viewport'
   import { watchStylesheets } from './hover'
   import { setEnergySaving } from './energy'
-  import { notifyPermission, scanTransfer, transferAvailable } from './native'
+  import { haptic, loadHaptics, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
 
   const loadSettings = withStrings(['settings', 'wizard'],() => import('./MobileSettings.svelte'))
@@ -100,6 +100,7 @@
   const unsubscribers: Unsubscribe[] = []
 
   onMount(async () => {
+    void loadHaptics()
     // a tapped notification can arrive the moment the page runs, before the
     // mailboxes are known; it is held until they are.
     unsubscribers.push(
@@ -301,8 +302,9 @@
     drawerPulled = false
   }
 
+  // settings slide in over the mailboxes, which wait under them for the way back.
   function openSettings(): void {
-    closeLayer('drawer')
+    haptic('light')
     openLayer('settings')
   }
 
@@ -319,6 +321,7 @@
   // setup run again from About: settings make way for it.
   function rerunSetup(): void {
     closeSettings()
+    closeLayer('drawer')
     welcome = 'rerun'
   }
 
@@ -372,7 +375,10 @@
         <MobileList
           showSelection={$phoneLayout !== 'stack'}
           drawer={$phoneLayout !== 'full'}
-          on:mailboxes={() => openLayer('drawer')}
+          on:mailboxes={() => {
+            haptic('light')
+            openLayer('drawer')
+          }}
           on:compose={compose}
           on:outbox={() => (outboxOpen = true)}
           on:peek={(e) => {

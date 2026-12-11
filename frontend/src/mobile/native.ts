@@ -30,8 +30,32 @@ export async function askNotifications(): Promise<boolean> {
 /** A kind of tap the phone can be felt to make. */
 export type HapticKind = 'selection' | 'light' | 'medium' | 'success' | 'warning' | 'error'
 
-/** haptic gives a short tap of the phone's vibration, or nothing where there is none. */
+// the setting that turns the taps off, and what it says now.
+const hapticsKey = 'phone_haptics'
+let hapticsOn = true
+
+/** loadHaptics reads whether taps are wanted; they are unless turned off. */
+export async function loadHaptics(): Promise<boolean> {
+  try {
+    const stored = await api.getSetting(hapticsKey)
+    hapticsOn = !stored.found || stored.value !== 'false'
+  } catch {
+    hapticsOn = true
+  }
+  return hapticsOn
+}
+
+/** setHaptics turns the taps on or off and remembers it. */
+export function setHaptics(on: boolean): void {
+  hapticsOn = on
+  void api.setSetting(hapticsKey, String(on)).catch(() => {})
+}
+
+/** haptic gives a short tap of the phone's vibration, or nothing where there is none or they are turned off. */
 export function haptic(kind: HapticKind): void {
+  if (!hapticsOn) {
+    return
+  }
   try {
     void api.hapticFeedback(kind).catch(() => {})
   } catch {

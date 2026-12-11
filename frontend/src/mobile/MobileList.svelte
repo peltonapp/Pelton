@@ -205,6 +205,7 @@
       next.add(id)
     }
     picked = next
+    haptic('selection')
   }
 
   function endPicking(): void {
@@ -348,6 +349,9 @@
       pullShown = 0
       pickTouch = true
       pickLast = null
+      if (!picking) {
+        haptic('medium')
+      }
       picking = true
       actionsFor = null
       pickAt(...touchMiddle(event))
@@ -379,15 +383,21 @@
     if (event.cancelable) {
       event.preventDefault()
     }
-    // one tap is felt the moment letting go would refresh.
+    // the pull is felt as it fills, a soft tick per quarter, and with a firmer
+    // tap the moment letting go would refresh.
     const armed = pull >= pullCommit
+    const step = Math.min(3, Math.floor(pullShown * 4))
     if (armed && !pullArmed) {
-      haptic('light')
+      haptic('medium')
+    } else if (!armed && step > pullStep) {
+      haptic('selection')
     }
+    pullStep = step
     pullArmed = armed
   }
 
   let pullArmed = false
+  let pullStep = 0
   // how full the indicator is: even with the finger, where the list itself slows down.
   let pullShown = 0
 
@@ -454,6 +464,7 @@
     }
     pullStart = null
     pullArmed = false
+    pullStep = 0
     if (pull >= pullCommit) {
       void refresh()
     }
@@ -475,7 +486,9 @@
         await loadList($selection)
       }
       lastSynced.set(Date.now())
+      haptic('success')
     } catch (err) {
+      haptic('error')
       toastError(errorMessage(err))
     } finally {
       syncing.set(false)
@@ -801,6 +814,16 @@
 
   .tool:active {
     background: var(--surface-hover);
+  }
+
+  /* a pressed button's icon gives a little and springs back. */
+  .tool :global(svg) {
+    transition: transform var(--motion-base) var(--ease-spring);
+  }
+
+  .tool:active :global(svg) {
+    transform: scale(0.86);
+    transition-duration: var(--motion-fast);
   }
 
   .tool.labelled {

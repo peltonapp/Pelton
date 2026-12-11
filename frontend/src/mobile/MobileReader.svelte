@@ -369,6 +369,15 @@
     background: var(--surface-hover);
   }
 
+  .tool :global(svg) {
+    transition: transform var(--motion-base) var(--ease-spring);
+  }
+
+  .tool:active :global(svg) {
+    transform: scale(0.86);
+    transition-duration: var(--motion-fast);
+  }
+
   .tool:disabled {
     color: var(--text-tertiary);
   }

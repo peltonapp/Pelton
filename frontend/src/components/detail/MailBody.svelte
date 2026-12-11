@@ -447,8 +447,8 @@
   }
 
   // the width the mail is laid out at when that is wider than its room, and
-  // the room. The frame is then that wide and drawn smaller, so the whole
-  // mail is in view; the margins give back the space the drawing does not use.
+  // the room. The frame is then that wide and zoomed out, so the whole mail
+  // is in view and takes only the space it is drawn in.
   let fitWidth = 0
   let fitRoom = 0
   let fitFor = -1
@@ -472,7 +472,7 @@
   $: fitScale = fitWidth > 0 && fitRoom > 0 ? fitRoom / fitWidth : 1
   $: frameStyle =
     fitScale < 1
-      ? `height:${frameHeight}px;width:${fitWidth}px;transform:scale(${fitScale});transform-origin:0 0;margin-bottom:${Math.round((fitScale - 1) * frameHeight)}px;margin-inline-end:${fitRoom - fitWidth}px`
+      ? `height:${frameHeight}px;width:${fitWidth}px;zoom:calc(${fitScale} / var(--ui-scale, 1))`
       : `height:${frameHeight}px`
 
   // readyBody returns the iframe's body only once it's our own rendered

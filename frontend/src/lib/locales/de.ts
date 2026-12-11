@@ -1829,6 +1829,8 @@ const de: Record<string, string> = {
   'mobile.legal.privacy': 'Datenschutzerklärung',
   'mobile.legal.support': 'Hilfe und Fehlermeldungen',
   'mobile.legal.terms': 'Nutzungsbedingungen',
+  'mobile.haptics': 'Haptisches Feedback',
+  'mobile.hapticsHint': 'Kleine Vibrationen beim Aktualisieren, beim Wischen einer Mail oder beim Auswählen einer Aktion.',
   'mobile.mailboxes': 'Postfächer',
   'mobile.more': 'Mehr',
   'mobile.move': 'Verschieben',

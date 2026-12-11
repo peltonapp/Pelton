@@ -10,6 +10,7 @@
   import { errorMessage, toastError } from '../stores/toast'
   import { t } from '../lib/i18n'
   import { energySaving } from './energy'
+  import { haptic, loadHaptics, setHaptics } from './native'
 
   /** The key of the settings page these rows sit above. */
   export let page: string
@@ -19,8 +20,12 @@
 
   let background: { backgroundCheck: boolean; instantNotifications: boolean; instantAvailable: boolean; batteryExempt: boolean } | null = null
   let showContent = true
+  let haptics = true
 
   onMount(async () => {
+    if (page === 'motion') {
+      haptics = await loadHaptics()
+    }
     if (page === 'sync') {
       background = await backgroundMail().catch(() => null)
     }
@@ -46,6 +51,12 @@
     } catch (err) {
       toastError(errorMessage(err))
     }
+  }
+
+  function changeHaptics(on: boolean): void {
+    haptics = on
+    setHaptics(on)
+    haptic('light')
   }
 
   function changeShowContent(on: boolean): void {
@@ -74,6 +85,14 @@
     {#if $energySaving}
       <p class="note" role="status">{$t('mobile.energy.note')}</p>
     {/if}
+  </Card>
+{/if}
+
+{#if page === 'motion'}
+  <Card title={$t('mobile.notify.title')}>
+    <Row label={$t('mobile.haptics')} hint={$t('mobile.hapticsHint')}>
+      <ToggleSwitch checked={haptics} label={$t('mobile.haptics')} on:change={(e) => changeHaptics(e.detail)} />
+    </Row>
   </Card>
 {/if}
 
