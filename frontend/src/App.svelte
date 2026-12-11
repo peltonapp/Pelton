@@ -72,6 +72,7 @@
     loadMenuBarEditor,
     loadMyDayPanel,
     loadNewsletterManager,
+    loadPrivacyReport,
     loadNightlyDialog,
     loadNotesScreen,
     loadOnboarding,
@@ -2509,7 +2510,7 @@
           </div>
         {:else if $mailScreen === 'privacy'}
           <div class="screen">
-            {#await import('./components/privacy/PrivacyReport.svelte') then m}
+            {#await loadPrivacyReport() then m}
               <svelte:component this={m.default} on:close={closeMailScreen} />
             {/await}
           </div>
