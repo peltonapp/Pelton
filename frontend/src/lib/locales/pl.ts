@@ -1762,6 +1762,14 @@ const pl: Record<string, string> = {
   'contacts.books.field.collection': 'Ścieżka książki adresowej',
   'contacts.harvest.toggle': 'Ucz się adresów z poczty',
   'contacts.harvest.hint': 'Autouzupełnianie zapamiętuje każdy adres, do którego piszesz lub od którego dostajesz pocztę. Wyłączone, podpowiada tylko kontakty z twoich książek adresowych.',
+  'whatsnew.count': 'Nowości: {count}',
+  'whatsnew.lead': 'Największe najpierw, potem reszta według obszaru. Wybierz jedną, aby ją wypróbować.',
+  'whatsnew.highlights': 'Wyróżnione',
+  'whatsnew.group.spaces': 'Przestrzenie',
+  'whatsnew.group.mail': 'Poczta i pisanie',
+  'whatsnew.group.reading': 'Czytanie i nawigacja',
+  'whatsnew.group.calendar': 'Kalendarz i kontakty',
+  'whatsnew.group.privacy': 'Prywatność i bezpieczeństwo',
 }
 
 export default pl

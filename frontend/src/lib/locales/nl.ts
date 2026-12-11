@@ -1762,6 +1762,14 @@ const nl: Record<string, string> = {
   'contacts.books.field.collection': 'Pad van het adresboek',
   'contacts.harvest.toggle': 'Adressen uit mail leren',
   'contacts.harvest.hint': 'Automatisch aanvullen onthoudt elk adres waaraan je schrijft of waarvan je hoort. Uitgeschakeld biedt het alleen de contacten uit je adresboeken.',
+  'whatsnew.count': '{count} nieuwigheden',
+  'whatsnew.lead': 'De grootste eerst, daarna de rest per onderdeel. Kies er een om het te proberen.',
+  'whatsnew.highlights': 'Hoogtepunten',
+  'whatsnew.group.spaces': 'Ruimtes',
+  'whatsnew.group.mail': 'Mail en schrijven',
+  'whatsnew.group.reading': 'Lezen en navigeren',
+  'whatsnew.group.calendar': 'Agenda en contacten',
+  'whatsnew.group.privacy': 'Privacy en beveiliging',
 }
 
 export default nl
