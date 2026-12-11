@@ -234,6 +234,28 @@ func replaceValues(ctx context.Context, tx *sql.Tx, table, column string, contac
 	return nil
 }
 
+// ContactETags returns the etag stored for every synced contact of a book,
+// keyed by server path.
+func (d *DB) ContactETags(ctx context.Context, bookID int64) (map[string]string, error) {
+	rows, err := d.sql.QueryContext(ctx, `SELECT path, etag FROM contacts WHERE book_id = ?`, bookID)
+	if err != nil {
+		return nil, fmt.Errorf("storage: list contact etags for book %d: %w", bookID, err)
+	}
+	defer rows.Close()
+	etags := map[string]string{}
+	for rows.Next() {
+		var path, etag string
+		if err := rows.Scan(&path, &etag); err != nil {
+			return nil, fmt.Errorf("storage: scan contact etag: %w", err)
+		}
+		etags[path] = etag
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("storage: list contact etags for book %d: %w", bookID, err)
+	}
+	return etags, nil
+}
+
 // DeleteContactByPath removes the local copy of a contact the server no longer
 // has. A path that is already gone is not an error: the sync says what is gone,
 // not what was there.
