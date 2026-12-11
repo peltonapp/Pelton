@@ -26,7 +26,7 @@
   } from './stores/compose'
   import { loadSignatures } from './stores/signatures'
   import { loadSnippets } from './stores/snippets'
-  import { loadSidebar } from './stores/accounts'
+  import { loadComposeAccounts } from './stores/accounts'
   import { applyTrafficLights, closeCurrentWindow, isFullscreen, setWindowTitle, takeComposeSession, titleBarDoubleClick } from './lib/api'
   import { onComposeCloseRequest } from './lib/events'
   import { isMac, t } from './lib/i18n'
@@ -34,6 +34,8 @@
 
   /** The handoff token the window was opened with. */
   export let token: string
+  /** The handoff read already under way, or null to start it on mount. */
+  export let session: Promise<ComposeSession | null> | null = null
 
   let ready = false
   $: classic = $prefs.design === 'classic'
@@ -80,7 +82,7 @@
       document.documentElement.dataset.titlebar = 'mac'
     }
     try {
-      const taken = takeComposeSession<ComposeSession>(token).catch(() => null)
+      const taken = session ?? takeComposeSession<ComposeSession>(token).catch(() => null)
       await initPrefs()
       if (isMac && $prefs.design !== 'classic') {
         // the composer's toolbar is this window's title bar, so it is sized to
@@ -97,12 +99,12 @@
       void loadSignatures()
       void loadSnippets()
       // the account picker and the From line read the accounts from here.
-      const [session] = await Promise.all([taken, initComposePrefs(), initShortcuts(), loadSidebar()])
-      if (!session) {
+      const [handoff] = await Promise.all([taken, initComposePrefs(), initShortcuts(), loadComposeAccounts()])
+      if (!handoff) {
         closeCurrentWindow()
         return
       }
-      adoptSession(session)
+      adoptSession(handoff)
       ready = true
     } finally {
       dismissSplash()

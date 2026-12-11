@@ -18,7 +18,8 @@ import './theme/design-new.css'
 
 import { mount } from 'svelte'
 import Root, { earlyMessageRead, keepsSplash, loadWindow, windowView } from './Root.svelte'
-import { getLockState, getMessage, isDemoMode, windowMaterialActive } from './lib/api'
+import { getLockState, getMessage, isDemoMode, takeComposeSession, windowMaterialActive } from './lib/api'
+import type { ComposeSession } from './stores/compose'
 import { setDemoActive } from './lib/demo'
 import { initSmoothCaret } from './lib/smoothcaret'
 import { dismissSplash } from './lib/splash'
@@ -38,6 +39,8 @@ const messageId = Number(params.get('id')) || 0
 const composeToken = params.get('token') ?? ''
 const view = windowView(params.get('window') ?? '', messageId, composeToken)
 const component = loadWindow(view)
+// a compose window picks up its handoff while its code loads.
+const composeSession = view === 'compose' ? takeComposeSession<ComposeSession>(composeToken).catch(() => null) : null
 
 // the cosmetic demo mode (--potatoes-are-nice) has to be known before anything
 // renders. Asking for it from the root component's onMount was too late: a
@@ -80,6 +83,7 @@ const app = mount(Root, {
     messageId,
     message,
     composeToken,
+    composeSession,
     lockState,
   },
 })

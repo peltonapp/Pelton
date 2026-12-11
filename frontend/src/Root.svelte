@@ -70,6 +70,7 @@
   // compose in a window of their own.
   import LockGate from './components/lock/LockGate.svelte'
   import type { MessageDetail } from './lib/types'
+  import type { ComposeSession } from './stores/compose'
 
   /** What this window shows, from windowView. */
   export let view: WindowView = 'main'
@@ -81,6 +82,8 @@
   export let message: Promise<MessageDetail> | null = null
   /** The handoff token a compose window takes its compose with. */
   export let composeToken = ''
+  /** The handoff read already under way for a compose window, or null. */
+  export let composeSession: Promise<ComposeSession | null> | null = null
   /** The lock state read before mounting, or null when it could not be read. */
   export let lockState: LockState | null = null
 </script>
@@ -89,7 +92,7 @@
   {#if view === 'message'}
     <svelte:component this={component} {messageId} {message} />
   {:else if view === 'compose'}
-    <svelte:component this={component} token={composeToken} />
+    <svelte:component this={component} token={composeToken} session={composeSession} />
   {:else if view === 'main'}
     <svelte:component this={component} {resumed} />
   {:else}
