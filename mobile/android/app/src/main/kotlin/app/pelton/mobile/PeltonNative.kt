@@ -1,6 +1,7 @@
 package app.pelton.mobile
 
 import android.Manifest
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -13,7 +14,9 @@ import android.util.Log
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import com.wails.app.WailsBridge
+import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
@@ -51,6 +54,28 @@ object PeltonNative {
     @JvmStatic external fun nativeScanned(text: String): Int
     @JvmStatic external fun nativeScanEnded(noCamera: Boolean)
     @JvmStatic external fun nativeCodeEntered(code: String?)
+
+    /**
+     * Shows a saved file in the app Android picks for its type, through the
+     * FileProvider with read permission. 1 when an app took it, 0 when none
+     * can show it.
+     */
+    @JvmStatic
+    fun viewFile(path: String): Int {
+        return try {
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", File(path))
+            val intent = Intent(Intent.ACTION_VIEW)
+                .setDataAndType(uri, context.contentResolver.getType(uri) ?: "*/*")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK)
+            (activity ?: context).startActivity(intent)
+            1
+        } catch (e: ActivityNotFoundException) {
+            0
+        } catch (e: IllegalArgumentException) {
+            Log.w(TAG, "view a file", e)
+            0
+        }
+    }
 
     /** Opens the scanner for a transfer from the desktop. */
     @JvmStatic

@@ -22,6 +22,8 @@ import { getLockState, isDemoMode, windowMaterialActive } from './lib/api'
 import { setDemoActive } from './lib/demo'
 import { isMobile } from './lib/platform'
 import { initSmoothCaret } from './lib/smoothcaret'
+import MobileLaunch from './mobile/MobileLaunch.svelte'
+import { beginLaunch, endLaunch } from './mobile/launch'
 
 const target = document.getElementById('app')
 if (!target) {
@@ -38,6 +40,16 @@ const messageId = Number(params.get('id')) || 0
 const composeToken = params.get('token') ?? ''
 const view = isMobile() ? 'mobile' : windowView(params.get('window') ?? '', messageId, composeToken)
 const component = loadWindow(view)
+
+// the phone shows its background alone at first. A start that drags on gets a
+// loader from here, which counts from the page's first moment; the app ends
+// it when it is ready.
+if (view === 'mobile') {
+  const launch = document.createElement('div')
+  document.body.appendChild(launch)
+  mount(MobileLaunch, { target: launch })
+  beginLaunch(0)
+}
 
 // the cosmetic demo mode (--potatoes-are-nice) has to be known before anything
 // renders. Asking for it from the root component's onMount was too late: a
@@ -63,6 +75,10 @@ await windowMaterialActive()
 // so it is known before anything mounts. A failed read mounts as unlocked:
 // the backend refuses every mail call while locked whatever the page thinks.
 const lockState = await getLockState().catch(() => null)
+// a locked start shows the lock screen, not a loader.
+if (lockState?.locked) {
+  endLaunch()
+}
 
 const app = mount(Root, {
   target,

@@ -3,4 +3,6 @@
     <!-- Camera captures are written here and shared with the camera app via the
          FileProvider. -->
     <cache-path name="captures" path="captures/" />
+    <!-- Attachment copies handed to the viewer app Android picks for them. -->
+    <files-path name="preview" path="preview/" />
 </paths>

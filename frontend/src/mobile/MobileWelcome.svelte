@@ -17,7 +17,8 @@
   import { privacyUrl } from './links'
   import { t } from '../lib/i18n'
   import type { ThemePref } from '../lib/types'
-  import { countedSteps, welcomeSteps, type WelcomeMode } from './welcome'
+  import { onTransferProgress } from '../lib/events'
+  import { countedSteps, transferFraction, transferLabel, welcomeSteps, type TransferProgress, type WelcomeMode } from './welcome'
   import { askNotifications, scanTransfer, transferAvailable } from './native'
   import { phoneDuration } from './gesture'
   import { icons } from './icons'
@@ -44,6 +45,10 @@
   // what the notification prompt came to, or null before it was shown.
   let notify: boolean | null = null
   let adding = false
+  // a scanned transfer is being added: how far it is, and whether the
+  // buttons that could start another change are held back.
+  let progress: TransferProgress | null = null
+  let importing = false
 
   onMount(async () => {
     canScan = await transferAvailable()
@@ -79,14 +84,35 @@
     busy = false
   }
 
+  // the scanned mailboxes are added one after the other; the backend reports
+  // each, and everything that could start a second import is disabled until
+  // the call returns.
   async function scan(): Promise<void> {
+    if (importing) {
+      return
+    }
+    progress = null
+    let failures = 0
+    const stop = onTransferProgress((e) => {
+      progress = e
+      failures = e.failed.length
+      importing = !e.done
+    })
+    importing = true
     try {
-      if (await scanTransfer()) {
+      const added = await scanTransfer()
+      if (added) {
         await refreshSidebar()
-        void go(index + 1)
+        // a mailbox that failed stays on screen until it has been read.
+        if (failures === 0) {
+          void go(index + 1)
+        }
       }
     } catch (err) {
       toastError(errorMessage(err))
+    } finally {
+      stop()
+      importing = false
     }
   }
 
@@ -133,7 +159,7 @@
 <div class="welcome">
   <header class="bar">
     {#if canGoBack}
-      <button type="button" class="back" on:click={() => go(index - 1)}>
+      <button type="button" class="back" disabled={importing} on:click={() => go(index - 1)}>
         <Ph svg={icons.back} size={22} />
         <span>{$t('onboarding.back')}</span>
       </button>
@@ -147,6 +173,26 @@
   <div class="scroll" bind:this={scroller}>
     {#key step}
       <section class="step" in:fly={{ x: 40 * direction, duration: phoneDuration(260) }}>
+        {#if step === 'mailbox' && progress}
+          <div class="progress">
+            <div
+              class="track"
+              role="progressbar"
+              aria-label={transferLabel($t('mobile.welcome.transfer.progress'), progress)}
+              aria-valuemin="0"
+              aria-valuemax="100"
+              aria-valuenow={Math.round(transferFraction(progress) * 100)}
+            >
+              <span class="fill" style="width: {transferFraction(progress) * 100}%"></span>
+            </div>
+            <p class="progress-text">{transferLabel($t('mobile.welcome.transfer.progress'), progress)}</p>
+            {#if progress.done && progress.failed.length > 0}
+              <p class="progress-failed" role="alert">
+                {$t('mobile.welcome.transfer.failed').replace('{mailboxes}', progress.failed.join(', '))}
+              </p>
+            {/if}
+          </div>
+        {/if}
         <h1>{title}</h1>
 
         {#if step === 'legal'}
@@ -180,16 +226,16 @@
                 <li>{a.email}</li>
               {/each}
             </ul>
-            <button type="button" class="plain" on:click={() => (adding = true)}>{$t('setup.mailbox.another')}</button>
+            <button type="button" class="plain" disabled={importing} on:click={() => (adding = true)}>{$t('setup.mailbox.another')}</button>
           {:else}
             {#if canScan}
-              <button type="button" class="scan" on:click={scan}>
+              <button type="button" class="scan" disabled={importing} on:click={scan}>
                 <Ph svg={icons.qrCode} size={22} />
                 <span>{$t('mobile.welcome.mailbox.scan')}</span>
               </button>
               <p class="scan-hint">{$t('mobile.welcome.mailbox.scanHint')}</p>
             {/if}
-            <div class="wizard">
+            <div class="wizard" class:locked={importing} inert={importing}>
               <AddMailboxWizard embedded offerImport={false} on:added={mailboxAdded} on:done={() => go(index + 1)} />
             </div>
           {/if}
@@ -209,7 +255,7 @@
     {#if step === 'notifications' && notify === null}
       <button type="button" class="plain" on:click={() => go(index + 1)}>{$t('onboarding.skipForNow')}</button>
     {/if}
-    <button type="button" class="primary" disabled={busy} on:click={primary.run}>{primary.label}</button>
+    <button type="button" class="primary" disabled={busy || importing} on:click={primary.run}>{primary.label}</button>
   </footer>
 </div>
 
@@ -389,6 +435,49 @@
 
   .wizard {
     min-width: 0;
+  }
+
+  .wizard.locked {
+    opacity: 0.5;
+  }
+
+  .scan:disabled,
+  .back:disabled,
+  .plain:disabled {
+    opacity: 0.5;
+  }
+
+  .progress {
+    margin-bottom: var(--space-4);
+  }
+
+  .track {
+    height: 6px;
+    border-radius: 999px;
+    background: var(--surface-sunken);
+    overflow: hidden;
+  }
+
+  .fill {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--accent);
+    transition: width 0.2s ease-out;
+  }
+
+  .progress-text {
+    margin: var(--space-2) 0 0;
+    font-size: var(--fz-label);
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .progress-failed {
+    margin: var(--space-2) 0 0;
+    font-size: var(--fz-label);
+    color: var(--danger);
+    overflow-wrap: anywhere;
   }
 
   .foot {

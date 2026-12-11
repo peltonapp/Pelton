@@ -132,27 +132,21 @@ func (a *App) addTransferred(b transfer.Bundle) (bool, error) {
 	for _, acct := range existing {
 		have[strings.ToLower(acct.Email)] = true
 	}
-	added := 0
-	var firstErr error
-	for _, m := range b.Mailboxes {
-		if have[strings.ToLower(m.Email)] {
-			continue
-		}
+	add := func(m transfer.Mailbox) error {
 		dto, err := a.createAccount(transferRequest(m), m.Secret)
 		if err != nil {
 			a.log.Error("transfer: add mailbox", "err", err)
-			if firstErr == nil {
-				firstErr = fmt.Errorf("pelton: %s could not be added: %w", m.Email, err)
-			}
-			continue
+			return fmt.Errorf("pelton: %s could not be added: %w", m.Email, err)
 		}
-		added++
 		a.importTransferredKeys(dto.ID, m.PGPKeys)
 		if err := a.StartAccountSync(dto.ID); err != nil {
 			a.log.Warn("transfer: start sync", "err", err)
 		}
+		return nil
 	}
-	if added == 0 && firstErr == nil {
+	report := func(e TransferProgressEvent) { a.emit(EventTransferProgress, e) }
+	added, failed, firstErr := addEachMailbox(b.Mailboxes, have, add, report)
+	if added == 0 && len(failed) == 0 {
 		return false, errors.New("pelton: the mailboxes in these codes are already on this phone")
 	}
 	if added == 0 {

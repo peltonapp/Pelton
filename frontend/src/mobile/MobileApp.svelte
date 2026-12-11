@@ -12,7 +12,6 @@
   import ContextMenu from '../components/common/ContextMenu.svelte'
   import ConfirmDialog from '../components/common/ConfirmDialog.svelte'
   import EmptyState from '../components/common/EmptyState.svelte'
-  import Spinner from '../components/common/Spinner.svelte'
   import AddMailboxDialog from '../components/wizard/AddMailboxDialog.svelte'
   import MobileList from './MobileList.svelte'
   import MobileReader from './MobileReader.svelte'
@@ -62,6 +61,7 @@
   import { haptic, loadButtonHaptics, loadHaptics, pressHaptic, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
   import { loadRunButton } from './runbutton'
+  import { beginLaunch, endLaunch } from './launch'
 
   const loadSettings = withStrings(['settings', 'wizard'],() => import('./MobileSettings.svelte'))
   const loadRun = withStrings(['inboxrun'], () => import('./MobileRun.svelte'))
@@ -103,6 +103,7 @@
   const unsubscribers: Unsubscribe[] = []
 
   onMount(async () => {
+    beginLaunch()
     void loadHaptics()
     usePhoneSearch()
     void loadButtonHaptics()
@@ -153,6 +154,7 @@
       }
     }
     ready = true
+    endLaunch()
     if (pendingOpen) {
       showMessage(pendingOpen)
       pendingOpen = null
@@ -357,7 +359,7 @@
   }}
 >
   {#if !ready}
-    <div class="center"><Spinner label={$t('common.spinner.loading')} /></div>
+    <!-- the page background alone; MobileLaunch adds a loader if this drags on -->
   {:else if welcome}
     {#await loadWelcome() then m}
       <svelte:component this={m.default} {legal} mode={welcome} notifications={askNotify} on:finish={finishOnboarding} />

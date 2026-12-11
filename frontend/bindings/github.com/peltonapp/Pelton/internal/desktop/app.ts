@@ -3456,6 +3456,17 @@ export function OpenAttachmentFile(messageID: number, attachmentID: number): $Ca
 }
 
 /**
+ * OpenAttachmentInSystemViewer writes an attachment to the app's preview
+ * folder and hands it to the phone's own document viewer (QuickLook on iOS,
+ * an app chosen by Android). It returns false when there is no such viewer or
+ * the attachment could not be read, so the caller can fall back to the
+ * built-in preview. A desktop always returns false.
+ */
+export function OpenAttachmentInSystemViewer(messageID: number, attachmentID: number): $CancellablePromise<boolean> {
+    return $Call.ByID(2129910211, messageID, attachmentID);
+}
+
+/**
  * OpenBatterySettings opens Android's battery optimisation settings, where
  * the user can leave Pelton out. It does nothing elsewhere.
  */
@@ -3815,6 +3826,15 @@ export function ReauthorizeOAuthAccount(accountID: number): $CancellablePromise<
  */
 export function RebuildMenu(): $CancellablePromise<void> {
     return $Call.ByID(4201434270);
+}
+
+/**
+ * RecentLogs returns the newest log lines kept in memory, oldest first, as
+ * text the phone's launch screen copies to the clipboard. The lines went
+ * through the redactor on their way into the buffer.
+ */
+export function RecentLogs(): $CancellablePromise<string> {
+    return $Call.ByID(2716805590);
 }
 
 /**

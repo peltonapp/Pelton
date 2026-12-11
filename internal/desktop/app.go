@@ -389,6 +389,11 @@ func (a *App) IsDevMode() bool {
 // emit runtime events on.
 func newApp(version, channel string) *App {
 	w := logging.NewWriter()
+	if onMobile {
+		// the phone's launch screen can copy the recent lines, so they are
+		// kept from the first one.
+		w.Buffer(devLogBufferLines)
+	}
 	a := &App{
 		logWriter:  w,
 		log:        w.Logger(),

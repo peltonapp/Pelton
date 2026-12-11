@@ -1107,6 +1107,16 @@ export function saveAttachment(messageId: number, attachmentId: number): Promise
   return App.SaveAttachment(messageId, attachmentId)
 }
 
+// openAttachmentInSystemViewer shows an attachment in the phone's own document
+// viewer. It resolves false when there is none (always, on a desktop), so the
+// caller can fall back to the built-in preview.
+export function openAttachmentInSystemViewer(messageId: number, attachmentId: number): Promise<boolean> {
+  if (isDemoActive()) {
+    return Promise.resolve(false)
+  }
+  return App.OpenAttachmentInSystemViewer(messageId, attachmentId)
+}
+
 // sendMessage enqueues a message in the durable outbox. the plain request is
 // wrapped back into the generated class the binding expects.
 export function sendMessage(req: ComposeRequest): Promise<number> {
@@ -2811,6 +2821,12 @@ export function dismissCrashReport(): Promise<void> {
 // copies to the clipboard. It never contains mail or addresses.
 export function getDiagnostics(): Promise<string> {
   return App.GetDiagnostics()
+}
+
+// recentLogs returns the newest log lines kept in memory, redacted, for the
+// phone's launch screen to copy to the clipboard.
+export function recentLogs(): Promise<string> {
+  return App.RecentLogs()
 }
 
 // devToolsEnabled reports whether the developer overlays are available (#188).
