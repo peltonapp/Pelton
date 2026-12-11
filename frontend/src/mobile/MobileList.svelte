@@ -29,8 +29,9 @@
   import { formatClockTime, type TimeFormat } from '../lib/format'
   import { t } from '../lib/i18n'
   import type { MessageSummary, Selection } from '../lib/types'
-  import { listAction, selectionKey, type ListShown } from './mail'
-  import { backDragDone, dragAxis, phoneDuration, pullCommit, pullOffset } from './gesture'
+  import { listAction, selectionKey, uniqueById, type ListShown } from './mail'
+  import { backDragDone, dragAxis, phoneDuration, pullCommit, pullOffset, pullProgress } from './gesture'
+  import { onSyncProgress, type SyncProgressEvent } from '../lib/events'
   import { edgeWidth } from './edgeback'
   import { haptic } from './native'
   import { icons } from './icons'
@@ -68,7 +69,8 @@
     void loadList(sel)
   }
 
-  $: items = $messageList.data?.items ?? []
+  // rows are keyed by id, so a repeated id would draw a row more than once.
+  $: items = uniqueById($messageList.data?.items ?? [])
 
   // a row or two archived or deleted folds away; a whole list replaced by
   // another mailbox or a search just changes.
@@ -203,6 +205,15 @@
 
   onDestroy(() => observer?.disconnect())
 
+  // what the running sync is working on, shown small while a pull refreshes.
+  let progress: SyncProgressEvent | null = null
+  onDestroy(
+    onSyncProgress((e) => {
+      progress = e.folder === '' ? null : e
+    }),
+  )
+  $: syncDetail = progress ? [progress.folder, progress.total > 0 ? `${progress.done}/${progress.total}` : ''].filter(Boolean).join(' · ') : ''
+
   function nearEnd(): void {
     if (!busy && !backfilling && (hasMore || canLoadOlder)) {
       void loadMore()
@@ -237,6 +248,7 @@
       return
     }
     pull = pullOffset(dy)
+    pullShown = pullProgress(dy)
     if (event.cancelable) {
       event.preventDefault()
     }
@@ -249,6 +261,8 @@
   }
 
   let pullArmed = false
+  // how full the indicator is: even with the finger, where the list itself slows down.
+  let pullShown = 0
 
   // --- pulling the drawer out from the left edge ---
 
@@ -310,6 +324,7 @@
       void refresh()
     }
     pull = 0
+    pullShown = 0
   }
 
   async function refresh(): Promise<void> {
@@ -349,15 +364,14 @@
 >
   <header class="bar" class:scrolled>
     {#if drawer}
-      <button type="button" class="tool labelled" on:click={() => dispatch('mailboxes')}>
+      <button type="button" class="tool labelled" aria-label={$t('mobile.mailboxes')} on:click={() => dispatch('mailboxes')}>
         <Ph svg={icons.mailboxes} size={22} />
-        <span>{$t('mobile.mailboxes')}</span>
+        {#if !scrolled}
+          <span>{$t('mobile.mailboxes')}</span>
+        {/if}
       </button>
-    {:else}
-      <span class="tool-space" aria-hidden="true"></span>
     {/if}
     <span class="bar-title" aria-hidden={!scrolled}>{title}</span>
-    <span class="tool-space" aria-hidden="true"></span>
   </header>
 
   <!-- the touch handlers only watch for a pull at the top; scrolling is native. -->
@@ -374,8 +388,16 @@
     <div class="pull" style:opacity={refreshing ? '1' : String(Math.min(1, pull / pullCommit))} aria-live="polite">
       {#if refreshing}
         <PieProgress value={null} size={22} label={$t('mobile.refreshing')} />
+        {#if progress}
+          <span class="pull-sync">
+            <span>{$t('common.statusBar.syncingMailbox').replace('{mailbox}', progress.accountEmail)}</span>
+            {#if syncDetail}
+              <span class="pull-detail">{syncDetail}</span>
+            {/if}
+          </span>
+        {/if}
       {:else if pull > 0}
-        <PieProgress value={pull / pullCommit} size={22} />
+        <PieProgress value={pullShown} size={22} />
         <span class="pull-text">{pull >= pullCommit ? $t('mobile.release') : $t('mobile.pull')}</span>
       {/if}
     </div>
@@ -519,7 +541,7 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    text-align: center;
+    padding-inline-start: var(--space-2);
     font-size: var(--fz-list);
     font-weight: var(--fw-semibold);
     opacity: 0;
@@ -564,10 +586,6 @@
   .tool-space {
     flex-shrink: 0;
     width: var(--target-min);
-  }
-
-  .bar .tool-space {
-    width: calc(var(--target-min) * 2.6);
   }
 
   .status {
@@ -631,6 +649,24 @@
     color: var(--text-tertiary);
     font-size: var(--fz-meta);
     pointer-events: none;
+  }
+
+  .pull-sync {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    line-height: 1.25;
+  }
+
+  .pull-sync span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .pull-detail {
+    font-variant-numeric: tabular-nums;
+    opacity: 0.8;
   }
 
   .content {

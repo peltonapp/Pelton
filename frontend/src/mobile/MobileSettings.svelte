@@ -336,19 +336,42 @@
     padding: var(--space-6);
   }
 
-  /* the desktop's rows put the control beside the text; on a phone the
-     control goes under the text when the two do not fit side by side. */
-  .page :global(.row) {
+  /* the desktop's rows put the control beside the text. A phone is tall and
+     narrow: the name and its control share the first line, and the
+     description runs under them at full width. A control too wide to sit
+     beside the name takes a line of its own between the two. */
+  .page :global(.row:not(.stacked)) {
     flex-wrap: wrap;
-    row-gap: var(--space-3);
+    gap: var(--space-2) var(--space-4);
+    padding-block: var(--space-3);
   }
 
   .page :global(.row:not(.stacked) > .text) {
-    flex: 1 1 12rem;
+    display: contents;
   }
 
-  .page :global(.row > .control) {
+  .page :global(.row:not(.stacked) > .text > .label) {
+    order: 1;
+    flex: 1 1 9rem;
+    min-height: var(--control-height);
+  }
+
+  .page :global(.row:not(.stacked) > .control) {
+    order: 2;
+    flex: 0 1 auto;
     flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: 100%;
+    margin-inline-start: auto;
+  }
+
+  .page :global(.row:not(.stacked) > .text > .hint) {
+    order: 3;
+    flex: 1 0 100%;
+    max-width: none;
+  }
+
+  .page :global(.row.stacked > .control) {
     max-width: 100%;
   }
 

@@ -70,12 +70,22 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions): { update:
     }
     const velocity = shift / Math.max(1, event.timeStamp - startTime)
     if (backDragDone(shift, node.offsetWidth, velocity)) {
-      move(node.offsetWidth, true)
-      setTimeout(() => current.onBack(), phoneDuration(170))
+      // the screen's own leaving transition carries on from where the finger let go.
+      node.style.transition = 'none'
+      current.onBack()
       return
     }
     move(0, true)
   }
+
+  // a screen brought back while it was still leaving is the same element, and
+  // must not stay where the drag left it. Svelte marks a leaving element inert.
+  const shown = new MutationObserver(() => {
+    if (!node.inert && shift > 0 && pointer === null) {
+      move(0, false)
+    }
+  })
+  shown.observe(node, { attributes: true, attributeFilter: ['inert'] })
 
   const cancel = (): void => {
     if (pointer !== null) {
@@ -93,6 +103,7 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions): { update:
       current = next
     },
     destroy() {
+      shown.disconnect()
       node.removeEventListener('pointerdown', down)
       node.removeEventListener('pointermove', moveHandler)
       node.removeEventListener('pointerup', up)

@@ -56,6 +56,11 @@ export function pullOffset(dy: number): number {
   return Math.round(pullCommit * 2 * (1 - 1 / (dy / (pullCommit * 2) + 1)))
 }
 
+/** pullProgress is how full the pull indicator is for a finger pulled down by dy: even with the finger, full where letting go refreshes. */
+export function pullProgress(dy: number): number {
+  return Math.min(1, Math.max(0, dy / (pullCommit * 2)))
+}
+
 /** backDragDone tells whether letting go of the reader dragged by dx goes back to the list. */
 export function backDragDone(dx: number, width: number, velocity: number): boolean {
   return dx > width / 3 || (dx > dragSlop * 3 && velocity > 0.5)

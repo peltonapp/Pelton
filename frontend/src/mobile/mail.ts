@@ -23,6 +23,13 @@ export function conversation(members: readonly ThreadMessage[] | undefined, open
   return [...members, own].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
 }
 
+/** uniqueById drops every row whose id came earlier in the list. The list itself is returned when nothing repeats. */
+export function uniqueById<T extends { id: number }>(items: T[]): T[] {
+  const seen = new Set<number>()
+  const out = items.filter((m) => !seen.has(m.id) && seen.add(m.id))
+  return out.length === items.length ? items : out
+}
+
 /** startsOpen tells whether a message of a conversation is shown whole at first: the newest, the opened one and anything unread. */
 export function startsOpen(message: ThreadMessage, list: readonly ThreadMessage[], opened: MessageSummary): boolean {
   return message.id === list[list.length - 1]?.id || !message.seen || sameMessage(message, opened)
