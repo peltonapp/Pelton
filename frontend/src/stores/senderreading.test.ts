@@ -13,14 +13,13 @@ vi.mock('../lib/api', async (importOriginal) => ({
   ...api,
 }))
 
-import { choiceFor, ensureSenderReading, forgetSenderReading, messageColors, rememberColors, rememberFontSize, senderKey, senderReading, setMessageColors } from './senderreading'
+import { choiceFor, ensureSenderReading, forgetSenderReading, rememberColors, rememberFontSize, senderKey, senderReading } from './senderreading'
 
 beforeEach(() => {
   for (const fn of Object.values(api)) {
     fn.mockReset().mockResolvedValue(undefined)
   }
   senderReading.set(new Map())
-  messageColors.set(new Map())
 })
 
 describe('senderreading', () => {
@@ -52,12 +51,11 @@ describe('senderreading', () => {
     expect(get(senderReading).size).toBe(0)
   })
 
-  it('forgets everything, the message choices of the session included', async () => {
+  it('forgets everything', async () => {
     api.resetSenderReading.mockResolvedValue(2)
     await rememberFontSize('ada@example.com', 18)
-    setMessageColors(4, 'original')
+    await rememberColors('bob@example.com', 'adapt')
     expect(await forgetSenderReading()).toBe(2)
     expect(get(senderReading).size).toBe(0)
-    expect(get(messageColors).size).toBe(0)
   })
 })

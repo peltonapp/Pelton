@@ -4,8 +4,8 @@
 // highlighted line), designed mail lays itself out with its own backgrounds,
 // tables and pictures. Plain and lightly styled mail follows the theme;
 // designed mail keeps its own colours on a light sheet, since recolouring a
-// newsletter wrecks it. A choice made for the message or remembered for the
-// sender overrides that, and so does the global setting.
+// newsletter wrecks it. A choice remembered for the sender overrides that, and
+// so does the global setting.
 //
 // Adapting rewrites the colours the mail declares, one value at a time, by
 // turning their lightness round while keeping their hue: dark text becomes
@@ -308,21 +308,16 @@ export interface ColorChoice {
   pref: HtmlColors
   /** The choice remembered for the sender, or '' for none. */
   sender: '' | ColorMode
-  /** The choice made for this message, or '' for none. */
-  message: '' | ColorMode
 }
 
 /**
  * Picks how a message is shown. A light theme always shows mail as sent. In
- * a dark theme the message's own choice wins, then the sender's, then the
- * global setting, whose automatic mode adapts all but designed mail.
+ * a dark theme the sender's choice wins, then the global setting, whose
+ * automatic mode adapts all but designed mail.
  */
 export function colorMode(c: ColorChoice): ColorMode {
   if (!c.dark) {
     return 'original'
-  }
-  if (c.message !== '') {
-    return c.message
   }
   if (c.sender !== '') {
     return c.sender
@@ -333,7 +328,7 @@ export function colorMode(c: ColorChoice): ColorMode {
   return c.style === 'designed' ? 'original' : 'adapt'
 }
 
-/** What the decision would be with neither a message nor a sender choice, for telling a choice apart from the default. */
-export function defaultMode(c: Omit<ColorChoice, 'sender' | 'message'>): ColorMode {
-  return colorMode({ ...c, sender: '', message: '' })
+/** What the decision would be without a sender choice, for telling a choice apart from the default. */
+export function defaultMode(c: Omit<ColorChoice, 'sender'>): ColorMode {
+  return colorMode({ ...c, sender: '' })
 }

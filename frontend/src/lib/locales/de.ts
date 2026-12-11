@@ -76,6 +76,12 @@ const de: Record<string, string> = {
   'phishing.signal.punycode_link': 'Ein Link zeigt auf einen Punycode-Host, der sich als {detail} liest.',
   'phishing.signal.shortened_link': 'Ein Link läuft über {detail} und verbirgt damit sein Ziel.',
   'phishing.signal.credential_link': 'Ein Link sieht aus wie eine Anmeldeseite auf {detail}, was nichts mit dem Absender zu tun hat.',
+  'phishing.signal.lookalike_brand': 'Die Absenderdomain ist so gemacht, dass sie wie {detail} aussieht, ist aber eine andere Domain.',
+  'phishing.signal.brand_in_domain': 'Die Absenderdomain ist der Name {detail} mit einem angehängten Wort. Das allein zeigt nicht, dass sie dazugehört.',
+  'phishing.signal.name_shows_address': 'Der Name zeigt {detail}, die Nachricht kam aber von einer anderen Adresse.',
+  'phishing.signal.hidden_characters': 'Sie enthält versteckte Zeichen oder Zeichen für die Textrichtung, durch die Text anders gelesen wird, als er ist. Hier ausgeschrieben: {detail}',
+  'phishing.signal.mixed_script_name': 'Der Absendername mischt ähnlich aussehende Buchstaben aus verschiedenen Alphabeten: {detail}',
+  'phishing.signal.mixed_script_sender': 'Die Absenderdomain mischt ähnlich aussehende Buchstaben aus verschiedenen Alphabeten: {detail}',
   'detail.unsubscribe.confirmOpen': 'Abmeldeseite öffnen?',
   'detail.unsubscribe.done': 'Abmeldeanfrage gesendet',
   'detail.unsubscribe.doneLabel': 'Abgemeldet',
@@ -703,6 +709,8 @@ const de: Record<string, string> = {
   'detail.pgp.unlock': 'Entsperren',
   'detail.header.to': 'an',
   'detail.header.cc': 'cc',
+  'detail.header.copyAddress': 'Adresse kopieren',
+  'detail.header.addressCopied': 'Adresse kopiert',
   'detail.infoModal.pgp.none': 'Keine PGP-Kennzeichnung',
   'detail.infoModal.pgp.signed': 'PGP-signiert',
   'detail.infoModal.pgp.encrypted': 'PGP-verschlüsselt',
@@ -1823,6 +1831,8 @@ const de: Record<string, string> = {
   'mobile.background.systemDecides': 'Das Telefon entscheidet, wie oft Pelton nachsehen darf, solange es geschlossen ist. Beim Öffnen von Pelton sind die Mails immer aktuell.',
   'mobile.background.title': 'Im Hintergrund',
   'mobile.cancel': 'Abbrechen',
+  'mobile.trackers.title': 'Blockierte Zählpixel',
+  'mobile.trackers.note': 'Das ist aus dem Aufbau der Bilder geraten und kann daneben liegen. Sie bleiben blockiert, bis du sie laden lässt.',
   'mobile.energy.note': 'Der Stromsparmodus ist an, deshalb wird seltener nach Mails gesehen.',
   'mobile.legal.heading': 'Rechtliches und Hilfe',
   'mobile.legal.imprint': 'Impressum',
@@ -1911,6 +1921,7 @@ const de: Record<string, string> = {
   'setup.mailbox.another': 'Weiteres Postfach hinzufügen',
   'thread.count': '{count} Nachrichten in dieser Unterhaltung',
   'thread.me': 'Ich',
+  'reader.colors.forSender': 'Gilt für alle Mails von {who}',
 }
 
 export default de
