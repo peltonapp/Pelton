@@ -51,20 +51,26 @@
     if (isMac) {
       document.documentElement.dataset.titlebar = 'mac'
     }
-    await initPrefs()
-    if (isMac && $prefs.design !== 'classic') {
-      // the composer's toolbar is this window's title bar, so it is sized to
-      // put the window buttons on its centre line.
-      void applyTrafficLights(token, true)
-    }
-    await initComposePrefs()
-    await initShortcuts()
+    // the editor's code is fetched while the backend answers.
+    void import('./components/compose/RichEditor.svelte').catch(() => {})
     void initPalette()
     void loadSignatures()
     void loadSnippets()
-    // the account picker and the From line read the accounts from here.
-    await loadSidebar()
-    const session = await takeComposeSession<ComposeSession>(token).catch(() => null)
+    const taken = takeComposeSession<ComposeSession>(token).catch(() => null)
+    // the account picker and the From line read the accounts from the sidebar.
+    await Promise.all([
+      initPrefs().then(() => {
+        if (isMac && $prefs.design !== 'classic') {
+          // the composer's toolbar is this window's title bar, so it is sized
+          // to put the window buttons on its centre line.
+          void applyTrafficLights(token, true)
+        }
+      }),
+      initComposePrefs(),
+      initShortcuts(),
+      loadSidebar(),
+    ])
+    const session = await taken
     if (!session) {
       closeCurrentWindow()
       return
