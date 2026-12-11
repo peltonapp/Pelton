@@ -99,6 +99,20 @@ describe('Composer2', () => {
     await vi.waitFor(() => expect(getSession(id)).toBeUndefined())
   })
 
+  it('takes the window layout in a window of its own', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id, 'window')
+
+    const composer = screen.getByRole('dialog', { name: 'Compose message' })
+    expect(composer).toHaveClass('composer', 'window')
+  })
+
+  it('stays out of the window layout when docked', () => {
+    const docked = openCompose(1, 'wysiwyg')
+    mount(docked, 'docked')
+    expect(screen.getByRole('dialog', { name: 'Compose message' })).not.toHaveClass('window')
+  })
+
   it('refuses to send with no recipient and stays open', async () => {
     const id = openCompose(1, 'wysiwyg')
     mount(id)
