@@ -71,7 +71,7 @@
   export let roomy: boolean = false
   /** Shrinks html mail laid out wider than the room it has, as a phone's mail app does, instead of cutting it off. */
   export let fit: boolean = false
-  /** Shortens the adaptive line to the tracker count and a touch sized colors button; the tracker list is the holder's to show on the `trackers` event. */
+  /** Shortens the adaptive line to the tracker count and the colors button, and asks for http images over https; the tracker list is the holder's to show on the `trackers` event. */
   export let phone: boolean = false
 
   // html tells a holder of its own copy of the message, such as the Feeds
@@ -209,7 +209,10 @@
     // The sanitizer has already removed remote media before that point, so this
     // is the second of the two locks rather than the only one.
     const mediaSrc = allowRemote ? 'data: https: http:' : 'data:'
-    const csp = `default-src 'none'; img-src ${imgSrc}; media-src ${mediaSrc}; style-src 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'`
+    // the phone apps refuse plain http from an https page, so an http image
+    // is asked for over https there.
+    const upgrade = phone ? '; upgrade-insecure-requests' : ''
+    const csp = `default-src 'none'; img-src ${imgSrc}; media-src ${mediaSrc}; style-src 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'${upgrade}`
     const cspMeta = `<meta http-equiv="Content-Security-Policy" content="${csp}">`
     const open = '<sty' + 'le>'
     const close = '</sty' + 'le>'
@@ -443,9 +446,70 @@
   let fitWidth = 0
   let fitRoom = 0
   let fitFor = -1
+  // how far two fingers have zoomed a fitted mail in, on top of the fit.
+  const pinchMax = 4
+  let pinch = 1
   $: if (detail.id !== fitFor) {
     fitFor = detail.id
     fitWidth = 0
+    pinch = 1
+  }
+
+  let pinchFrom: { gap: number; zoom: number } | null = null
+
+  function touchGap(event: TouchEvent): number {
+    const a = event.touches[0]
+    const b = event.touches[1]
+    return Math.hypot(a.screenX - b.screenX, a.screenY - b.screenY)
+  }
+
+  // the zoomed mail scrolls sideways in its holder; the middle of what is in
+  // view stays in the middle.
+  function setPinch(next: number): void {
+    const zoom = Math.min(pinchMax, Math.max(1, next))
+    const pan = frame?.parentElement
+    if (zoom === pinch || !pan) {
+      return
+    }
+    const middle = (pan.scrollLeft + pan.clientWidth / 2) * (zoom / pinch)
+    pinch = zoom
+    void tick().then(() => {
+      pan.scrollLeft = middle - pan.clientWidth / 2
+    })
+  }
+
+  function attachPinch(): void {
+    const doc = frame?.contentDocument
+    if (!fit || !doc || doc.documentElement.dataset.peltonPinch) {
+      return
+    }
+    doc.documentElement.dataset.peltonPinch = '1'
+    doc.addEventListener(
+      'touchstart',
+      (event) => {
+        pinchFrom = event.touches.length === 2 ? { gap: touchGap(event), zoom: pinch } : null
+      },
+      { passive: true },
+    )
+    doc.addEventListener(
+      'touchmove',
+      (event) => {
+        if (!pinchFrom || event.touches.length !== 2 || pinchFrom.gap <= 0) {
+          return
+        }
+        event.preventDefault()
+        setPinch((pinchFrom.zoom * touchGap(event)) / pinchFrom.gap)
+      },
+      { passive: false },
+    )
+    const end = (): void => {
+      pinchFrom = null
+      if (pinch < 1.05) {
+        setPinch(1)
+      }
+    }
+    doc.addEventListener('touchend', end)
+    doc.addEventListener('touchcancel', end)
   }
 
   function fitToRoom(): void {
@@ -462,8 +526,8 @@
 
   $: fitScale = fitWidth > 0 && fitRoom > 0 ? fitRoom / fitWidth : 1
   $: frameStyle =
-    fitScale < 1
-      ? `height:${frameHeight}px;width:${fitWidth}px;zoom:calc(${fitScale} / var(--ui-scale, 1))`
+    fitScale < 1 || pinch > 1
+      ? `height:${frameHeight}px;width:${fitWidth || fitRoom}px;zoom:calc(${fitScale * pinch} / var(--ui-scale, 1))`
       : `height:${frameHeight}px`
 
   // readyBody returns the iframe's body only once it's our own rendered
@@ -786,6 +850,7 @@
     frameDidLoad()
     hoverUrl = ''
     attachInteractivity()
+    attachPinch()
   }
 
   // scheduleAttach polls (briefly, via rAF) until the iframe's document has a
@@ -799,6 +864,7 @@
     const tick = (): void => {
       if (readyBody()) {
         attachInteractivity()
+        attachPinch()
         return
       }
       attempts += 1
@@ -1828,11 +1894,6 @@
     border: var(--hairline) solid var(--border-default);
     background: transparent;
     color: var(--text-secondary);
-  }
-
-  .colors-btn.touch,
-  .pixel-summary.touch {
-    min-height: var(--target-min);
   }
 
   .colors-btn:hover {

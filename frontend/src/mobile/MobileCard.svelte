@@ -29,6 +29,8 @@
   export let open = false
   /** The message opened from the list, whose body the reader is fetching. */
   export let primary = false
+  /** The only message of its conversation: it stays open, a tap on its head does nothing. */
+  export let alone = false
 
   const dispatch = createEventDispatcher<{ toggle: number }>()
 
@@ -52,7 +54,7 @@
 </script>
 
 <article class="card" class:open class:unread={!message.seen}>
-  <button type="button" class="head" aria-expanded={open} on:click={() => dispatch('toggle', message.id)}>
+  <button type="button" class="head" class:fixed={alone} aria-expanded={alone ? undefined : open} on:click={() => !alone && dispatch('toggle', message.id)}>
     <Avatar name={message.fromName} email={message.fromAddress} size={open ? 40 : 32} />
     <span class="who">
       <span class="line">
@@ -141,7 +143,7 @@
     -webkit-tap-highlight-color: transparent;
   }
 
-  .head:active {
+  .head:active:not(.fixed) {
     background: var(--surface-hover);
   }
 
@@ -220,8 +222,12 @@
     font-size: var(--fz-label);
   }
 
+  /* a mail zoomed in with two fingers is wider than the card and pans here. */
   .body {
     min-width: 0;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    touch-action: pan-x pan-y;
   }
 
   h3 {

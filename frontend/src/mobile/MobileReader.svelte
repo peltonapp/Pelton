@@ -263,8 +263,9 @@
             <MobileCard
               message={m}
               detail={cardDetail(m, detail, $cardDetails)}
-              open={openIds.has(m.id)}
+              open={openIds.has(m.id) || messages.length === 1}
               primary={sameMessage(m, detail)}
+              alone={messages.length === 1}
               on:toggle={(e) => toggle(e.detail)}
             />
           {/each}
