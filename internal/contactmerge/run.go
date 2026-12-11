@@ -123,7 +123,7 @@ func Run(ctx context.Context, env Env, req Request) (Result, error) {
 	if err != nil {
 		return Result{}, err
 	}
-	combined.ETag = strings.Trim(newETag, `"`)
+	combined.ETag = pcarddav.PlainETag(newETag)
 	if combined.ETag == "" {
 		if fetched, err := remote.Get(ctx, combined.Path); err == nil {
 			combined.ETag = fetched.ETag
@@ -184,6 +184,10 @@ func Undo(ctx context.Context, env Env, rec Record) ([]storage.Contact, error) {
 		if book.ReadOnly {
 			return nil, ErrReadOnly
 		}
+		if book.Local() {
+			remotes[id] = noServer{}
+			return noServer{}, nil
+		}
 		r, err := env.Open(ctx, *book)
 		if err != nil {
 			return nil, err
@@ -242,7 +246,7 @@ func Undo(ctx context.Context, env Env, rec Record) ([]storage.Contact, error) {
 		if err != nil {
 			return restored, err
 		}
-		orig.ETag = strings.Trim(newETag, `"`)
+		orig.ETag = pcarddav.PlainETag(newETag)
 		if orig.ETag == "" {
 			if fetched, err := remote.Get(ctx, orig.Path); err == nil {
 				orig.ETag = fetched.ETag
@@ -323,12 +327,30 @@ func (l *loadedMerge) remote(bookID int64) (Remote, error) {
 	if r, ok := l.remotes[bookID]; ok {
 		return r, nil
 	}
+	if l.books[bookID].Local() {
+		l.remotes[bookID] = noServer{}
+		return noServer{}, nil
+	}
 	r, err := l.env.Open(l.ctx, l.books[bookID])
 	if err != nil {
 		return nil, err
 	}
 	l.remotes[bookID] = r
 	return r, nil
+}
+
+// noServer stands in for the server of a book that has none: its contacts
+// live only in the store, so every write succeeds without going anywhere.
+type noServer struct{}
+
+func (noServer) Put(context.Context, string, vcard.Card, pcarddav.Precondition, string) (string, error) {
+	return "", nil
+}
+
+func (noServer) Delete(context.Context, string, string) error { return nil }
+
+func (noServer) Get(context.Context, string) (pcarddav.Contact, error) {
+	return pcarddav.Contact{}, pcarddav.ErrNotFound
 }
 
 // deleteRemote deletes a contact on its own server, conditionally. A contact
