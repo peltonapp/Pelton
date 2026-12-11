@@ -11,7 +11,7 @@
   import { refreshMailVaults } from '../../stores/mailvault'
   import { sidebar } from '../../stores/accounts'
   import { errorMessage } from '../../stores/toast'
-  import { accountLabel } from '../../lib/format'
+  import { accountDetail, accountLabel } from '../../lib/format'
   import { t } from '../../lib/i18n'
   import type { MailVaultMember } from '../../lib/types'
 
@@ -36,8 +36,8 @@
   $: targets = (data?.accounts ?? [])
     .filter((a) => !a.local)
     .flatMap((a) => [
-      { value: `${a.id}:0`, label: $t('mailvault.settings.wholeAccount').replace('{account}', accountLabel(a)) },
-      ...(data?.foldersByAccount[a.id] ?? []).map((f) => ({ value: `${a.id}:${f.id}`, label: `${accountLabel(a)} / ${f.name}` })),
+      { value: `${a.id}:0`, label: $t('mailvault.settings.wholeAccount').replace('{account}', accountLabel(a)), detail: accountDetail(a) },
+      ...(data?.foldersByAccount[a.id] ?? []).map((f) => ({ value: `${a.id}:${f.id}`, label: `${accountLabel(a)} / ${f.name}`, detail: accountDetail(a) })),
     ])
   $: if (!picked && targets.length > 0) {
     picked = targets[0].value

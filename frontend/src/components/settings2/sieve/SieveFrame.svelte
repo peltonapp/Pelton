@@ -10,7 +10,7 @@
   import Select from '../../common/Select.svelte'
   import PieProgress from '../../common/PieProgress.svelte'
   import { listAccounts, sieveState, recheckSieve, setSieveConnection, restoreSievePrevious } from '../../../lib/api'
-  import { accountLabel } from '../../../lib/format'
+  import { accountDetail, accountLabel, accountOption } from '../../../lib/format'
   import { dur, motion } from '../../../lib/motion'
   import { askConfirm } from '../../../stores/confirm'
   import { toastError, toastSuccess, errorMessage } from '../../../stores/toast'
@@ -44,7 +44,7 @@
     }
   })
 
-  $: accountItems = accounts.map((a) => ({ value: String(a.id), label: accountLabel(a) }))
+  $: accountItems = accounts.map(accountOption)
   $: account = accounts.find((a) => a.id === accountId) ?? null
 
   async function run(call: () => Promise<SieveState>): Promise<void> {
@@ -119,7 +119,7 @@
   {#if loaded && accounts.length === 0}
     <p class="empty">{$t('sieve.noServerAccounts')}</p>
   {:else}
-    <Row label={account ? accountLabel(account) : ''} hint={account && accountLabel(account) !== account.email ? account.email : ''}>
+    <Row label={account ? accountLabel(account) : ''} hint={account ? accountDetail(account) : ''}>
       {#if accounts.length > 1}
         <Select
           value={String(accountId)}

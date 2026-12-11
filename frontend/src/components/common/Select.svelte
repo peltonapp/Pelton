@@ -19,6 +19,7 @@
   import { currentUIScale } from '../../theme/theme'
   import { placeBelow, popupMaxWidth, shiftInline } from '../../lib/popupplace'
   import { portal } from '../../lib/portal'
+  import { prefs } from '../../stores/prefs'
   import { popPopup, pushPopup } from '../../lib/popups'
   import {
     flatten,
@@ -75,6 +76,9 @@
   // option, so a stale setting reads as unset instead of silently looking like
   // a choice nobody made.
   $: label = selected?.label ?? ''
+  // the classic design keeps its single-line options.
+  $: showDetail = $prefs.design !== 'classic'
+  $: selectedDetail = showDetail ? (selected?.detail ?? '') : ''
 
   const listId = `select-list-${Math.random().toString(36).slice(2, 9)}`
 
@@ -254,7 +258,8 @@
   on:keydown={onButtonKeydown}
 >
   {#if selected?.color}<span class="dot" style:--dot={selected.color} aria-hidden="true"></span>{/if}
-  <span class="label">{label}</span>
+  <span class="label" class:has-detail={selectedDetail !== ''}>{label}</span>
+  {#if selectedDetail}<span class="detail">{selectedDetail}</span>{/if}
   <IconChevronDown size={14} stroke={1.8} class="chevron" />
 </button>
 
@@ -299,7 +304,14 @@
               {#if row.option.value === value}<IconCheck size={13} stroke={2} />{/if}
             </span>
             {#if row.option.color}<span class="dot" style:--dot={row.option.color} aria-hidden="true"></span>{/if}
-            <span class="opt-label">{row.option.label}</span>
+            {#if showDetail && row.option.detail}
+              <span class="opt-text">
+                <span class="opt-label">{row.option.label}</span>
+                <span class="opt-detail">{row.option.detail}</span>
+              </span>
+            {:else}
+              <span class="opt-label">{row.option.label}</span>
+            {/if}
           </li>
         {/if}
       {/each}
@@ -351,6 +363,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .label.has-detail {
+    flex: 0 1 auto;
+  }
+
+  .detail {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-tertiary);
+    font-size: var(--fz-meta);
   }
 
   /* 320 is the popup band Modal reserves above the overlays it stacks from
@@ -421,6 +447,23 @@
 
   .opt-label {
     flex: 1;
+    white-space: nowrap;
+  }
+
+  .opt-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .opt-text .opt-label {
+    flex: none;
+  }
+
+  .opt-detail {
+    color: var(--text-tertiary);
+    font-size: var(--fz-meta);
     white-space: nowrap;
   }
 

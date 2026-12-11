@@ -21,7 +21,7 @@
   import { kindIcon, kindOrder, kindLabelKey, asAttachment } from './kinds'
   import { openPreview } from '../../stores/preview'
   import { queryAttachments, saveAttachmentsTo } from '../../lib/api'
-  import { formatBytes, formatListDate, accountLabel, type TimeFormat } from '../../lib/format'
+  import { formatBytes, formatListDate, accountOption, type TimeFormat } from '../../lib/format'
   import { attachmentFilter, attachmentLayout, closeAttachments, emptyAttachmentFilter } from '../../stores/attachments'
   import { sidebar } from '../../stores/accounts'
   import { prefs } from '../../stores/prefs'
@@ -69,7 +69,7 @@
 
   $: mailboxItems = [
     { value: '0', label: $t('attachments.filter.allMailboxes') },
-    ...($sidebar.data?.accounts ?? []).map((a) => ({ value: String(a.id), label: accountLabel(a) })),
+    ...($sidebar.data?.accounts ?? []).map(accountOption),
   ]
 
   // the loaded pages, by page number, and the total for the current filter.
