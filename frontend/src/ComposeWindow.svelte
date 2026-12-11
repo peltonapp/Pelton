@@ -30,6 +30,7 @@
   import { applyTrafficLights, closeCurrentWindow, isFullscreen, setWindowTitle, takeComposeSession, titleBarDoubleClick } from './lib/api'
   import { onComposeCloseRequest } from './lib/events'
   import { isMac, t } from './lib/i18n'
+  import { dismissSplash } from './lib/splash'
 
   /** The handoff token the window was opened with. */
   export let token: string
@@ -78,28 +79,34 @@
     if (isMac) {
       document.documentElement.dataset.titlebar = 'mac'
     }
-    await initPrefs()
-    if (isMac && $prefs.design !== 'classic') {
-      // the composer's toolbar is this window's title bar, so it is sized to
-      // put the window buttons on its centre line.
-      fitsLights = true
-      fullscreen = await isFullscreen().catch(() => false)
-      applyTitlebar()
+    try {
+      const taken = takeComposeSession<ComposeSession>(token).catch(() => null)
+      await initPrefs()
+      if (isMac && $prefs.design !== 'classic') {
+        // the composer's toolbar is this window's title bar, so it is sized to
+        // put the window buttons on its centre line.
+        fitsLights = true
+        void isFullscreen()
+          .catch(() => false)
+          .then((on) => {
+            fullscreen = on
+            applyTitlebar()
+          })
+      }
+      void initPalette()
+      void loadSignatures()
+      void loadSnippets()
+      // the account picker and the From line read the accounts from here.
+      const [session] = await Promise.all([taken, initComposePrefs(), initShortcuts(), loadSidebar()])
+      if (!session) {
+        closeCurrentWindow()
+        return
+      }
+      adoptSession(session)
+      ready = true
+    } finally {
+      dismissSplash()
     }
-    await initComposePrefs()
-    await initShortcuts()
-    void initPalette()
-    void loadSignatures()
-    void loadSnippets()
-    // the account picker and the From line read the accounts from here.
-    await loadSidebar()
-    const session = await takeComposeSession<ComposeSession>(token).catch(() => null)
-    if (!session) {
-      closeCurrentWindow()
-      return
-    }
-    adoptSession(session)
-    ready = true
   })
 
   // the window goes with its compose.

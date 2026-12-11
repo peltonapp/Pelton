@@ -1,6 +1,7 @@
 <script context="module" lang="ts">
   import type { ComponentType, SvelteComponent } from 'svelte'
   import { withStrings } from './lib/lazyload'
+  import type { LockState } from './lib/types'
 
   /** What a window shows: the app, or one of the windows of their own. */
   export type WindowView = 'main' | 'message' | 'compose' | 'outbox' | 'quick'
@@ -23,6 +24,22 @@
   }
 
   /**
+   * keepsSplash reports whether a view takes the splash down itself once its
+   * content is on screen, instead of having it go as soon as it mounts.
+   */
+  export function keepsSplash(view: WindowView): boolean {
+    return view === 'message' || view === 'compose'
+  }
+
+  /**
+   * earlyMessageRead reports whether a window reads its message before its
+   * view mounts: a message window, unless the app lock is engaged.
+   */
+  export function earlyMessageRead(view: WindowView, lock: LockState | null): boolean {
+    return view === 'message' && !lock?.locked
+  }
+
+  /**
    * loadWindow loads the component of one view, so a window loads its own code
    * and not the code of every other kind of window.
    */
@@ -41,7 +58,7 @@
     }
   }
 
-  const loadMessageWindow = withStrings(['composer'], () => import('./MessageWindow.svelte'))
+  const loadMessageWindow = () => import('./MessageWindow.svelte')
   const loadComposeWindow = withStrings(['composer'], () => import('./ComposeWindow.svelte'))
   const loadOutboxWindow = withStrings(['outbox'], () => import('./OutboxWindow.svelte'))
   const loadQuickComposeWindow = withStrings(['composer'], () => import('./QuickComposeWindow.svelte'))
@@ -52,7 +69,7 @@
   // in the main window, or a message, a compose, the send activity or quick
   // compose in a window of their own.
   import LockGate from './components/lock/LockGate.svelte'
-  import type { LockState } from './lib/types'
+  import type { MessageDetail } from './lib/types'
 
   /** What this window shows, from windowView. */
   export let view: WindowView = 'main'
@@ -60,6 +77,8 @@
   export let component: WindowComponent
   /** The message a message window shows. */
   export let messageId = 0
+  /** A read of that message already under way, or null. */
+  export let message: Promise<MessageDetail> | null = null
   /** The handoff token a compose window takes its compose with. */
   export let composeToken = ''
   /** The lock state read before mounting, or null when it could not be read. */
@@ -68,7 +87,7 @@
 
 <LockGate main={view === 'main'} initial={lockState} let:resumed>
   {#if view === 'message'}
-    <svelte:component this={component} {messageId} />
+    <svelte:component this={component} {messageId} {message} />
   {:else if view === 'compose'}
     <svelte:component this={component} token={composeToken} />
   {:else if view === 'main'}
