@@ -12,7 +12,6 @@
   import ContextMenu from '../components/common/ContextMenu.svelte'
   import ConfirmDialog from '../components/common/ConfirmDialog.svelte'
   import EmptyState from '../components/common/EmptyState.svelte'
-  import Spinner from '../components/common/Spinner.svelte'
   import AddMailboxDialog from '../components/wizard/AddMailboxDialog.svelte'
   import MobileList from './MobileList.svelte'
   import MobileReader from './MobileReader.svelte'
@@ -60,6 +59,7 @@
   import { setEnergySaving } from './energy'
   import { haptic, loadHaptics, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
+  import { beginLaunch, endLaunch } from './launch'
 
   const loadSettings = withStrings(['settings', 'wizard'],() => import('./MobileSettings.svelte'))
   const loadWelcome = withStrings(['onboarding', 'wizard'], () => import('./MobileWelcome.svelte'))
@@ -100,6 +100,7 @@
   const unsubscribers: Unsubscribe[] = []
 
   onMount(async () => {
+    beginLaunch()
     void loadHaptics()
     // a tapped notification can arrive the moment the page runs, before the
     // mailboxes are known; it is held until they are.
@@ -147,6 +148,7 @@
       }
     }
     ready = true
+    endLaunch()
     if (pendingOpen) {
       showMessage(pendingOpen)
       pendingOpen = null
@@ -340,7 +342,7 @@
 
 <div class="phone" bind:this={phoneEl}>
   {#if !ready}
-    <div class="center"><Spinner label={$t('common.spinner.loading')} /></div>
+    <!-- the page background alone; MobileLaunch adds a loader if this drags on -->
   {:else if welcome}
     {#await loadWelcome() then m}
       <svelte:component this={m.default} {legal} mode={welcome} notifications={askNotify} on:finish={finishOnboarding} />

@@ -90,6 +90,9 @@
            the mark alone. */
         #splash.solo .rail, #splash.solo .side, #splash.solo .list { display: none; }
         #splash.solo .panes { margin: 0; border: 0; border-radius: 0; background: var(--sp-bg); }
+        /* the phone shows its plain background while it starts; the splash
+           only comes back to report a boot error. */
+        html.mobile #splash:not(.failed) { display: none; }
         @keyframes sp-glint { from { background-position: 130% 0; } to { background-position: -90% 0; } }
         @keyframes sp-breathe {
             0%, 100% { opacity: .55; transform: scale(.97); }

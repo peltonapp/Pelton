@@ -2813,6 +2813,12 @@ export function getDiagnostics(): Promise<string> {
   return App.GetDiagnostics()
 }
 
+// recentLogs returns the newest log lines kept in memory, redacted, for the
+// phone's launch screen to copy to the clipboard.
+export function recentLogs(): Promise<string> {
+  return App.RecentLogs()
+}
+
 // devToolsEnabled reports whether the developer overlays are available (#188).
 // They are, only when the app was started with PELTON_DEV or PELTON_DEVTOOLS;
 // no setting can turn them on.

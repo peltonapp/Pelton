@@ -3818,6 +3818,15 @@ export function RebuildMenu(): $CancellablePromise<void> {
 }
 
 /**
+ * RecentLogs returns the newest log lines kept in memory, oldest first, as
+ * text the phone's launch screen copies to the clipboard. The lines went
+ * through the redactor on their way into the buffer.
+ */
+export function RecentLogs(): $CancellablePromise<string> {
+    return $Call.ByID(2716805590);
+}
+
+/**
  * RecheckSieve forgets that the server had no sieve service and looks again.
  */
 export function RecheckSieve(accountID: number): $CancellablePromise<$models.SieveStateDTO> {

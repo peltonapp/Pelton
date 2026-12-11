@@ -7,6 +7,7 @@
   import { fade, slide } from 'svelte/transition'
   import Ph from '../components/common/Ph.svelte'
   import Spinner from '../components/common/Spinner.svelte'
+  import Delayed from '../components/common/Delayed.svelte'
   import PieProgress from '../components/common/PieProgress.svelte'
   import EmptyState from '../components/common/EmptyState.svelte'
   import ErrorState from '../components/common/ErrorState.svelte'
@@ -588,7 +589,7 @@
 
     {#if firstLoad}
       <div class="state">
-        <Spinner label={$t('common.spinner.loading')} />
+        <Delayed><Spinner label={$t('common.spinner.loading')} /></Delayed>
       </div>
     {:else if $messageList.status === 'error'}
       <div class="state">
