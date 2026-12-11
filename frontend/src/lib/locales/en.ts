@@ -6744,6 +6744,8 @@ const en: Record<string, string> = {
   'mobile.notify.showContentHint': 'Off, a notification only says that new mail arrived.',
   'mobile.haptics': 'Haptic feedback',
   'mobile.hapticsHint': 'Small taps when you pull to refresh, swipe a mail or pick an action.',
+  'mobile.hapticsButtons': 'Tap on every button',
+  'mobile.hapticsButtonsHint': 'A light tap whenever you press a button.',
   'mobile.energy.note':'Battery saver is on, so mail is checked less often.',
   'mobile.legal.heading': 'Legal and support',
   'mobile.legal.privacy': 'Privacy policy',

@@ -58,7 +58,7 @@
   import { stopPinchZoom, watchViewport } from './viewport'
   import { watchStylesheets } from './hover'
   import { setEnergySaving } from './energy'
-  import { haptic, loadHaptics, notifyPermission, scanTransfer, transferAvailable } from './native'
+  import { haptic, loadButtonHaptics, loadHaptics, pressHaptic, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
 
   const loadSettings = withStrings(['settings', 'wizard'],() => import('./MobileSettings.svelte'))
@@ -101,6 +101,7 @@
 
   onMount(async () => {
     void loadHaptics()
+    void loadButtonHaptics()
     // a tapped notification can arrive the moment the page runs, before the
     // mailboxes are known; it is held until they are.
     unsubscribers.push(
@@ -338,7 +339,16 @@
   }
 </script>
 
-<div class="phone" bind:this={phoneEl}>
+<!-- svelte-ignore a11y-no-static-element-interactions -->
+<div
+  class="phone"
+  bind:this={phoneEl}
+  on:pointerdown={(e) => {
+    if (e.target instanceof Element && e.target.closest('button, [role="button"], a[href]')) {
+      pressHaptic()
+    }
+  }}
+>
   {#if !ready}
     <div class="center"><Spinner label={$t('common.spinner.loading')} /></div>
   {:else if welcome}
@@ -455,6 +465,22 @@
     height: 100%;
     overflow: hidden;
     background: var(--surface-raised);
+  }
+
+  /* every button answers to a finger's width in both directions without
+     looking any bigger. Written without weight, so a button's own rules win. */
+  :global(:where(.phone) :where(button, [role='button'], a[href]):where(:not(.switch, .swatch, .row, .item, .scrim))) {
+    position: relative;
+  }
+
+  :global(:where(.phone) :where(button, [role='button'], a[href]):where(:not(.switch, .swatch, .row, .item, .scrim))::after) {
+    content: '';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, var(--target-min));
+    height: max(100%, var(--target-min));
+    transform: translate(-50%, -50%);
   }
 
   /* the screens side by side on a wide screen; on a phone the list fills it

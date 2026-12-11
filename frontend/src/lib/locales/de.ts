@@ -1841,6 +1841,8 @@ const de: Record<string, string> = {
   'mobile.legal.terms': 'Nutzungsbedingungen',
   'mobile.haptics': 'Haptisches Feedback',
   'mobile.hapticsHint': 'Kleine Vibrationen beim Aktualisieren, beim Wischen einer Mail oder beim Auswählen einer Aktion.',
+  'mobile.hapticsButtons': 'Bei jedem Knopfdruck vibrieren',
+  'mobile.hapticsButtonsHint': 'Eine leichte Vibration, wann immer du einen Knopf drückst.',
   'mobile.mailboxes': 'Postfächer',
   'mobile.more': 'Mehr',
   'mobile.move': 'Verschieben',

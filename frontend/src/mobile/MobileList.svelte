@@ -383,13 +383,14 @@
     if (event.cancelable) {
       event.preventDefault()
     }
-    // the pull is felt as it fills, a soft tick per quarter, and with a firmer
-    // tap the moment letting go would refresh.
+    // the pull is felt all the way: a soft tick for every few points the
+    // finger travels, either way, and a firmer tap the moment letting go
+    // would refresh.
     const armed = pull >= pullCommit
-    const step = Math.min(3, Math.floor(pullShown * 4))
+    const step = Math.floor(dy / 9)
     if (armed && !pullArmed) {
       haptic('medium')
-    } else if (!armed && step > pullStep) {
+    } else if (step !== pullStep) {
       haptic('selection')
     }
     pullStep = step

@@ -51,6 +51,34 @@ export function setHaptics(on: boolean): void {
   void api.setSetting(hapticsKey, String(on)).catch(() => {})
 }
 
+// taps on every button press are asked for separately, and are off until then.
+const buttonHapticsKey = 'phone_haptics_buttons'
+let buttonHapticsOn = false
+
+/** loadButtonHaptics reads whether every button press is felt. */
+export async function loadButtonHaptics(): Promise<boolean> {
+  try {
+    const stored = await api.getSetting(buttonHapticsKey)
+    buttonHapticsOn = stored.found && stored.value === 'true'
+  } catch {
+    buttonHapticsOn = false
+  }
+  return buttonHapticsOn
+}
+
+/** setButtonHaptics turns the tap on every button press on or off and remembers it. */
+export function setButtonHaptics(on: boolean): void {
+  buttonHapticsOn = on
+  void api.setSetting(buttonHapticsKey, String(on)).catch(() => {})
+}
+
+/** pressHaptic gives the tap of a pressed button, when those are wanted. */
+export function pressHaptic(): void {
+  if (buttonHapticsOn) {
+    haptic('light')
+  }
+}
+
 /** haptic gives a short tap of the phone's vibration, or nothing where there is none or they are turned off. */
 export function haptic(kind: HapticKind): void {
   if (!hapticsOn) {
