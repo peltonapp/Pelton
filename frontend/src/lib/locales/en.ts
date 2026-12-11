@@ -266,6 +266,7 @@ const en: Record<string, string> = {
   'common.datePicker.minute': 'Minute',
   'common.contextMenu.flagColor': 'Flag color',
   'common.contextMenu.noColor': 'No color',
+  'common.contextMenu.more': 'More',
   'common.errorState.title': 'Something went wrong',
   'common.errorState.retry': 'Try again',
   'common.outbox.sendingSuffix': 'sending',
