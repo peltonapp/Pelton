@@ -61,7 +61,7 @@ function tokenColor(token: string): RGB | null {
  * the first run screens, the raised surface of the list, reader and composer.
  */
 export function chromeToken(top: string | null, firstRun: boolean): string {
-  if (top === 'settings' || top === 'settingsPage' || top === 'drawer') {
+  if (top === 'settings' || top === 'settingsPage' || top === 'pick' ||top === 'drawer') {
     return '--surface-sunken'
   }
   if (firstRun && top !== 'compose') {

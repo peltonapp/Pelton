@@ -3,7 +3,10 @@
   // sense on a phone, each pushing in full screen with a back button. The
   // pages are the desktop's own components; settings.ts leaves out the ones,
   // and the single settings, that belong to a computer.
-  import { createEventDispatcher, onDestroy, tick, type ComponentType } from 'svelte'
+  import { createEventDispatcher, onDestroy, setContext, tick, type ComponentType } from 'svelte'
+  import MobilePick from './MobilePick.svelte'
+  import { pick, pickContext, closePick, forgetPick } from './pick'
+  import { layers } from './nav'
   import { fly } from 'svelte/transition'
   import Ph from '../components/common/Ph.svelte'
   import Spinner from '../components/common/Spinner.svelte'
@@ -48,6 +51,13 @@
     { label: 'mobile.legal.imprint', url: () => imprintUrl },
     { label: 'mobile.legal.support', url: () => APP.issues },
   ]
+
+  // every Select under this screen opens a pick page instead of a popup.
+  setContext(pickContext, true)
+
+  $: if ($pick && !$layers.includes('pick')) {
+    forgetPick()
+  }
 
   let component: ComponentType | null = null
   let loadedKey = ''
@@ -206,6 +216,10 @@
   </section>
 {/if}
 
+{#if $pick}
+  <MobilePick request={$pick} backLabel={page ? $t(page.labelKey) : $t('settings.title')} on:back={closePick} on:picked={closePick} />
+{/if}
+
 <PassphraseDialog />
 
 <style>
@@ -340,6 +354,10 @@
      narrow: the name and its control share the first line, and the
      description runs under them at full width. A control too wide to sit
      beside the name takes a line of its own between the two. */
+  .page :global(.row) {
+    position: relative;
+  }
+
   .page :global(.row:not(.stacked)) {
     flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);

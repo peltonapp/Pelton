@@ -51,6 +51,7 @@
   import { t } from '../lib/i18n'
   import type { SettingsPage } from '../lib/settings2'
   import type { EditorMode } from '../lib/types'
+  import { forgetPick } from './pick'
   import { closeLayer, layers, openLayer, topLayer, watchHistory, type Layer } from './nav'
   import type { WelcomeMode } from './welcome'
   import { phoneLayout } from './layout'
@@ -270,6 +271,8 @@
     } else if (layer === 'settingsPage') {
       settingsPage = null
       settingsMailbox = null
+    } else if (layer === 'pick') {
+      forgetPick()
     }
   }
 
