@@ -730,16 +730,16 @@ export enum Kind {
     $zero = "",
 
     /**
+     * KindLibrary is the kind a library has in a .peltonscript file.
+     */
+    KindLibrary = "library",
+
+    /**
      * The script kinds. A block script compiles to Lua; a Lua script cannot turn
      * back into blocks.
      */
     KindLua = "lua",
     KindBlocks = "blocks",
-
-    /**
-     * KindLibrary is the kind a library has in a .peltonscript file.
-     */
-    KindLibrary = "library",
 };
 
 /**
