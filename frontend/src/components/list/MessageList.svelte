@@ -127,6 +127,7 @@
   import { activeBindings, bindings, menuHint, shortcutTitle } from '../../stores/shortcuts'
   import { matchShortcut, type ShortcutAction } from '../../lib/shortcuts'
   import { fitSelectBar, type SelectBarFit } from './selectbarfit'
+  import { revealOffset } from './revealscroll'
   import { openInTab } from '../../stores/tabs'
   import { errorMessage, toastError } from '../../stores/toast'
   import { isVIPAddress } from '../../stores/vip'
@@ -589,10 +590,19 @@
   // behind, and the highlight goes with the cursor.
   $: cursorId = $rangeCursor ?? $openMessageId
   let lastCursorId: number | null = null
+  const pointerSettleMs = 600
+  let lastPointerAt = -Infinity
   $: if (cursorId !== lastCursorId) {
     lastCursorId = cursorId
     if (cursorId !== null) {
       highlightId = cursorId
+      // j and k, the next message after an archive or delete, and anything
+      // else that opens a row from outside the list bring it into view.
+      // A row picked with the pointer stays where it is, so a double click
+      // lands on the row the first click opened.
+      if (!classic && performance.now() - lastPointerAt > pointerSettleMs) {
+        void tick().then(scrollActiveIntoView)
+      }
     }
   }
 
@@ -772,24 +782,25 @@
         return
       }
       event.preventDefault()
-      if (extend && activeIndex >= 0) {
-        ensureAnchor(items[activeIndex].id)
-      }
       const next = event.key === 'ArrowDown' ? Math.min(activeIndex + 1, items.length - 1) : Math.max(activeIndex - 1, 0)
-      const id = items[next].id
-      highlightId = id
-      await tick()
-      // a plain move makes the row the anchor, so a range started from it
-      // includes it, the way a click does. With the setting on it also opens
-      // the row, the way a click does.
-      if (extend) {
-        selectRange(items.map((m) => m.id), id)
-      } else if ($prefs.openOnArrow) {
-        await open(activeIndex)
-      } else {
-        anchorAt(id)
-      }
-      await scrollActiveIntoView()
+      await moveHighlight(next, extend)
+    } else if (
+      !classic &&
+      (event.key === 'PageDown' || event.key === 'PageUp' || event.key === 'Home' || event.key === 'End') &&
+      !event.metaKey &&
+      !event.ctrlKey &&
+      !event.altKey &&
+      matchShortcut(event, $activeBindings) === null
+    ) {
+      event.preventDefault()
+      const page = Math.max(1, Math.floor(listEl.clientHeight / estRowHeight) - 1)
+      const next =
+        event.key === 'Home'
+          ? 0
+          : event.key === 'End'
+            ? items.length - 1
+            : Math.min(Math.max(activeIndex + (event.key === 'PageDown' ? page : -page), 0), items.length - 1)
+      await moveHighlight(next, event.shiftKey && $prefs.multiSelectEnabled)
     } else if ((event.key === 'ArrowRight' || event.key === 'ArrowLeft') && activeIndex >= 0 && threads) {
       // right opens a conversation and left closes it, or steps from a reply
       // up to its conversation; mirrored for a right to left interface.
@@ -822,6 +833,26 @@
     }
   }
 
+  async function moveHighlight(next: number, extend: boolean): Promise<void> {
+    if (extend && activeIndex >= 0) {
+      ensureAnchor(items[activeIndex].id)
+    }
+    const id = items[next].id
+    highlightId = id
+    await tick()
+    // a plain move makes the row the anchor, so a range started from it
+    // includes it, the way a click does. With the setting on it also opens
+    // the row, the way a click does.
+    if (extend) {
+      selectRange(items.map((m) => m.id), id)
+    } else if ($prefs.openOnArrow) {
+      await open(activeIndex)
+    } else {
+      anchorAt(id)
+    }
+    await scrollActiveIntoView()
+  }
+
   // scrollActiveIntoView keeps the highlighted row visible during arrow nav.
   // because rows are virtualized, it scrolls by computed offset rather than
   // asking a (possibly unrendered) node to scroll itself into view.
@@ -831,10 +862,18 @@
     }
     const top = activeIndex * estRowHeight + labelsAbove(activeIndex, groupLabels) * labelHeight
     const bottom = top + estRowHeight
-    if (top < listEl.scrollTop) {
-      listEl.scrollTop = top
-    } else if (bottom > listEl.scrollTop + listEl.clientHeight) {
-      listEl.scrollTop = bottom - listEl.clientHeight
+    if (classic) {
+      if (top < listEl.scrollTop) {
+        listEl.scrollTop = top
+      } else if (bottom > listEl.scrollTop + listEl.clientHeight) {
+        listEl.scrollTop = bottom - listEl.clientHeight
+      }
+    } else {
+      // half a row of room shows that there is more beyond the highlight.
+      const next = revealOffset(top, bottom, listEl.scrollTop, listEl.clientHeight, estRowHeight / 2)
+      if (next !== listEl.scrollTop) {
+        listEl.scrollTop = next
+      }
     }
     scrollTop = listEl.scrollTop
     await tick()
@@ -1417,6 +1456,7 @@
     aria-activedescendant={activeIndex >= 0 ? `msg-${items[activeIndex]?.id}` : undefined}
     bind:this={listEl}
     on:keydown={onKeydown}
+    on:pointerdown={() => (lastPointerAt = performance.now())}
     on:scroll={onScroll}
     on:scroll={hideHover}
     on:pointermove={onRowsPointerMove}
