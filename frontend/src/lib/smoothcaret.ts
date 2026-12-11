@@ -128,6 +128,31 @@ function fieldSpot(el: Field, scale: number): Spot | null {
   }
 }
 
+// endOfPrevious is the spot of a caret that sits between the children of an
+// element, right after text: where the first typed letter of a line leaves it.
+// Such a caret has no rect of its own, but the text before it has an end.
+export function endOfPrevious(range: Range): Spot | null {
+  const node = range.startContainer
+  if (!(node instanceof Element) || range.startOffset === 0) {
+    return null
+  }
+  const before = node.childNodes[range.startOffset - 1]
+  const length = before.nodeType === Node.TEXT_NODE ? (before.nodeValue?.length ?? 0) : 0
+  if (length === 0) {
+    return null
+  }
+  const last = document.createRange()
+  last.setStart(before, length - 1)
+  last.setEnd(before, length)
+  const rects = last.getClientRects()
+  const rect = rects[rects.length - 1]
+  if (!rect) {
+    return null
+  }
+  const rtl = getComputedStyle(node).direction === 'rtl'
+  return { x: rtl ? rect.left : rect.right, y: rect.top, h: rect.height }
+}
+
 // richSpot measures the caret of a rich editor from the selection itself.
 function richSpot(el: HTMLElement): Spot | null {
   const selection = window.getSelection()
@@ -137,6 +162,10 @@ function richSpot(el: HTMLElement): Spot | null {
   const range = selection.getRangeAt(0).cloneRange()
   let rect: DOMRect | undefined = range.getClientRects()[0]
   if (!rect) {
+    const after = endOfPrevious(range)
+    if (after) {
+      return after
+    }
     // an empty line has no rect of its own; the element the caret is in does.
     const node = range.startContainer
     const inside = node instanceof Element ? (node.childNodes[range.startOffset] ?? node) : node.parentElement
