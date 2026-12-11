@@ -42,7 +42,7 @@
   import SendCheckBar from './v2/SendCheckBar.svelte'
   import { sendIssues, type SendIssue } from '../../lib/sendcheck'
   import { canArchiveAfter, sendPlan, type SendVariant } from '../../lib/sendvariants'
-  import { emitArchiveAfterSend, onAutoEncryptChanged } from '../../lib/events'
+  import { onAutoEncryptChanged } from '../../lib/events'
   import { parseAddressList } from '../../lib/mailcompose'
   import { snippets } from '../../stores/snippets'
   import { expandPlaceholders, matchTrigger, recipientNames, snippetFields } from '../../lib/snippets'
@@ -427,13 +427,11 @@
     const sent = await sendSession(session.id, session, {
       scheduledAt,
       beforeClose: async () => {
-        if (handOff) {
-          emitArchiveAfterSend({ messageId: archiveId, delaySeconds: scheduledAt ? 0 : get(prefs).sendDelaySeconds })
-        }
         sendState = 'sent'
         await wait(get(prefs).reduceMotion ? 0 : 560)
       },
       afterSent: archiveId !== null && !handOff ? () => void import('../../lib/triage').then((m) => m.markAnsweredDone(archiveId)) : undefined,
+      archiveInMain: handOff ? archiveId : undefined,
     })
     if (!sent) {
       sendState = 'idle'
@@ -819,7 +817,7 @@
 <div
   bind:this={root}
   class="composer {layout}"
-  class:window={quick}
+  class:window={layout === 'window' || quick}
   class:minimized={docked && session.minimized}
   data-compose-id={session.id}
   role="dialog"
