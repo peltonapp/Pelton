@@ -13,6 +13,7 @@ const tr: Record<string, string> = {
   'menu.exportPdf': 'İletiyi PDF Olarak Dışa Aktar…',
   'menu.exportEml': 'İletiyi .eml Olarak Dışa Aktar…',
   'messageList.bulk.exportEml': 'Seçili iletileri .eml olarak dışa aktar…',
+  'messageList.bulk.more': 'Diğer işlemler',
   'messageList.bulk.exportEmlCount': '{n} iletiyi .eml olarak dışa aktar…',
   'export.eml.done': 'İleti dışa aktarıldı.',
   'export.eml.doneCount': '{n} ileti dışa aktarıldı.',

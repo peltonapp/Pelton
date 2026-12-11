@@ -13,6 +13,7 @@ const en: Record<string, string> = {
   'menu.exportPdf': 'Export Message as PDF…',
   'menu.exportEml': 'Export Message as .eml…',
   'messageList.bulk.exportEml': 'Export selected messages as .eml…',
+  'messageList.bulk.more': 'More actions',
   'messageList.bulk.exportEmlCount': 'Export {n} messages as .eml…',
   'export.eml.done': 'Message exported.',
   'export.eml.doneCount': '{n} messages exported.',

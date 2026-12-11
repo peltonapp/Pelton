@@ -13,6 +13,7 @@ const pl: Record<string, string> = {
   'menu.exportPdf': 'Eksportuj wiadomość jako PDF…',
   'menu.exportEml': 'Eksportuj wiadomość jako .eml…',
   'messageList.bulk.exportEml': 'Eksportuj zaznaczone wiadomości jako .eml…',
+  'messageList.bulk.more': 'Więcej działań',
   'messageList.bulk.exportEmlCount': 'Eksportuj wiadomości jako .eml: {n}…',
   'export.eml.done': 'Wiadomość wyeksportowana.',
   'export.eml.doneCount': 'Wyeksportowano wiadomości: {n}.',
