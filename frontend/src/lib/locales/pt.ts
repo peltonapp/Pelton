@@ -1761,6 +1761,7 @@ const pt: Record<string, string> = {
   'contacts.books.field.collection': 'Caminho do livro de endereços',
   'contacts.harvest.toggle': 'Aprender endereços do correio',
   'contacts.harvest.hint': 'O preenchimento automático lembra cada endereço para que escreve ou de quem recebe. Desligado, oferece apenas os contactos nos seus livros de endereços.',
+  'reader.colors.forSender': 'Aplica-se a todo o correio de {who}',
   'shortcut.inboxRun': 'Revisão da caixa',
   'inboxRun.entry.open': 'Iniciar uma revisão da caixa de entrada',
   'inboxRun.entry.keywords': 'triagem percorrer rever um a um deslizar caixa vazia diário semanal revisão',

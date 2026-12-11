@@ -1768,6 +1768,7 @@ const ar: Record<string, string> = {
   'contacts.books.field.collection': 'مسار دفتر العناوين',
   'contacts.harvest.toggle': 'تعلّم العناوين من البريد',
   'contacts.harvest.hint': 'يتذكر الإكمال التلقائي كل عنوان تكتب إليه أو تتلقى منه. عند الإيقاف، يعرض فقط جهات الاتصال الموجودة في دفاتر عناوينك.',
+  'reader.colors.forSender': 'ينطبق على كل البريد من {who}',
   'shortcut.inboxRun': 'جولة البريد الوارد',
   'inboxRun.entry.open': 'بدء جولة في البريد الوارد',
   'inboxRun.entry.keywords': 'فرز مراجعة واحدة تلو الأخرى سحب بريد وارد فارغ يومي أسبوعي جولة',

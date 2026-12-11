@@ -1768,6 +1768,7 @@ const pl: Record<string, string> = {
   'contacts.books.field.collection': 'Ścieżka książki adresowej',
   'contacts.harvest.toggle': 'Ucz się adresów z poczty',
   'contacts.harvest.hint': 'Autouzupełnianie zapamiętuje każdy adres, do którego piszesz lub od którego dostajesz pocztę. Wyłączone, podpowiada tylko kontakty z twoich książek adresowych.',
+  'reader.colors.forSender': 'Dotyczy całej poczty od {who}',
   'shortcut.inboxRun': 'Przegląd skrzynki',
   'inboxRun.entry.open': 'Rozpocznij przegląd skrzynki odbiorczej',
   'inboxRun.entry.keywords': 'segregacja przejrzyj po kolei jeden po drugim przesuń pusta skrzynka codziennie co tydzień przegląd',

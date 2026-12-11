@@ -1768,6 +1768,7 @@ const nl: Record<string, string> = {
   'contacts.books.field.collection': 'Pad van het adresboek',
   'contacts.harvest.toggle': 'Adressen uit mail leren',
   'contacts.harvest.hint': 'Automatisch aanvullen onthoudt elk adres waaraan je schrijft of waarvan je hoort. Uitgeschakeld biedt het alleen de contacten uit je adresboeken.',
+  'reader.colors.forSender': 'Geldt voor alle mail van {who}',
   'shortcut.inboxRun': 'Inboxronde',
   'inboxRun.entry.open': 'Een inboxronde starten',
   'inboxRun.entry.keywords': 'triage doorlopen nalopen een voor een vegen inbox leeg dagelijks wekelijks ronde',

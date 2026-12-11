@@ -11,6 +11,7 @@
   import { unsubscribeMessage, checkSMIMERevocation, noteUnsubscribeLink } from '../../lib/api'
   import { openURL } from '../../lib/browser'
   import { errorMessage, toastError, toastSuccess } from '../../stores/toast'
+  import { askConfirm } from '../../stores/confirm'
   import { t } from '../../lib/i18n'
   import { loadTrustLine } from '../../lib/lazyload'
   import { vipSenders, bareAddress, addVIP, removeVIP } from '../../stores/vip'
@@ -89,8 +90,9 @@
   let doneHere = false
   $: done = doneHere || (detail.unsubscribe?.done ?? false)
 
-  // a mis-click must not silently POST anywhere: the first click arms the
-  // button, the second within the window carries it out.
+  // a mis-click must not silently POST anywhere: the new design asks in the
+  // confirm dialog, the classic one arms the button on the first click and
+  // carries it out on a second within the window.
   let confirming = false
   let confirmTimer = 0
   let working = false
@@ -124,8 +126,25 @@
     return null
   }
 
+  $: unsubQuestion = !unsub
+    ? ''
+    : unsub.unverified
+      ? $t('detail.unsubscribe.unverified')
+      : unsub.kind === 'link'
+        ? $t('detail.unsubscribe.confirmOpen')
+        : $t('detail.unsubscribe.confirm')
+
   async function onUnsubscribe(): Promise<void> {
     if (!unsub || working || done) {
+      return
+    }
+    const target = unsub
+    if ($prefs.design !== 'classic') {
+      const asked = detail.id
+      const ok = await askConfirm({ title: unsubQuestion, confirmLabel: $t('detail.unsubscribe.button') })
+      if (ok && detail.id === asked) {
+        await carryOutUnsubscribe(target)
+      }
       return
     }
     if (!confirming) {
@@ -136,8 +155,12 @@
     }
     clearTimeout(confirmTimer)
     confirming = false
-    if (unsub.kind === 'link') {
-      openURL(unsub.target)
+    await carryOutUnsubscribe(target)
+  }
+
+  async function carryOutUnsubscribe(target: UnsubscribeInfo): Promise<void> {
+    if (target.kind === 'link') {
+      openURL(target.target)
       if ($prefs.design === 'new' && detail.unsubscribe) {
         void noteUnsubscribeLink(detail.id)
       }
@@ -224,6 +247,11 @@
       revocation={revocation}
       charsetGuess={detail.charsetGuess}
     />
+    {#if $prefs.design === 'new'}
+      {#await loadTrustLine() then m}
+        <svelte:component this={m.default} {detail} />
+      {/await}
+    {/if}
     {#if unsub}
       <button
         type="button"
@@ -237,11 +265,7 @@
           <IconCheck size={13} stroke={2} />
           {$t('detail.unsubscribe.doneLabel')}
         {:else if confirming}
-          {unsub.unverified
-            ? $t('detail.unsubscribe.unverified')
-            : unsub.kind === 'link'
-              ? $t('detail.unsubscribe.confirmOpen')
-              : $t('detail.unsubscribe.confirm')}
+          {unsubQuestion}
         {:else}
           <IconMailOff size={13} stroke={1.8} />
           {$t('detail.unsubscribe.button')}
@@ -249,11 +273,6 @@
       </button>
     {/if}
   </div>
-  {#if $prefs.design === 'new'}
-    {#await loadTrustLine() then m}
-      <svelte:component this={m.default} {detail} />
-    {/await}
-  {/if}
 </header>
 
 <style>
@@ -404,6 +423,10 @@
 
   .compact .from-row {
     align-items: center;
+  }
+
+  .compact .badges-row {
+    gap: var(--space-2);
   }
 
   .compact .from-line {

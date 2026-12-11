@@ -1776,6 +1776,7 @@ const it: Record<string, string> = {
   'contacts.books.field.collection': 'Percorso della rubrica',
   'contacts.harvest.toggle': 'Memorizza indirizzi dalla posta',
   'contacts.harvest.hint': 'Il completamento automatico ricorda ogni indirizzo a cui scrivi o da cui ricevi messaggi. Se disattivato, suggerisce solo i contatti presenti nelle tue rubriche.',
+  'reader.colors.forSender': 'Vale per tutta la posta di {who}',
   'shortcut.inboxRun': 'Giro della posta',
   'inboxRun.entry.open': 'Inizia un giro della posta in arrivo',
   'inboxRun.entry.keywords': 'smistare scorrere rivedere uno alla volta scorrimento posta vuota giornaliero settimanale giro',

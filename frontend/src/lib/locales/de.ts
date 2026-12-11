@@ -1768,6 +1768,7 @@ const de: Record<string, string> = {
   'contacts.books.field.collection': 'Pfad des Adressbuchs',
   'contacts.harvest.toggle': 'Adressen aus Mail lernen',
   'contacts.harvest.hint': 'Die Autovervollständigung merkt sich jede Adresse, an die du schreibst oder von der du hörst. Ausgeschaltet bietet sie nur die Kontakte aus deinen Adressbüchern an.',
+  'reader.colors.forSender': 'Gilt für alle Mails von {who}',
   'shortcut.inboxRun': 'Posteingangsrunde',
   'inboxRun.entry.open': 'Posteingangsrunde starten',
   'inboxRun.entry.keywords': 'triage durchgehen sichten einzeln wischen posteingang leeren täglich wöchentlich runde',

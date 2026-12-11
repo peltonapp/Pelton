@@ -1768,6 +1768,7 @@ const es: Record<string, string> = {
   'contacts.books.field.collection': 'Ruta de la libreta',
   'contacts.harvest.toggle': 'Aprender direcciones del correo',
   'contacts.harvest.hint': 'El autocompletado recuerda cada dirección a la que escribes o de la que recibes. Desactivado, solo ofrece los contactos de tus libretas.',
+  'reader.colors.forSender': 'Se aplica a todo el correo de {who}',
   'shortcut.inboxRun': 'Repaso de la bandeja',
   'inboxRun.entry.open': 'Empezar un repaso de la bandeja de entrada',
   'inboxRun.entry.keywords': 'clasificar repasar revisar uno a uno deslizar bandeja vacía diario semanal repaso',
