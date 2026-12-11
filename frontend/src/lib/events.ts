@@ -32,6 +32,7 @@ export const EventNames = {
   syncProgress: 'sync:progress',
   syncState: 'sync:state',
   accountSyncState: 'sync:accounts',
+  transferProgress: 'transfer:progress',
   outboxChanged: 'outbox:changed',
   outboxLog: 'outbox:log',
   menu: 'menu:action',
@@ -214,6 +215,14 @@ export interface MailBodyFailedEvent {
   messageId: number
 }
 
+/** Payload of the transfer progress event: how many mailboxes of a scanned transfer are added, and which failed. */
+export interface TransferProgressEvent {
+  added: number
+  total: number
+  failed: string[]
+  done: boolean
+}
+
 /** Payload of the sync state event: whether background sync is running, and the error that ended it, if any. */
 export interface SyncStateEvent {
   running: boolean
@@ -340,6 +349,11 @@ export function onSyncProgress(cb: (e: SyncProgressEvent) => void): Unsubscribe 
 // onSyncState fires when background sync starts or stops.
 export function onSyncState(cb: (e: SyncStateEvent) => void): Unsubscribe {
   return EventsOn(EventNames.syncState, (e: SyncStateEvent) => cb(e))
+}
+
+/** Fires while the phone adds the mailboxes of a scanned transfer. */
+export function onTransferProgress(cb: (e: TransferProgressEvent) => void): Unsubscribe {
+  return EventsOn(EventNames.transferProgress, (e: TransferProgressEvent) => cb(e))
 }
 
 // onAccountSyncState fires when a sync run ends, with each account's outcome.

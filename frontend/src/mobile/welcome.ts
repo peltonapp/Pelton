@@ -33,3 +33,24 @@ export function welcomeSteps(legal: boolean, mode: WelcomeMode = 'first', askNot
 export function countedSteps(steps: readonly WelcomeStep[]): number {
   return steps.filter((s) => s !== 'done').length
 }
+
+/** What the import of a scanned transfer has reached; mirrors the backend's event. */
+export interface TransferProgress {
+  added: number
+  total: number
+  failed: string[]
+  done: boolean
+}
+
+/** transferFraction is how much of the import is behind it, failures included, from 0 to 1. */
+export function transferFraction(p: TransferProgress): number {
+  if (p.total <= 0) {
+    return 0
+  }
+  return Math.min(1, (p.added + p.failed.length) / p.total)
+}
+
+/** transferLabel fills the "x of y mailboxes added" line from a template with {added} and {total}. */
+export function transferLabel(template: string, p: TransferProgress): string {
+  return template.replace('{added}', String(p.added)).replace('{total}', String(p.total))
+}

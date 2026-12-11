@@ -35,6 +35,9 @@ const (
 	// account fared, so a mailbox that failed while the others succeeded gets
 	// marked instead of being reported as a clean sync.
 	EventAccountSyncState = "sync:accounts"
+	// EventTransferProgress fires while the phone adds the mailboxes of a
+	// transfer, with a TransferProgressEvent as payload.
+	EventTransferProgress = "transfer:progress"
 	// EventOutboxChanged fires when the outbox contents or a message state change.
 	EventOutboxChanged = "outbox:changed"
 	// EventOutboxLog fires for each new line of the send activity log, with

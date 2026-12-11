@@ -6772,6 +6772,8 @@ const en: Record<string, string> = {
   'mobile.welcome.mailbox.scanHint': 'In Pelton on your computer, open Settings, go to Mailboxes and choose "Set up on your phone". It shows the codes to scan.',
   'mobile.welcome.notify.title': 'New mail',
   'mobile.welcome.notify.lede': 'Pelton can tell you when new mail arrives, with who sent it and the subject. Your phone asks once whether to allow it.',
+  'mobile.welcome.transfer.progress': '{added} of {total} mailboxes added',
+  'mobile.welcome.transfer.failed': 'These could not be added: {mailboxes}',
   'mobile.welcome.notify.allow': 'Allow notifications',
   'mobile.welcome.notify.granted': 'Notifications are on.',
   'mobile.welcome.notify.denied': 'Notifications are off. You can turn them on in your phone’s settings.',

@@ -1883,6 +1883,8 @@ const de: Record<string, string> = {
   'mobile.welcome.mailbox.scanHint': 'Öffne in Pelton auf deinem Computer die Einstellungen, geh zu Postfächer und wähle "Auf dem Telefon einrichten". Dort erscheinen die Codes zum Scannen.',
   'mobile.welcome.mailbox.title': 'Postfach hinzufügen',
   'mobile.welcome.notify.allow': 'Mitteilungen erlauben',
+  'mobile.welcome.transfer.failed': 'Diese konnten nicht hinzugefügt werden: {mailboxes}',
+  'mobile.welcome.transfer.progress': '{added} von {total} Postfächern hinzugefügt',
   'mobile.welcome.notify.denied': 'Mitteilungen sind aus. Du kannst sie in den Einstellungen deines Telefons einschalten.',
   'mobile.welcome.notify.granted': 'Mitteilungen sind an.',
   'mobile.welcome.notify.lede': 'Pelton kann dir sagen, wenn neue Mail ankommt, mit Absender und Betreff. Dein Telefon fragt einmal, ob das erlaubt ist.',

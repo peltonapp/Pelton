@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/svelte'
+import { act, render, screen } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 
 const mocks = vi.hoisted(() => ({
@@ -7,6 +7,23 @@ const mocks = vi.hoisted(() => ({
   askNotifications: vi.fn(),
   transferAvailable: vi.fn(),
   scanTransfer: vi.fn(),
+  refreshSidebar: vi.fn(),
+  progress: null as null | ((e: import('../lib/events').TransferProgressEvent) => void),
+}))
+
+vi.mock('../lib/events', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../lib/events')>()),
+  onTransferProgress: (cb: (e: import('../lib/events').TransferProgressEvent) => void) => {
+    mocks.progress = cb
+    return () => {
+      mocks.progress = null
+    }
+  },
+}))
+
+vi.mock('../stores/accounts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../stores/accounts')>()),
+  refreshSidebar: mocks.refreshSidebar,
 }))
 
 vi.mock('../lib/liability', async (importOriginal) => ({
@@ -73,5 +90,32 @@ describe('MobileWelcome', () => {
       await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
     }
     expect(await screen.findByRole('button', { name: 'Scan a code from your computer' })).toBeInTheDocument()
+  })
+
+  it('shows the import as it goes, holds the buttons, and names a mailbox that failed', async () => {
+    mocks.transferAvailable.mockResolvedValue(true)
+    mocks.refreshSidebar.mockReset().mockResolvedValue(undefined)
+    let finish: (added: boolean) => void = () => {}
+    mocks.scanTransfer.mockReset().mockReturnValue(new Promise<boolean>((resolve) => (finish = resolve)))
+    render(MobileWelcome, { props: { mode: 'rerun' } })
+    for (let i = 0; i < 2; i++) {
+      await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
+    }
+    const scan = await screen.findByRole('button', { name: 'Scan a code from your computer' })
+    await userEvent.click(scan)
+    expect(mocks.scanTransfer).toHaveBeenCalledTimes(1)
+
+    await act(() => mocks.progress?.({ added: 1, total: 3, failed: [], done: false }))
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '33')
+    expect(screen.getByText('1 of 3 mailboxes added')).toBeInTheDocument()
+    expect(scan).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Skip for now' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeDisabled()
+
+    await act(() => mocks.progress?.({ added: 2, total: 3, failed: ['bad@example.org'], done: true }))
+    await act(() => finish(true))
+    expect(await screen.findByText('These could not be added: bad@example.org')).toBeInTheDocument()
+    expect(screen.getByText('2 of 3 mailboxes added')).toBeInTheDocument()
+    expect(scan).toBeEnabled()
   })
 })
