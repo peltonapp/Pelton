@@ -308,6 +308,19 @@ export function listAccounts(): Promise<Account[]> {
   return App.ListAccounts()
 }
 
+/**
+ * accountSizes maps each account id to the bytes its mail takes on this
+ * computer: stored message text plus downloaded attachments. An account with
+ * nothing stored is absent.
+ */
+export async function accountSizes(): Promise<Map<number, number>> {
+  if (isDemoActive()) {
+    return new Map()
+  }
+  const sizes = (await App.AccountSizes()) ?? []
+  return new Map(sizes.map((s) => [s.accountId, s.bytes]))
+}
+
 // updateAccount persists edits to an account's display name and server
 // settings. An empty password leaves the stored one alone.
 export function updateAccount(req: {

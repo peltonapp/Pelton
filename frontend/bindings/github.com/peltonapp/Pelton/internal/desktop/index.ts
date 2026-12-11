@@ -15,6 +15,7 @@ export {
     AccountDTO,
     AccountProxyDTO,
     AccountSignaturesDTO,
+    AccountSizeDTO,
     AccountSyncStateDTO,
     AddAccountRequest,
     AddressBookDTO,

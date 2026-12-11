@@ -525,6 +525,35 @@ export class AccountSignaturesDTO {
 }
 
 /**
+ * AccountSizeDTO is how many bytes one mailbox's mail takes on this computer:
+ * stored message text plus downloaded attachments.
+ */
+export class AccountSizeDTO {
+    "accountId": number;
+    "bytes": number;
+
+    /** Creates a new AccountSizeDTO instance. */
+    constructor($$source: Partial<AccountSizeDTO> = {}) {
+        if (!("accountId" in $$source)) {
+            this["accountId"] = 0;
+        }
+        if (!("bytes" in $$source)) {
+            this["bytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AccountSizeDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AccountSizeDTO {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AccountSizeDTO($$parsedSource as Partial<AccountSizeDTO>);
+    }
+}
+
+/**
  * AccountSyncStateDTO is how one account's last sync went. LastOK survives a
  * later failure, so the ui can say how long a mailbox has been broken rather
  * than only that it is. Both times are rfc3339, empty for never.
