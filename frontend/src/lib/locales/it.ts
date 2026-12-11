@@ -13,6 +13,7 @@ const it: Record<string, string> = {
   'menu.exportPdf': 'Esporta messaggio come PDF…',
   'menu.exportEml': 'Esporta messaggio come .eml…',
   'messageList.bulk.exportEml': 'Esporta i messaggi selezionati come .eml…',
+  'messageList.bulk.more': 'Altre azioni',
   'messageList.bulk.exportEmlCount': 'Esporta {n} messaggi come .eml…',
   'export.eml.done': 'Messaggio esportato.',
   'export.eml.doneCount': '{n} messaggi esportati.',
@@ -1772,6 +1773,14 @@ const it: Record<string, string> = {
   'contacts.harvest.hint': 'Il completamento automatico ricorda ogni indirizzo a cui scrivi o da cui ricevi messaggi. Se disattivato, suggerisce solo i contatti presenti nelle tue rubriche.',
   'insights.mailboxes.title': 'Caselle di posta',
   'insights.mailboxes.share': '{n}% della posta archiviata',
+  'whatsnew.count': '{count} novità',
+  'whatsnew.lead': 'Prima le più grandi, poi il resto per area. Scegline una per provarla.',
+  'whatsnew.highlights': 'In evidenza',
+  'whatsnew.group.spaces': 'Spazi',
+  'whatsnew.group.mail': 'Posta e scrittura',
+  'whatsnew.group.reading': 'Lettura e navigazione',
+  'whatsnew.group.calendar': 'Calendario e contatti',
+  'whatsnew.group.privacy': 'Privacy e sicurezza',
 }
 
 export default it

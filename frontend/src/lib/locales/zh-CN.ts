@@ -20,6 +20,7 @@ const zhCN: Record<string, string> = {
   'menu.exportPdf': '将邮件导出为 PDF…',
   'menu.exportEml': '将邮件导出为 .eml…',
   'messageList.bulk.exportEml': '将所选邮件导出为 .eml…',
+  'messageList.bulk.more': '更多操作',
   'messageList.bulk.exportEmlCount': '将 {n} 封邮件导出为 .eml…',
   'export.eml.done': '邮件已导出。',
   'export.eml.doneCount': '已导出 {n} 封邮件。',
@@ -1764,6 +1765,14 @@ const zhCN: Record<string, string> = {
   'contacts.harvest.hint': '自动补全会记住你写给的、以及收到邮件的每一个地址。关闭后，它只提供通讯录中的联系人。',
   'insights.mailboxes.title': '邮箱',
   'insights.mailboxes.share': '占已存邮件的 {n}%',
+  'whatsnew.count': '{count} 项新增',
+  'whatsnew.lead': '最大的在前，其余按类别排列。选择一项即可试用。',
+  'whatsnew.highlights': '亮点',
+  'whatsnew.group.spaces': '空间',
+  'whatsnew.group.mail': '邮件与撰写',
+  'whatsnew.group.reading': '阅读与导航',
+  'whatsnew.group.calendar': '日历与联系人',
+  'whatsnew.group.privacy': '隐私与安全',
 }
 
 export default zhCN

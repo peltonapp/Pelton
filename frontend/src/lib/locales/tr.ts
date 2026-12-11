@@ -13,6 +13,7 @@ const tr: Record<string, string> = {
   'menu.exportPdf': 'İletiyi PDF Olarak Dışa Aktar…',
   'menu.exportEml': 'İletiyi .eml Olarak Dışa Aktar…',
   'messageList.bulk.exportEml': 'Seçili iletileri .eml olarak dışa aktar…',
+  'messageList.bulk.more': 'Diğer işlemler',
   'messageList.bulk.exportEmlCount': '{n} iletiyi .eml olarak dışa aktar…',
   'export.eml.done': 'İleti dışa aktarıldı.',
   'export.eml.doneCount': '{n} ileti dışa aktarıldı.',
@@ -1764,6 +1765,14 @@ const tr: Record<string, string> = {
   'contacts.harvest.hint': 'Otomatik tamamlama, yazdığınız veya haberini aldığınız her adresi hatırlar. Kapatıldığında yalnızca adres defterlerinizdeki kişileri önerir.',
   'insights.mailboxes.title': 'Posta kutuları',
   'insights.mailboxes.share': 'Saklanan postanın %{n} kadarı',
+  'whatsnew.count': '{count} yenilik',
+  'whatsnew.lead': 'Önce en büyükleri, sonra geri kalanı alanına göre. Denemek için birini seçin.',
+  'whatsnew.highlights': 'Öne çıkanlar',
+  'whatsnew.group.spaces': 'Alanlar',
+  'whatsnew.group.mail': 'Posta ve yazma',
+  'whatsnew.group.reading': 'Okuma ve gezinme',
+  'whatsnew.group.calendar': 'Takvim ve kişiler',
+  'whatsnew.group.privacy': 'Gizlilik ve güvenlik',
 }
 
 export default tr
