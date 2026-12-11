@@ -350,6 +350,21 @@
   --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.5);
 }
 
+/* the OLED theme: the dark theme with pure black surfaces. :where keeps the
+   specificity at that of :root[data-theme], so this block beats the dark block
+   above by order and a theme pack injected later beats it by order. the dark
+   text tokens stay, which only gain contrast on black. */
+:root:where([data-oled])[data-theme="dark"] {
+  --surface-base: #000000;
+  --surface-raised: #000000;
+  --surface-sunken: #000000;
+  --surface-overlay: #0d0d0f;
+  --surface-hover: #17171a;
+
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-default: rgba(255, 255, 255, 0.16);
+}
+
 /* scoping classes that pin the surface, text and border tokens of one theme
    onto an element, whatever the live theme is. settings pictures use them to
    show light and dark side by side. the values below must stay in step with the
@@ -385,6 +400,24 @@
 
   --border-subtle: rgba(255, 255, 255, 0.06);
   --border-default: rgba(255, 255, 255, 0.12);
+  --border-strong: rgba(255, 255, 255, 0.22);
+
+  --selection-bg: color-mix(in srgb, var(--accent) 22%, transparent);
+}
+
+.theme-oled {
+  --surface-base: #000000;
+  --surface-raised: #000000;
+  --surface-overlay: #0d0d0f;
+  --surface-sunken: #000000;
+  --surface-hover: #17171a;
+
+  --text-primary: #ecedee;
+  --text-secondary: #b4b7bd;
+  --text-tertiary: #7e828b;
+
+  --border-subtle: rgba(255, 255, 255, 0.10);
+  --border-default: rgba(255, 255, 255, 0.16);
   --border-strong: rgba(255, 255, 255, 0.22);
 
   --selection-bg: color-mix(in srgb, var(--accent) 22%, transparent);

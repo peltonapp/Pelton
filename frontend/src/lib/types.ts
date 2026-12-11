@@ -1775,7 +1775,7 @@ export type PGPStatus = 'none' | 'signed' | 'encrypted'
 export type EditorMode = 'plaintext' | 'markdown' | 'wysiwyg'
 
 // theme and density preference values.
-export type ThemePref = 'system' | 'light' | 'dark' | 'schedule'
+export type ThemePref = 'system' | 'light' | 'dark' | 'oled' | 'schedule'
 export type DensityPref = 'compact' | 'medium' | 'luxe'
 /** The interface design: the redesign or the shell from before it. */
 export type DesignPref = 'new' | 'classic'

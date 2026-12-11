@@ -196,6 +196,8 @@ const tr: Record<string, string> = {
   'onboarding.theme.system': 'Sistem',
   'onboarding.theme.light': 'Açık',
   'onboarding.theme.dark': 'Koyu',
+  'onboarding.theme.oled': 'OLED',
+  'onboarding.theme.oled.hint': 'Saf siyahlı koyu tema. OLED ekranlarda enerji tasarrufu sağlar.',
   'onboarding.accentTitle': 'Bir vurgu rengi seçin',
   'onboarding.customColor': 'Özel renk',
   'onboarding.density.compact': 'Sıkışık',
