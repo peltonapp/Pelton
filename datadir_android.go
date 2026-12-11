@@ -26,4 +26,10 @@ func init() {
 	dir := filepath.Join("/data/data", pkg, "files")
 	_ = os.Setenv("XDG_CONFIG_HOME", dir)
 	_ = os.Setenv("HOME", dir)
+	if os.Getenv("TMPDIR") == "" {
+		tmp := filepath.Join("/data/data", pkg, "cache")
+		if os.MkdirAll(tmp, 0o700) == nil {
+			_ = os.Setenv("TMPDIR", tmp)
+		}
+	}
 }

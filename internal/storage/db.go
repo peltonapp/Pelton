@@ -195,7 +195,7 @@ const maxOpenConns = 8
 // well past the 5s this used to allow.
 func dataSourceName(path string) string {
 	const params = "_pragma=journal_mode(WAL)&_pragma=foreign_keys(1)&_pragma=busy_timeout(15000)&_txlock=immediate"
-	return fmt.Sprintf("file:%s?%s", path, params)
+	return fmt.Sprintf("file:%s?%s%s", path, params, platformParams)
 }
 
 // Close closes the underlying connection pool.

@@ -302,7 +302,7 @@ func (d *DB) UpsertMessageListMetaBatch(ctx context.Context, ms []Message, budge
 		}
 	}
 	if err := tx.Commit(); err != nil {
-		return ListMetaBatch{}, fmt.Errorf("storage: commit list meta batch: %w", err)
+		return ListMetaBatch{}, fmt.Errorf("storage: commit list meta batch: %w", errors.Join(err, out.Err))
 	}
 	out.Held = time.Since(began)
 	out.Done = len(out.IDs)
