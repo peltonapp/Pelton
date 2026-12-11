@@ -4,6 +4,8 @@
 import archive from '@phosphor-icons/core/assets/regular/archive.svg?raw'
 import back from '@phosphor-icons/core/assets/regular/caret-left.svg?raw'
 import close from '@phosphor-icons/core/assets/regular/x.svg?raw'
+import picked from '@phosphor-icons/core/assets/fill/check-circle-fill.svg?raw'
+import unpicked from '@phosphor-icons/core/assets/regular/circle.svg?raw'
 import compose from '@phosphor-icons/core/assets/regular/note-pencil.svg?raw'
 import drafts from '@phosphor-icons/core/assets/regular/file.svg?raw'
 import flag from '@phosphor-icons/core/assets/regular/flag.svg?raw'
@@ -44,6 +46,8 @@ export const icons = {
   move,
   offline,
   paperclip,
+  picked,
+  unpicked,
   qrCode,
   reply,
   replyAll,

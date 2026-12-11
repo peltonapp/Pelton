@@ -4,7 +4,7 @@
   // desktop list: the selection says what to list, the messages store loads
   // and pages it, and the search store says what is being searched for.
   import { createEventDispatcher, onDestroy, onMount } from 'svelte'
-  import { slide } from 'svelte/transition'
+  import { fade, slide } from 'svelte/transition'
   import Ph from '../components/common/Ph.svelte'
   import Spinner from '../components/common/Spinner.svelte'
   import PieProgress from '../components/common/PieProgress.svelte'
@@ -111,9 +111,25 @@
   // the bottom line: offline first, then what is waiting to go out, then
   // whether mail is coming in.
   $: waiting = $outbox.filter((row) => row.state !== 'sent').length
+  // syncing goes on and off between mailboxes; the line only goes back to the
+  // time once it has stayed off for a moment.
+  let syncingShown = false
+  let syncingOff: ReturnType<typeof setTimeout> | undefined
+  $: if ($syncing) {
+    clearTimeout(syncingOff)
+    syncingOff = undefined
+    syncingShown = true
+  } else if (syncingShown && syncingOff === undefined) {
+    syncingOff = setTimeout(() => {
+      syncingShown = false
+      syncingOff = undefined
+    }, 1500)
+  }
+  onDestroy(() => clearTimeout(syncingOff))
+
   $: status = !$online
     ? $t('mobile.offline')
-    : $syncing
+    : syncingShown
       ? $t('common.statusBar.syncing')
       : $lastSynced
         ? $t('mobile.updatedAt').replace('{time}', formatClockTime(new Date($lastSynced), $prefs.timeFormat as TimeFormat))
@@ -150,6 +166,61 @@
       { label: $t('action.archive'), icon: icons.archive, run: () => void archive(item) },
       { label: $t('action.delete'), icon: icons.trash, danger: true, run: () => void trashMessage(item) },
     ]
+  }
+
+  // --- picking several: two fingers on the list start it, and dragging them picks along ---
+
+  let picking = false
+  let picked = new Set<number>()
+  // a two finger touch in progress, whether it picks or unpicks, and the last row it passed.
+  let pickTouch = false
+  let pickAdds = true
+  let pickLast: number | null = null
+  // taps right after the fingers lift belong to the gesture, not to a row.
+  let pickQuietUntil = 0
+
+  function pickAt(x: number, y: number): void {
+    const el = document.elementFromPoint(x, y)?.closest<HTMLElement>('[data-row-id]')
+    const id = el ? Number(el.dataset.rowId) : NaN
+    if (!Number.isFinite(id) || id === pickLast) {
+      return
+    }
+    if (pickLast === null) {
+      pickAdds = !picked.has(id)
+    }
+    pickLast = id
+    const next = new Set(picked)
+    if (pickAdds) {
+      next.add(id)
+    } else {
+      next.delete(id)
+    }
+    picked = next
+    haptic('selection')
+  }
+
+  function togglePicked(id: number): void {
+    const next = new Set(picked)
+    if (!next.delete(id)) {
+      next.add(id)
+    }
+    picked = next
+  }
+
+  function endPicking(): void {
+    picking = false
+    picked = new Set()
+  }
+
+  $: pickedItems = items.filter((item) => picked.has(item.id))
+  $: pickedUnread = pickedItems.some((item) => !item.seen)
+
+  async function withPicked(run: (item: MessageSummary) => Promise<unknown>): Promise<void> {
+    const list = pickedItems
+    endPicking()
+    for (const item of list) {
+      await run(item)
+    }
   }
 
   // --- search ---
@@ -189,7 +260,8 @@
   let titleEl: HTMLHeadingElement
 
   function onScroll(): void {
-    const top = scroller.scrollTop
+    // while a refresh holds the content down, the title is that much further from the bar.
+    const top = scroller.scrollTop - (refreshing ? pullCommit : 0)
     const span = titleEl?.offsetHeight || 40
     // the swap starts once half the large title is under the bar and ends as its last line goes.
     const start = (titleEl?.offsetTop ?? 0) + span * 0.5
@@ -208,7 +280,7 @@
           nearEnd()
         }
       },
-      { root: scroller, rootMargin: '0px 0px 600px 0px' },
+      { root: scroller, rootMargin: '0px 0px 1800px 0px' },
     )
     observer.observe(sentinel)
   })
@@ -254,7 +326,7 @@
   // which the observer does not report again; ask once more after each page.
   $: if (!busy && items.length > 0 && sentinel && scroller) {
     queueMicrotask(() => {
-      if (sentinel.getBoundingClientRect().top < scroller.getBoundingClientRect().bottom + 600) {
+      if (sentinel.getBoundingClientRect().top < scroller.getBoundingClientRect().bottom + 1800) {
         nearEnd()
       }
     })
@@ -264,11 +336,36 @@
   let pullStart: number | null = null
   let refreshing = false
 
+  function touchMiddle(event: TouchEvent): [number, number] {
+    const [a, b] = [event.touches[0], event.touches[1]]
+    return [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2]
+  }
+
   function onTouchStart(event: TouchEvent): void {
-    pullStart = scroller.scrollTop <= 0 && !refreshing ? event.touches[0].clientY : null
+    if (event.touches.length === 2) {
+      pullStart = null
+      pull = 0
+      pullShown = 0
+      pickTouch = true
+      pickLast = null
+      picking = true
+      actionsFor = null
+      pickAt(...touchMiddle(event))
+      return
+    }
+    pullStart =scroller.scrollTop <= 0 && !refreshing ? event.touches[0].clientY : null
   }
 
   function onTouchMove(event: TouchEvent): void {
+    if (pickTouch) {
+      if (event.cancelable) {
+        event.preventDefault()
+      }
+      if (event.touches.length === 2) {
+        pickAt(...touchMiddle(event))
+      }
+      return
+    }
     if (pullStart === null) {
       return
     }
@@ -344,7 +441,14 @@
     dispatch('peekEnd', backDragDone(edgeDx, screenEl.offsetWidth * 0.86, velocity))
   }
 
-  function onTouchEnd(): void {
+  function onTouchEnd(event: TouchEvent): void {
+    if (pickTouch) {
+      if (event.touches.length === 0) {
+        pickTouch = false
+        pickQuietUntil = Date.now() + 400
+      }
+      return
+    }
     if (pullStart === null) {
       return
     }
@@ -395,7 +499,17 @@
   }}
 >
   <header class="bar" class:scrolled>
-    {#if drawer}
+    {#if picking}
+      <button type="button" class="tool labelled" on:click={endPicking}>{$t('mobile.cancel')}</button>
+      <span class="picked-count" aria-live="polite">{picked.size} {$t('messageList.selectedSuffix')}</span>
+      <button
+        type="button"
+        class="tool labelled"
+        on:click={() => (picked = picked.size === items.length ? new Set() : new Set(items.map((item) => item.id)))}
+      >
+        {$t('list.selectAll.label')}
+      </button>
+    {:else if drawer}
       <button type="button" class="tool labelled" aria-label={$t('mobile.mailboxes')} on:click={() => dispatch('mailboxes')}>
         <Ph svg={icons.mailboxes} size={22} />
         <!-- one label: the button's name at the top; the list's title takes its place as the large one scrolls under the bar. -->
@@ -443,32 +557,20 @@
     <div class="content" class:dragging={pullStart !== null} style:transform={refreshing ? `translateY(${pullCommit}px)` : pull > 0 ? `translateY(${pull}px)` : undefined}>
     <div class="head">
       <h1 bind:this={titleEl}>{title}</h1>
-      {#if unread > 0 && !$activeSearch}
-        <p class="sub">{$t('list.header.unread').replace('{count}', String(unread))}</p>
-      {/if}
-      <form class="search" class:open={searchOpen} role="search" on:submit|preventDefault={onSearchSubmit}>
-        <label class="field">
-          <Ph svg={icons.search} size={18} />
-          <input
-            bind:this={searchInput}
-            bind:value={query}
-            type="search"
-            enterkeyhint="search"
-            inputmode="search"
-            autocomplete="off"
-            autocapitalize="off"
-            autocorrect="off"
-            spellcheck="false"
-            placeholder={$t('mobile.search')}
-            aria-label={$t('messageList.search.placeholder')}
-            on:focus={() => (searchFocused = true)}
-            on:blur={() => (searchFocused = false)}
-          />
-        </label>
-        {#if searchOpen}
-          <button type="button" class="cancel" on:pointerdown|preventDefault on:click={cancelSearch}>{$t('mobile.cancel')}</button>
+      <!-- one line under the title: what is unread, then whether mail is coming in. -->
+      <p class="sub" aria-live="polite">
+        {#if unread > 0 && !$activeSearch}
+          <span>{$t('list.header.unread').replace('{count}', String(unread))}</span>
         {/if}
-      </form>
+        {#if status}
+          {#key status}
+            <span class="status-text" in:fade={{ duration: phoneDuration(320) }}>{#if !$online}<Ph svg={icons.offline} size={15} />{/if}{status}</span>
+          {/key}
+        {/if}
+      </p>
+      {#if waiting > 0}
+        <button type="button" class="waiting" on:click={() => dispatch('outbox')}>{waitingText}</button>
+      {/if}
     </div>
 
     {#if firstLoad}
@@ -490,13 +592,24 @@
     {:else}
       <div class="rows" role="list">
         {#each items as item (item.id)}
-          <div role="listitem" out:slide={{ duration: rowsLeaving ? phoneDuration(200) : 0 }}>
+          <div role="listitem" data-row-id={item.id} out:slide={{ duration: rowsLeaving ? phoneDuration(200) : 0 }}>
             <MobileRow
               message={item}
               threadCount={threads?.[item.id]?.count ?? 0}
-              swipeable={$prefs.swipeEnabled}
+              swipeable={$prefs.swipeEnabled && !picking}
               selected={showSelection && item.id === $openMessageId}
-              on:open={(e) => void open(e.detail)}
+              {picking}
+              picked={picked.has(item.id)}
+              on:open={(e) => {
+                if (Date.now() < pickQuietUntil) {
+                  return
+                }
+                if (picking) {
+                  togglePicked(e.detail.id)
+                } else {
+                  void open(e.detail)
+                }
+              }}
               on:delete={(e) => void trashMessage(e.detail)}
               on:toggleRead={(e) => void markSeen(e.detail, !e.detail.seen)}
               on:more={(e) => {
@@ -517,24 +630,59 @@
     </div>
   </div>
 
-  <footer class="bottom">
-    <span class="tool-space" aria-hidden="true"></span>
-    {#if waiting > 0}
-      <button type="button" class="status tap" aria-live="polite" on:click={() => dispatch('outbox')}>
-        {#if status}
-          <span class="status-text">{#if !$online}<Ph svg={icons.offline} size={15} />{/if}{status}</span>
-        {/if}
-        <span class="waiting">{waitingText}</span>
+  {#if picking}
+    <footer class="bottom picks">
+      <button
+        type="button"
+        class="tool"
+        disabled={picked.size === 0}
+        aria-label={pickedUnread ? $t('shortcut.markRead') : $t('shortcut.markUnread')}
+        on:click={() => {
+          const seen = pickedUnread
+          void withPicked((item) => markSeen(item, seen))
+        }}
+      >
+        <Ph svg={pickedUnread ? icons.markRead : icons.markUnread} size={24} />
       </button>
+      <button type="button" class="tool" disabled={picked.size === 0} aria-label={$t('action.archive')} on:click={() => void withPicked((item) => archive(item))}>
+        <Ph svg={icons.archive} size={24} />
+      </button>
+      <button type="button" class="tool danger" disabled={picked.size === 0} aria-label={$t('action.delete')} on:click={() => void withPicked((item) => trashMessage(item))}>
+        <Ph svg={icons.trash} size={24} />
+      </button>
+    </footer>
+  {:else}
+  <footer class="bottom">
+    <!-- search sits at the bottom, under the thumb. -->
+    <form class="search" class:open={searchOpen} role="search" on:submit|preventDefault={onSearchSubmit}>
+      <label class="field">
+        <Ph svg={icons.search} size={18} />
+        <input
+          bind:this={searchInput}
+          bind:value={query}
+          type="search"
+          enterkeyhint="search"
+          inputmode="search"
+          autocomplete="off"
+          autocapitalize="off"
+          autocorrect="off"
+          spellcheck="false"
+          placeholder={$t('mobile.search')}
+          aria-label={$t('messageList.search.placeholder')}
+          on:focus={() => (searchFocused = true)}
+          on:blur={() => (searchFocused = false)}
+        />
+      </label>
+    </form>
+    {#if searchOpen}
+      <button type="button" class="cancel" on:pointerdown|preventDefault on:click={cancelSearch}>{$t('mobile.cancel')}</button>
     {:else}
-      <span class="status" aria-live="polite">
-        <span class="status-text">{#if !$online}<Ph svg={icons.offline} size={15} />{/if}{status}</span>
-      </span>
+      <button type="button" class="tool" aria-label={$t('action.compose')} on:click={() => dispatch('compose')}>
+        <Ph svg={icons.compose} size={24} />
+      </button>
     {/if}
-    <button type="button" class="tool" aria-label={$t('action.compose')} on:click={() => dispatch('compose')}>
-      <Ph svg={icons.compose} size={24} />
-    </button>
   </footer>
+  {/if}
 </section>
 
 {#if actionsFor}
@@ -666,46 +814,45 @@
     flex-shrink: 0;
   }
 
-  .tool-space {
-    flex-shrink: 0;
-    width: var(--target-min);
-  }
-
-  .status {
-    flex: 1;
-    min-width: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--space-1);
-    font-size: var(--fz-meta);
-    color: var(--text-tertiary);
-  }
-
   .status-text {
     display: inline-flex;
     align-items: center;
     gap: var(--space-2);
-    max-width: 100%;
+    min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .status.tap {
-    min-height: var(--target-min);
-    border: none;
-    border-radius: var(--radius-control);
-    background: transparent;
+  .picked-count {
+    flex: 1;
+    min-width: 0;
+    text-align: center;
+    font-size: var(--fz-list);
+    font-weight: var(--fw-semibold);
+    font-variant-numeric: tabular-nums;
   }
 
-  .status.tap:active {
-    background: var(--surface-hover);
+  .bottom.picks {
+    justify-content: space-around;
+  }
+
+  .tool:disabled {
+    opacity: 0.35;
+  }
+
+  .tool.danger {
+    color: var(--danger);
   }
 
   .waiting {
-    color: var(--text-secondary);
+    display: block;
+    margin-top: var(--space-2);
+    padding: var(--space-2) 0;
+    border: none;
+    background: transparent;
+    color: var(--accent);
+    font-size: var(--fz-label);
   }
 
   .scroll {
@@ -779,13 +926,24 @@
     margin: var(--space-1) 0 0;
     font-size: var(--fz-label);
     color: var(--text-tertiary);
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-3);
+    min-height: 1.4em;
+  }
+
+  .sub > span + span::before {
+    content: '·';
+    margin-inline-end: var(--space-3);
   }
 
   .search {
+    flex: 1;
+    min-width: 0;
     display: flex;
     align-items: center;
-    gap: var(--space-3);
-    margin-top: var(--space-4);
+    margin: var(--space-2) var(--space-2);
   }
 
   .field {

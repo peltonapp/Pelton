@@ -28,6 +28,10 @@
   export let swipeable = true
   /** Marks the row as the one the reader beside the list shows. */
   export let selected = false
+  /** Several rows are being picked: a tap picks, and the row neither swipes nor asks for its actions. */
+  export let picking = false
+  /** Whether this row is among the picked ones. */
+  export let picked = false
 
   const dispatch = createEventDispatcher<{ open: MessageSummary; more: MessageSummary } & Record<SwipeAction, MessageSummary>>()
 
@@ -38,6 +42,9 @@
 
   function hold(): void {
     holdTimer = undefined
+    if (picking) {
+      return
+    }
     pointer = null
     swallowClick = true
     dispatch('more', message)
@@ -240,8 +247,9 @@
     type="button"
     class="row"
     class:unread={!message.seen}
-    class:selected
+    class:selected={selected || (picking && picked)}
     aria-current={selected ? 'true' : undefined}
+    aria-pressed={picking ? picked : undefined}
     class:settling
     style:transform={dx !== 0 ? `translateX(${dx}px)` : undefined}
     bind:this={rowEl}
@@ -253,7 +261,11 @@
     on:click={onClick}
   >
     <span class="dot" aria-hidden="true"></span>
-    <Avatar name={message.fromName} email={message.fromAddress} size={40} />
+    {#if picking}
+      <span class="pick" class:on={picked} aria-hidden="true"><Ph svg={picked ? icons.picked : icons.unpicked} size={26} /></span>
+    {:else}
+      <Avatar name={message.fromName} email={message.fromAddress} size={40} />
+    {/if}
     <span class="text">
       <span class="top">
         <span class="from">{sender}</span>
@@ -289,8 +301,6 @@
   .swipe {
     position: relative;
     overflow: hidden;
-    content-visibility: auto;
-    contain-intrinsic-size: auto 104px;
   }
 
   .under {
@@ -359,6 +369,20 @@
     touch-action: pan-y;
     -webkit-tap-highlight-color: transparent;
     transition: background-color var(--motion-fast) var(--ease-out);
+  }
+
+  .pick {
+    flex-shrink: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 40px;
+    height: 40px;
+    color: var(--text-tertiary);
+  }
+
+  .pick.on {
+    color: var(--accent);
   }
 
   .row:active {
