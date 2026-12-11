@@ -99,10 +99,10 @@ describe('mailStyle', () => {
 })
 
 describe('colorMode', () => {
-  const base = { dark: true, style: 'light' as const, pref: 'auto' as const, sender: '' as const, message: '' as const }
+  const base = { dark: true, style: 'light' as const, pref: 'auto' as const, sender: '' as const }
 
   it('shows everything as sent in a light theme', () => {
-    expect(colorMode({ ...base, dark: false, message: 'adapt' })).toBe('original')
+    expect(colorMode({ ...base, dark: false, sender: 'adapt' })).toBe('original')
   })
 
   it('adapts plain and light mail and keeps designed mail by default', () => {
@@ -116,9 +116,9 @@ describe('colorMode', () => {
     expect(colorMode({ ...base, pref: 'original' })).toBe('original')
   })
 
-  it('lets the sender override the setting, and the message override the sender', () => {
+  it('lets the sender override the setting', () => {
     expect(colorMode({ ...base, style: 'designed', sender: 'adapt' })).toBe('adapt')
-    expect(colorMode({ ...base, sender: 'adapt', message: 'original' })).toBe('original')
+    expect(colorMode({ ...base, pref: 'adapt', sender: 'original' })).toBe('original')
   })
 
   it('names the default apart from any choice', () => {

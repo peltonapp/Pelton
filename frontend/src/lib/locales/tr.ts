@@ -1762,6 +1762,7 @@ const tr: Record<string, string> = {
   'contacts.books.field.collection': 'Adres defteri yolu',
   'contacts.harvest.toggle': 'Adresleri postadan öğren',
   'contacts.harvest.hint': 'Otomatik tamamlama, yazdığınız veya haberini aldığınız her adresi hatırlar. Kapatıldığında yalnızca adres defterlerinizdeki kişileri önerir.',
+  'reader.colors.forSender': '{who} kişisinden gelen tüm postalar için geçerli',
 }
 
 export default tr

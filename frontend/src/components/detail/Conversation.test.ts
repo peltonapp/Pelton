@@ -36,7 +36,7 @@ import Conversation from './Conversation.svelte'
 import { prefs } from '../../stores/prefs'
 import { invalidateThreads } from '../../stores/threads'
 import { composeSessions, type ComposeSession } from '../../stores/compose'
-import { messageColors, senderReading } from '../../stores/senderreading'
+import { senderReading } from '../../stores/senderreading'
 import { readingView } from '../../stores/readingview'
 
 vi.stubGlobal(
@@ -314,7 +314,6 @@ describe('html mail in a dark theme', () => {
     document.documentElement.setAttribute('data-theme', 'dark')
     prefs.update((p) => ({ ...p, threadedList: false, htmlColors: 'auto' }))
     senderReading.set(new Map())
-    messageColors.set(new Map())
     api.setSenderColors.mockReset().mockResolvedValue(undefined)
   })
 
@@ -322,20 +321,42 @@ describe('html mail in a dark theme', () => {
     document.documentElement.removeAttribute('data-theme')
   })
 
-  it('adapts lightly styled mail and lets the message show its own colours', async () => {
+  it('adapts lightly styled mail and remembers original colours for the sender', async () => {
     const user = userEvent.setup()
     render(Conversation, { props: { detail: html('<p>Hi <span style="color:#000">there</span></p>') } })
     await user.click(await screen.findByRole('button', { name: 'Show original colors' }))
-    expect(screen.getByRole('button', { name: 'Adapt to theme' })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Always for Ada' }))
-    expect(api.setSenderColors).toHaveBeenCalledWith('ada@example.com', 'original')
-    expect(screen.getByRole('button', { name: 'Stop remembering for Ada' })).toBeInTheDocument()
+    expect(api.setSenderColors).toHaveBeenLastCalledWith('ada@example.com', 'original')
+    await user.click(screen.getByRole('button', { name: 'Adapt to theme' }))
+    expect(api.setSenderColors).toHaveBeenLastCalledWith('ada@example.com', 'adapt')
+    expect(screen.getByRole('button', { name: 'Show original colors' })).toBeInTheDocument()
   })
 
-  it('keeps designed mail as sent on its light sheet', async () => {
+  it('keeps designed mail as sent, and adapting it is remembered for the sender until turned off', async () => {
+    const user = userEvent.setup()
     const designed = '<table width="600" bgcolor="#eeeeee"><tr><td><table bgcolor="#0a3d62"><tr><td style="color:#fff">News</td></tr></table></td></tr></table>'
     render(Conversation, { props: { detail: html(designed) } })
-    expect(await screen.findByRole('button', { name: 'Adapt to theme' })).toBeInTheDocument()
+    const adapt = await screen.findByRole('button', { name: 'Adapt to theme' })
+    expect(adapt).toHaveAccessibleDescription('Applies to all mail from Ada')
+    await user.click(adapt)
+    expect(api.setSenderColors).toHaveBeenLastCalledWith('ada@example.com', 'adapt')
+    expect(get(senderReading).get('ada@example.com')?.colors).toBe('adapt')
+    await user.click(screen.getByRole('button', { name: 'Show original colors' }))
+    expect(api.setSenderColors).toHaveBeenLastCalledWith('ada@example.com', '')
+    expect(get(senderReading).has('ada@example.com')).toBe(false)
+  })
+
+  it('sets the tracking pixel line and the colours toggle on one line, with the breakdown under it', async () => {
+    const user = userEvent.setup()
+    const pixel = { url: 'https://t.example/o.gif', host: 't.example', reasons: ['tiny'] }
+    render(Conversation, {
+      props: { detail: full(latest, '', { isHtml: true, bodyHtmlSafe: '<p>Hi</p>', hasRemoteContent: true, remoteHosts: ['t.example'], trackingPixels: [pixel] }) },
+    })
+    const pixels = await screen.findByRole('button', { name: /1 of them look like tracking pixels/ })
+    const colors = screen.getByRole('button', { name: 'Show original colors' })
+    expect(pixels.parentElement).toBe(colors.parentElement)
+    await user.click(pixels)
+    expect(pixels).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('t.example', { selector: '.pixel-host' }).closest('.reader-line')).toBeNull()
   })
 
   it('offers nothing in a light theme', async () => {

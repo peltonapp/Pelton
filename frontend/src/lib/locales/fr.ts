@@ -1762,6 +1762,7 @@ const fr: Record<string, string> = {
   'contacts.books.field.collection': 'Chemin du carnet',
   'contacts.harvest.toggle': 'Apprendre les adresses du courrier',
   'contacts.harvest.hint': 'La complétion retient chaque adresse à qui vous écrivez ou qui vous écrit. Désactivée, elle ne propose que les contacts de vos carnets.',
+  'reader.colors.forSender': "S'applique à tous les messages de {who}",
 }
 
 export default fr

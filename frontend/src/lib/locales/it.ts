@@ -1770,6 +1770,7 @@ const it: Record<string, string> = {
   'contacts.books.field.collection': 'Percorso della rubrica',
   'contacts.harvest.toggle': 'Memorizza indirizzi dalla posta',
   'contacts.harvest.hint': 'Il completamento automatico ricorda ogni indirizzo a cui scrivi o da cui ricevi messaggi. Se disattivato, suggerisce solo i contatti presenti nelle tue rubriche.',
+  'reader.colors.forSender': 'Vale per tutta la posta di {who}',
 }
 
 export default it
