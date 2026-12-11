@@ -88,3 +88,49 @@ describe('DetailHeader unsubscribe', () => {
     await waitFor(() => expect(api.unsubscribeMessage).toHaveBeenCalledWith(803))
   })
 })
+
+describe('DetailHeader sender', () => {
+  const relay = 'notifications_at_replit_com_abcd1234@privaterelay.appleid.com'
+  // the stored From of a message sent through Apple's Hide My Email relay.
+  const appleRelay = { fromName: 'Replit', fromAddress: `Replit <${relay}>` }
+
+  it('shows the name once and the bare address in the new design', () => {
+    prefs.update((p) => ({ ...p, design: 'new' }))
+    const { container } = render(DetailHeader, { props: { detail: messageDetail({ id: 811, ...appleRelay }), compact: true } })
+
+    expect(container.querySelector('.from-name')?.textContent).toBe('Replit')
+    expect(container.querySelector('.from-line')?.textContent).not.toContain('<Replit')
+    expect(screen.getByRole('button', { name: `<${relay}>` })).toBeInTheDocument()
+  })
+
+  it('opens the whole address in place with a copy action', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    prefs.update((p) => ({ ...p, design: 'new' }))
+    render(DetailHeader, { props: { detail: messageDetail({ id: 812, ...appleRelay }), compact: true } })
+
+    await user.click(screen.getByRole('button', { name: `<${relay}>` }))
+    expect(screen.getByText(`<${relay}>`)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Copy address' }))
+    expect(writeText).toHaveBeenCalledWith(relay)
+  })
+
+  it('takes out a right-to-left override from the name and the subject', () => {
+    const rlo = String.fromCodePoint(0x202e)
+    prefs.update((p) => ({ ...p, design: 'new' }))
+    render(DetailHeader, {
+      props: { detail: messageDetail({ id: 813, fromName: `Anna ${rlo}moc.lapyap`, subject: `Invoice ${rlo}fdp.exe` }) },
+    })
+
+    expect(screen.getByRole('heading', { name: 'Invoice fdp.exe' })).toBeInTheDocument()
+    expect(screen.getByText('Anna moc.lapyap')).toBeInTheDocument()
+  })
+
+  it('keeps the classic header as it was', () => {
+    prefs.update((p) => ({ ...p, design: 'classic' }))
+    const { container } = render(DetailHeader, { props: { detail: messageDetail({ id: 814, ...appleRelay }) } })
+
+    expect(container.querySelector('.from-addr')?.textContent).toBe(`<Replit <${relay}>>`)
+    expect(screen.queryByRole('button', { name: `<${relay}>` })).toBeNull()
+  })
+})
