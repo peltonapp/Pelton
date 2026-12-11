@@ -199,6 +199,30 @@ export function displayName(name: string, email: string): string {
   return name.trim().replace(/^\\?["“”]([^"“”\\]*)\\?["“”]/, '$1') || email
 }
 
+/** A sender split into the name to show and the bare address. */
+export interface SenderParts {
+  name: string
+  address: string
+}
+
+/**
+ * senderParts splits a stored sender into its name and bare address. The
+ * stored address is often the whole header, "Name <addr>", and a name can hold
+ * something shaped like an address itself, so the address is the last
+ * bracketed part. The name falls back to what stands before it, then to the
+ * address.
+ */
+export function senderParts(name: string, address: string): SenderParts {
+  const s = address.trim()
+  const lt = s.lastIndexOf('<')
+  const gt = lt >= 0 ? s.indexOf('>', lt) : -1
+  if (gt < 0) {
+    return { name: displayName(name, s), address: s }
+  }
+  const bare = s.slice(lt + 1, gt).trim()
+  return { name: displayName(name || s.slice(0, lt), bare), address: bare }
+}
+
 /**
  * contactName returns the person's name from a stored name that may still
  * carry the address ("Foo <foo@x.com>") or quotes, or '' when nothing but the
