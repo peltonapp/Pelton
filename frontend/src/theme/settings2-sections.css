@@ -69,3 +69,68 @@
 :root[data-design="new"] .screen .s2-section :is(input[type="text"], input[type="password"], input[type="email"], input[type="number"], input[type="search"]) {
   min-height: var(--control-height);
 }
+
+/* the mailbox and contact lists read as one list: one shape, hairline rules
+   between the rows. */
+:root[data-design="new"] .screen .s2-section:is([data-setting="mailboxes"], [data-setting="address-book"]) .list {
+  gap: 0;
+  border: var(--hairline) solid var(--border-subtle);
+  border-radius: var(--radius-card);
+  background: var(--surface-base);
+  overflow: hidden;
+}
+
+:root[data-design="new"] .screen .s2-section[data-setting="address-book"] .list {
+  overflow-y: auto;
+}
+
+:root[data-design="new"] .screen .s2-section:is([data-setting="mailboxes"], [data-setting="address-book"]) .list li {
+  gap: var(--space-3);
+  padding: var(--space-3) var(--space-4);
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+}
+
+:root[data-design="new"] .screen .s2-section[data-setting="address-book"] .list li {
+  padding-block: var(--space-2);
+}
+
+:root[data-design="new"] .screen .s2-section:is([data-setting="mailboxes"], [data-setting="address-book"]) .list li + li {
+  border-top: var(--hairline) solid var(--border-subtle);
+}
+
+:root[data-design="new"] .screen .s2-section:is([data-setting="mailboxes"], [data-setting="address-book"]) .list .who {
+  gap: calc(var(--space-1) / 2);
+}
+
+:root[data-design="new"] .screen .s2-section[data-setting="address-book"] .uses {
+  min-width: 3ch;
+  text-align: end;
+}
+
+/* the contact search: one field with the icon inside, focused as a whole. */
+:root[data-design="new"] .screen .s2-section[data-setting="address-book"] .search {
+  height: var(--control-height);
+  margin: 0;
+  padding: 0 var(--space-3);
+  gap: var(--space-3);
+  border: var(--hairline) solid var(--border-default);
+  border-radius: var(--radius-control);
+  background: var(--surface-base);
+  transition: border-color var(--motion-fast) var(--ease-out);
+}
+
+:root[data-design="new"] .screen .s2-section[data-setting="address-book"] .search:focus-within {
+  border-color: var(--accent);
+}
+
+:root[data-design="new"] .screen .s2-section[data-setting="address-book"] .search input {
+  min-height: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  border-radius: 0;
+  background: transparent;
+  outline: none;
+}
