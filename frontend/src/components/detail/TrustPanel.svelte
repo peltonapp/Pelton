@@ -27,6 +27,8 @@
   export let shield: Shield | null = null
   /** The part the user opened, scrolled to and focused. */
   export let focus: 'passport' | 'shield' = 'passport'
+  /** Drops the panel's own frame, for when it sits in a popover. */
+  export let bare: boolean = false
 
   const dispatch = createEventDispatcher<{ close: void; announce: string }>()
 
@@ -141,7 +143,7 @@
 </script>
 
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions -->
-<section class="panel" aria-label={$t('passport.panel')} on:keydown={onKeydown}>
+<section class="panel" class:bare aria-label={$t('passport.panel')} on:keydown={onKeydown}>
   <h3 tabindex="-1" bind:this={passportHeading}>{$t('passport.panel')}</h3>
   <p class="verdict">{passportLine(p, $t)}</p>
 
@@ -299,6 +301,17 @@
     font-size: var(--fz-label);
     color: var(--text-primary);
     user-select: text;
+  }
+
+  .panel.bare {
+    width: var(--popover-width);
+    max-width: 100%;
+    min-height: 0;
+    margin: 0;
+    border: none;
+    border-radius: 0;
+    background: transparent;
+    overflow-y: auto;
   }
 
   h3 {

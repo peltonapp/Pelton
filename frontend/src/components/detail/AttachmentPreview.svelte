@@ -11,6 +11,7 @@
   import { previewKind } from '../../lib/filetype'
   import { popupIsOpen } from '../../lib/popups'
   import { formatBytes } from '../../lib/format'
+  import { plainText } from '../../lib/hiddentext'
   import { prefs } from '../../stores/prefs'
   import { errorMessage, toastError, toastSuccess } from '../../stores/toast'
   import { t } from '../../lib/i18n'
@@ -122,7 +123,7 @@
     try {
       const saved = target.save ? await target.save() : await saveAttachment(target.messageId, target.attachment.id)
       if (saved) {
-        toastSuccess($t('detail.attachments.saved').replace('{name}', target.attachment.filename))
+        toastSuccess($t('detail.attachments.saved').replace('{name}', plainText(target.attachment.filename)))
       }
     } catch (err) {
       toastError(errorMessage(err))
@@ -145,7 +146,7 @@
   <div class="backdrop" transition:fade={{ duration: calm(120) }} on:click={closePreview}></div>
   <div class="viewer" role="dialog" aria-modal="true" aria-label={$t('detail.attachments.previewDialogLabel')} transition:scale={{ duration: calm(150), start: 0.96 }}>
     <header>
-      <span class="name" title={$previewTarget.attachment.filename}>{$previewTarget.attachment.filename}</span>
+      <span class="name" title={plainText($previewTarget.attachment.filename)}>{plainText($previewTarget.attachment.filename)}</span>
       <span class="spacer"></span>
       <button type="button" class="hbtn" title={$t('detail.attachments.save')} on:click={saveInstead}>
         <IconDownload size={16} stroke={1.7} />
@@ -176,7 +177,7 @@
         {/key}
       {:else if kind === 'image' && objectUrl}
         <div class="image-wrap">
-          <img src={objectUrl} alt={$previewTarget.attachment.filename} />
+          <img src={objectUrl} alt={plainText($previewTarget.attachment.filename)} />
         </div>
       {:else if kind === 'text'}
         <pre class="text">{textBody}</pre>

@@ -2,10 +2,13 @@ package phishing
 
 import (
 	"fmt"
+	"maps"
 	"net/url"
 	"regexp"
 	"slices"
 	"strings"
+
+	"golang.org/x/net/publicsuffix"
 )
 
 // Kind names one thing that was found. The ui maps these to explanations, so
@@ -24,13 +27,30 @@ const (
 	// provider the sender never used still passes spf.
 	KindUnaligned Kind = "unaligned"
 	// KindDisplayNameSpoof means the display name is someone the user knows,
-	// or is itself an address, and the real address is a different one.
+	// and the real address is a different one.
 	KindDisplayNameSpoof Kind = "display_name_spoof"
+	// KindNameShowsAddress means the display name holds an address or a
+	// domain of another organisation than the one that sent the message.
+	KindNameShowsAddress Kind = "name_shows_address"
+	// KindHiddenCharacters means the display name, address or subject carries
+	// characters that change how the text reads without showing themselves.
+	KindHiddenCharacters Kind = "hidden_characters"
+	// KindMixedScriptName means a word of the display name mixes Latin
+	// letters with letters of another alphabet drawn like them.
+	KindMixedScriptName Kind = "mixed_script_name"
+	// KindMixedScriptSender means a label of the sender domain does.
+	KindMixedScriptSender Kind = "mixed_script_sender"
 	// KindReplyToMismatch means a reply would go to another organisation.
 	KindReplyToMismatch Kind = "reply_to_mismatch"
 	// KindLookalikeDomain means the sender domain is a near-copy of one the
 	// user actually corresponds with.
 	KindLookalikeDomain Kind = "lookalike_domain"
+	// KindLookalikeBrand means the sender domain is made to be mistaken for
+	// one of the widely impersonated domains in referenceDomains.
+	KindLookalikeBrand Kind = "lookalike_brand"
+	// KindBrandInDomain means the sender domain is a known name with an
+	// official-sounding word added, as in paypal-secure.com.
+	KindBrandInDomain Kind = "brand_in_domain"
 	// KindPunycodeSender means the sender domain is written in punycode.
 	KindPunycodeSender Kind = "punycode_sender"
 	// KindLinkTextMismatch means a link's visible text names one site and the
@@ -95,6 +115,7 @@ type Message struct {
 	// From is the visible sender address; FromName its display name.
 	From     string
 	FromName string
+	Subject  string
 	// ReplyTo is the Reply-To address, empty when the message has none.
 	ReplyTo string
 	// Auth is what the receiving server reported.
@@ -269,19 +290,95 @@ func nameSignals(msg Message, from string) []Signal {
 		return nil
 	}
 
+	known := slices.Sorted(maps.Keys(msg.Correspondents))
+
+	if hidden := hiddenIn(msg.FromName, msg.From, msg.Subject); hidden != "" {
+		out = append(out, Signal{Kind: KindHiddenCharacters, Detail: hidden, weight: strong})
+	}
 	if spoofed := displayNameSpoof(msg, from); spoofed != "" {
 		out = append(out, Signal{Kind: KindDisplayNameSpoof, Detail: spoofed, weight: strong})
+	}
+	if shown, strength := nameShowsOther(msg, from, known); shown != "" {
+		out = append(out, Signal{Kind: KindNameShowsAddress, Detail: shown, weight: strength})
+	}
+	if slices.ContainsFunc(strings.Fields(msg.FromName), mixesScripts) {
+		out = append(out, Signal{Kind: KindMixedScriptName, Detail: reveal(strings.TrimSpace(msg.FromName)), weight: medium})
 	}
 	if reply := domainOf(msg.ReplyTo); reply != "" && !sameOrg(reply, from) {
 		out = append(out, Signal{Kind: KindReplyToMismatch, Detail: reply, weight: weak})
 	}
-	if punycode(from) {
+	// a mixed-script domain is the specific form of what punycode only hints
+	// at, so it is said instead of the punycode note rather than on top of it.
+	switch {
+	case MixedScript(from):
+		out = append(out, Signal{Kind: KindMixedScriptSender, Detail: unicodeDomain(from), weight: medium})
+	case punycode(from):
 		out = append(out, Signal{Kind: KindPunycodeSender, Detail: unicodeDomain(from), weight: medium})
 	}
-	if known, strength := lookalikeOf(from, msg.Correspondents); known != "" {
-		out = append(out, Signal{Kind: KindLookalikeDomain, Detail: known, weight: strength})
+	return append(out, lookalikeSignals(from, known)...)
+}
+
+// lookalikeSignals says whether the sender domain imitates a domain the user
+// corresponds with or one of the reference domains. A domain the user
+// corresponds with is real to them and imitates nobody. Against a
+// correspondent every resemblance counts; against a reference domain only the
+// ones made to fool the eye do (see referenceDomains).
+func lookalikeSignals(from string, known []string) []Signal {
+	if isOneOf(registrable(from), known) {
+		return nil
 	}
-	return out
+	of, strength := closestLookalike(from, known)
+	if strength == strong {
+		return []Signal{{Kind: KindLookalikeDomain, Detail: of, weight: strong}}
+	}
+	if brand := brandLookalike(from); brand != "" {
+		return []Signal{{Kind: KindLookalikeBrand, Detail: brand, weight: strong}}
+	}
+	if strength > 0 {
+		return []Signal{{Kind: KindLookalikeDomain, Detail: of, weight: strength}}
+	}
+	for _, k := range slices.Concat(known, referenceDomains) {
+		if brandWithWord(from, domainOf(k)) {
+			return []Signal{{Kind: KindBrandInDomain, Detail: registrable(domainOf(k)), weight: medium}}
+		}
+	}
+	return nil
+}
+
+// brandLookalike returns the reference domain from is made to be mistaken
+// for, or empty. A match under the same suffix wins, so arnazon.de names
+// amazon.de rather than amazon.com. A reference domain and its subdomains
+// imitate nobody.
+func brandLookalike(from string) string {
+	if isOneOf(registrable(from), referenceDomains) {
+		return ""
+	}
+	suffix, _ := publicsuffix.PublicSuffix(from)
+	var found string
+	for _, ref := range referenceDomains {
+		if !confusedWith(from, ref) {
+			continue
+		}
+		if refSuffix, _ := publicsuffix.PublicSuffix(ref); refSuffix == suffix {
+			return ref
+		}
+		if found == "" {
+			found = ref
+		}
+	}
+	return found
+}
+
+// hiddenIn returns the first of the given texts that carries a misleading
+// hidden or text-direction character, with those characters written out, or
+// empty when none does.
+func hiddenIn(texts ...string) string {
+	for _, s := range texts {
+		if hasHidden(s) {
+			return reveal(strings.TrimSpace(s))
+		}
+	}
+	return ""
 }
 
 // unalignedDomain returns the authenticated domain when it belongs to another
@@ -305,19 +402,51 @@ func unalignedDomain(auth Auth, from string) string {
 	return ""
 }
 
-// displayNameSpoof returns the address being impersonated, or empty. Two
-// shapes: the display name is itself an address that is not the sender, or it
-// is the name of somebody the user corresponds with at a different address.
+// nameShowsOther returns the address or domain the display name shows when it
+// belongs to another organisation than the sender, and how much that counts.
+// An address in the name is the classic "support@paypal.com" <x@elsewhere>
+// shape and always strong. A bare domain is strong when it is one the user
+// corresponds with or a reference domain, and otherwise a caution: plenty of
+// newsletters put their brand's web address in the name and send through
+// another domain.
+func nameShowsOther(msg Message, from string, known []string) (string, weight) {
+	name := strings.TrimSpace(msg.FromName)
+	if name == "" {
+		return "", 0
+	}
+	sender := strings.ToLower(strings.TrimSpace(msg.From))
+	if inner := addressIn(name); inner != "" {
+		if inner != sender && !sameOrg(domainOf(inner), from) {
+			return inner, strong
+		}
+		return "", 0
+	}
+	for _, candidate := range domainPattern.FindAllString(strings.ToLower(name), -1) {
+		host, err := publicSuffixCheck(candidate)
+		if err != nil || sameOrg(host, from) {
+			continue
+		}
+		if isOneOf(host, known) || isOneOf(host, referenceDomains) {
+			return candidate, strong
+		}
+		return candidate, medium
+	}
+	return "", 0
+}
+
+// domainPattern finds a domain written in a display name, as in "PayPal.com"
+// or "Service paypal.com".
+var domainPattern = regexp.MustCompile(`[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?(?:\.[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?)+`)
+
+// displayNameSpoof returns the address being impersonated, or empty: the
+// display name is the name of somebody the user corresponds with at a
+// different address.
 func displayNameSpoof(msg Message, from string) string {
 	name := strings.TrimSpace(msg.FromName)
 	if name == "" {
 		return ""
 	}
 	sender := strings.ToLower(strings.TrimSpace(msg.From))
-
-	if inner := addressIn(name); inner != "" && inner != sender && !sameOrg(domainOf(inner), from) {
-		return inner
-	}
 
 	folded := foldName(name)
 	if folded == "" {
@@ -361,21 +490,6 @@ func foldName(name string) string {
 		}
 	}
 	return strings.Join(strings.Fields(b.String()), " ")
-}
-
-// lookalikeOf returns the correspondent domain a sender is imitating and how
-// closely, or empty. The closest resemblance found wins, so one weak match
-// among the user's contacts cannot mask a real copy of another.
-func lookalikeOf(from string, correspondents map[string]string) (string, weight) {
-	var bestDomain string
-	var best weight
-	for address := range correspondents {
-		known := domainOf(address)
-		if strength := lookalikeStrength(from, known); strength > best {
-			bestDomain, best = registrable(known), strength
-		}
-	}
-	return bestDomain, best
 }
 
 // linkSignals answers "are the links genuine".

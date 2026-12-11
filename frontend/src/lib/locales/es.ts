@@ -76,6 +76,12 @@ const es: Record<string, string> = {
   'phishing.signal.punycode_link': 'Un enlace apunta a un host en punycode que se lee como {detail}.',
   'phishing.signal.shortened_link': 'Un enlace pasa por {detail}, que oculta su destino.',
   'phishing.signal.credential_link': 'Un enlace parece una página de inicio de sesión en {detail}, que no tiene relación con el remitente.',
+  'phishing.signal.lookalike_brand': 'El dominio remitente está hecho para parecerse a {detail}, pero es otro dominio.',
+  'phishing.signal.brand_in_domain': 'El dominio remitente es el nombre {detail} con una palabra añadida. Eso por sí solo no demuestra que le pertenezca.',
+  'phishing.signal.name_shows_address': 'El nombre muestra {detail}, pero se envió desde otra dirección.',
+  'phishing.signal.hidden_characters': 'Contiene caracteres ocultos o de dirección del texto que pueden hacer que se lea como otra cosa. Aquí se muestran: {detail}',
+  'phishing.signal.mixed_script_name': 'El nombre del remitente mezcla letras parecidas de distintos alfabetos: {detail}',
+  'phishing.signal.mixed_script_sender': 'El dominio remitente mezcla letras parecidas de distintos alfabetos: {detail}',
   'detail.unsubscribe.confirmOpen': '¿Abrir la página de cancelación?',
   'detail.unsubscribe.done': 'Solicitud de cancelación enviada',
   'detail.unsubscribe.doneLabel': 'Suscripción cancelada',
@@ -702,6 +708,8 @@ const es: Record<string, string> = {
   'detail.pgp.unlock': 'Desbloquear',
   'detail.header.to': 'para',
   'detail.header.cc': 'cc',
+  'detail.header.copyAddress': 'Copiar dirección',
+  'detail.header.addressCopied': 'Dirección copiada',
   'detail.infoModal.pgp.none': 'Sin marcadores PGP',
   'detail.infoModal.pgp.signed': 'Firmado con PGP',
   'detail.infoModal.pgp.encrypted': 'Cifrado con PGP',
@@ -1764,6 +1772,7 @@ const es: Record<string, string> = {
   'contacts.books.field.collection': 'Ruta de la libreta',
   'contacts.harvest.toggle': 'Aprender direcciones del correo',
   'contacts.harvest.hint': 'El autocompletado recuerda cada dirección a la que escribes o de la que recibes. Desactivado, solo ofrece los contactos de tus libretas.',
+  'reader.colors.forSender': 'Se aplica a todo el correo de {who}',
 }
 
 export default es
