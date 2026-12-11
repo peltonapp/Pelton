@@ -67,6 +67,8 @@
   export let fontSize: number = 0
   /** Sets the text with the reading view's roomier line height. */
   export let roomy: boolean = false
+  /** Shrinks html mail laid out wider than the room it has, as a phone's mail app does, instead of cutting it off. */
+  export let fit: boolean = false
 
   // html tells a holder of its own copy of the message, such as the Feeds
   // reader, that the body was rendered again with remote content.
@@ -429,6 +431,7 @@
     if (!body) {
       return
     }
+    fitToRoom()
     const h = Math.max(40, Math.ceil(body.getBoundingClientRect().height))
     // hysteresis: on fractional display scaling (125%/150%, common on Fedora's
     // WebKitGTK) the applied iframe height rounds to a device pixel differently
@@ -442,6 +445,35 @@
     }
     frameHeight = h
   }
+
+  // the width the mail is laid out at when that is wider than its room, and
+  // the room. The frame is then that wide and drawn smaller, so the whole
+  // mail is in view; the margins give back the space the drawing does not use.
+  let fitWidth = 0
+  let fitRoom = 0
+  let fitFor = -1
+  $: if (detail.id !== fitFor) {
+    fitFor = detail.id
+    fitWidth = 0
+  }
+
+  function fitToRoom(): void {
+    const root = frame?.contentDocument?.documentElement
+    const room = frame?.parentElement?.clientWidth ?? 0
+    if (!fit || !root || room <= 0) {
+      return
+    }
+    fitRoom = room
+    if (root.scrollWidth > (fitWidth || room) + 1) {
+      fitWidth = root.scrollWidth
+    }
+  }
+
+  $: fitScale = fitWidth > 0 && fitRoom > 0 ? fitRoom / fitWidth : 1
+  $: frameStyle =
+    fitScale < 1
+      ? `height:${frameHeight}px;width:${fitWidth}px;transform:scale(${fitScale});transform-origin:0 0;margin-bottom:${Math.round((fitScale - 1) * frameHeight)}px;margin-inline-end:${fitRoom - fitWidth}px`
+      : `height:${frameHeight}px`
 
   // readyBody returns the iframe's body only once it's our own rendered
   // srcdoc, not the iframe's transient initial blank document.
@@ -1304,7 +1336,7 @@
       sandbox="allow-same-origin allow-scripts allow-popups allow-top-navigation-by-user-activation"
       bind:this={frame}
       on:load={onFrameLoad}
-      style={`height:${frameHeight}px`}
+      style={frameStyle}
       {srcdoc}
     ></iframe>
   {/key}

@@ -366,12 +366,15 @@
     {#if drawer}
       <button type="button" class="tool labelled" aria-label={$t('mobile.mailboxes')} on:click={() => dispatch('mailboxes')}>
         <Ph svg={icons.mailboxes} size={22} />
-        {#if !scrolled}
-          <span>{$t('mobile.mailboxes')}</span>
-        {/if}
+        <!-- one label: the button's name at the top, the list's title once it has scrolled away. -->
+        <span class="swap" class:scrolled aria-hidden="true">
+          <span class="at-top">{$t('mobile.mailboxes')}</span>
+          <span class="at-scroll">{title}</span>
+        </span>
       </button>
+    {:else}
+      <span class="bar-title" class:shown={scrolled} aria-hidden={!scrolled}>{title}</span>
     {/if}
-    <span class="bar-title" aria-hidden={!scrolled}>{title}</span>
   </header>
 
   <!-- the touch handlers only watch for a pull at the top; scrolling is native. -->
@@ -548,8 +551,44 @@
     transition: opacity var(--motion-fast) var(--ease-out);
   }
 
-  .bar.scrolled .bar-title {
+  .bar-title.shown {
     opacity: 1;
+  }
+
+  /* the two labels share one cell; one slides up and out as the other comes in. */
+  .swap {
+    display: grid;
+    min-width: 0;
+    overflow: hidden;
+    text-align: start;
+  }
+
+  .swap > span {
+    grid-area: 1 / 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    transition:
+      opacity var(--motion-base) var(--ease-out),
+      transform var(--motion-base) var(--ease-out);
+  }
+
+  .swap .at-scroll {
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+    opacity: 0;
+    transform: translateY(60%);
+  }
+
+  .swap.scrolled .at-top {
+    opacity: 0;
+    transform: translateY(-60%);
+  }
+
+  .swap.scrolled .at-scroll {
+    opacity: 1;
+    transform: none;
   }
 
   .bottom {
@@ -579,8 +618,14 @@
   }
 
   .tool.labelled {
-    flex-shrink: 0;
+    flex-shrink: 1;
+    min-width: 0;
+    max-width: 100%;
     width: auto;
+  }
+
+  .tool.labelled :global(svg) {
+    flex-shrink: 0;
   }
 
   .tool-space {

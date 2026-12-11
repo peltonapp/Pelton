@@ -81,7 +81,7 @@
           {#if detail.pgpState !== '' && detail.pgpState !== 'open'}
             <ProtectedNotice state={detail.pgpState} messageId={detail.id} on:opened={() => detail && void loadMessage(detail.id)} />
           {:else}
-            <MailBody {detail} collapseQuotes adaptive />
+            <MailBody {detail} collapseQuotes adaptive fit />
           {/if}
         </div>
         {#if detail.attachments.length > 0}
