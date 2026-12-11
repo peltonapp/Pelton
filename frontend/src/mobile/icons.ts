@@ -26,6 +26,9 @@ import qrCode from '@phosphor-icons/core/assets/regular/qr-code.svg?raw'
 import reply from '@phosphor-icons/core/assets/regular/arrow-bend-up-left.svg?raw'
 import replyAll from '@phosphor-icons/core/assets/regular/arrow-bend-double-up-left.svg?raw'
 import search from '@phosphor-icons/core/assets/regular/magnifying-glass.svg?raw'
+import sort from '@phosphor-icons/core/assets/regular/arrows-down-up.svg?raw'
+import check from '@phosphor-icons/core/assets/regular/check.svg?raw'
+import dot from '@phosphor-icons/core/assets/regular/dot-outline.svg?raw'
 import sent from '@phosphor-icons/core/assets/regular/paper-plane-tilt.svg?raw'
 import trash from '@phosphor-icons/core/assets/regular/trash.svg?raw'
 
@@ -52,6 +55,9 @@ export const icons = {
   reply,
   replyAll,
   search,
+  sort,
+  check,
+  dot,
   settings,
   trash,
 }

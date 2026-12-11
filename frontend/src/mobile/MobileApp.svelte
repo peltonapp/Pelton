@@ -23,7 +23,7 @@
   import { loadSidebar, refreshSidebar, sidebar } from '../stores/accounts'
   import { applyStartupSelection, openMessageId, revealMessage, selection } from '../stores/selection'
   import { activeSearch, clearSearch } from '../stores/search'
-  import { refreshListHead } from '../stores/messages'
+  import { refreshListHead, usePhoneSearch } from '../stores/messages'
   import { refreshMessage } from '../stores/message'
   import { clearBodyFetchFailed, markBodyFetchFailed } from '../stores/bodyfetch'
   import { composeSessions, initComposePrefs, openCompose, requestComposeClose, setForcedComposeMode } from '../stores/compose'
@@ -101,6 +101,7 @@
 
   onMount(async () => {
     void loadHaptics()
+    usePhoneSearch()
     void loadButtonHaptics()
     // a tapped notification can arrive the moment the page runs, before the
     // mailboxes are known; it is held until they are.

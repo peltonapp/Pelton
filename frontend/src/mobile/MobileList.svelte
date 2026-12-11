@@ -12,7 +12,9 @@
   import ErrorState from '../components/common/ErrorState.svelte'
   import MobileRow from './MobileRow.svelte'
   import { selection, openMessageId } from '../stores/selection'
-  import { messageList, loadList, loadMore, runSearch } from '../stores/messages'
+  import { messageList, loadList, loadMore, runSearch, searchSortKind } from '../stores/messages'
+  import { searchSorts } from '../lib/searchsort'
+  import { searchSortPref, setSearchSort } from '../stores/prefs'
   import { activeSearch, clearSearch, setDraftText, submitSearch, searchOpenedId, type SearchState } from '../stores/search'
   import { sidebar, refreshSidebar } from '../stores/accounts'
   import { syncing, lastSynced, outbox } from '../stores/outbox'
@@ -87,7 +89,7 @@
   $: hasMore = searching
     ? !($messageList.data?.exhausted ?? false) && ($messageList.data?.loadedHits ?? items.length) < ($messageList.data?.total ?? 0)
     : items.length < ($messageList.data?.total ?? 0)
-  $: canLoadOlder = !hasMore && !searching && ($messageList.data?.hasOlder ?? false) && $prefs.syncAutoBackfill
+  $: canLoadOlder = !hasMore && ($messageList.data?.hasOlder ?? false) && (searching || $prefs.syncAutoBackfill)
   $: backfilling = $messageList.data?.backfilling ?? false
   $: busy = $messageList.status === 'loading'
   $: firstLoad = busy && $messageList.data === null
@@ -236,6 +238,24 @@
     submitSearch()
     searchInput?.blur()
   }
+
+  // the orders a search can be listed in; the phone lists the newest first
+  // until another is picked.
+  let sorting = false
+  $: sortNow = $searchSortKind ? searchSortPref($prefs, $searchSortKind) : 'auto'
+  $: sortShown = sortNow === 'auto' ? 'newest' : sortNow
+  $: sortActions = searchSorts.map((sort): SheetAction => ({
+    label: $t(`messageList.search.sort.${sort}`),
+    icon: sort === sortShown ? icons.check : icons.dot,
+    run: () => {
+      if (!$searchSortKind || !$activeSearch) {
+        return
+      }
+      setSearchSort($searchSortKind, sort)
+      scroller?.scrollTo({ top: 0 })
+      void runSearch($activeSearch.text, buildFilter($activeSearch.chips))
+    },
+  }))
 
   function cancelSearch(): void {
     query = ''
@@ -688,6 +708,11 @@
         />
       </label>
     </form>
+    {#if $activeSearch !== null}
+      <button type="button" class="tool" aria-label={$t('messageList.search.sortBy')} on:pointerdown|preventDefault on:click={() => (sorting = true)}>
+        <Ph svg={icons.sort} size={22} />
+      </button>
+    {/if}
     {#if searchOpen}
       <button type="button" class="cancel" on:pointerdown|preventDefault on:click={cancelSearch}>{$t('mobile.cancel')}</button>
     {:else}
@@ -698,6 +723,10 @@
   </footer>
   {/if}
 </section>
+
+{#if sorting}
+  <MobileSheet label={$t('messageList.search.sortBy')} actions={sortActions} on:close={() => (sorting = false)} />
+{/if}
 
 {#if actionsFor}
   <MobileSheet label={actionsFor.subject || $t('messageList.noSubject')} actions={rowActions(actionsFor)} on:close={() => (actionsFor = null)} />
