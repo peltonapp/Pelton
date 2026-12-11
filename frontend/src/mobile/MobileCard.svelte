@@ -13,9 +13,12 @@
   import { bodyLoading, loadMessage } from '../stores/message'
   import { bodyFetchFailed, retryBodyFetch } from '../stores/bodyfetch'
   import { prefs } from '../stores/prefs'
-  import { displayName, formatFullDate, formatListDate, type TimeFormat } from '../lib/format'
-  import { loadEncryptionIndicator, loadTrustLine } from '../lib/lazyload'
+  import { formatFullDate, formatListDate, senderParts, type TimeFormat } from '../lib/format'
+  import { loadEncryptionIndicator } from '../lib/lazyload'
   import { t } from '../lib/i18n'
+  import MobileInfoSheet from './MobileInfoSheet.svelte'
+  import MobileTrust from './MobileTrust.svelte'
+  import { haptic } from './native'
   import type { MessageDetail, ThreadMessage } from '../lib/types'
 
   /** The message as the conversation lists it. */
@@ -30,7 +33,22 @@
   const dispatch = createEventDispatcher<{ toggle: number }>()
 
   $: timeFormat = $prefs.timeFormat as TimeFormat
-  $: sender = message.fromMe ? $t('thread.me') : displayName(message.fromName, message.fromAddress)
+  $: parts = senderParts(detail?.fromName ?? message.fromName, detail?.fromAddress ?? message.fromAddress)
+  $: sender = message.fromMe ? $t('thread.me') : parts.name
+
+  let trackersOpen = false
+  $: pixels = detail?.trackingPixels ?? []
+
+  function reasonText(reason: string): string {
+    const key = `detail.mailBody.pixelReason.${reason}`
+    const text = $t(key)
+    return text === key ? reason : text
+  }
+
+  function showTrackers(): void {
+    haptic('light')
+    trackersOpen = true
+  }
 </script>
 
 <article class="card" class:open class:unread={!message.seen}>
@@ -42,9 +60,6 @@
         <time datetime={message.date}>{open ? formatFullDate(message.date, timeFormat) : formatListDate(message.date, timeFormat)}</time>
       </span>
       {#if open && detail}
-        {#if detail.fromName && detail.fromAddress}
-          <span class="meta selectable">{detail.fromAddress}</span>
-        {/if}
         {#if detail.toAddresses}<span class="meta selectable">{$t('detail.header.to')} {detail.toAddresses}</span>{/if}
         {#if detail.ccAddresses}<span class="meta selectable">{$t('detail.header.cc')} {detail.ccAddresses}</span>{/if}
       {:else if !open}
@@ -58,9 +73,7 @@
       {#if !detail}
         <div class="note"><Spinner inline label={$t('detail.loadingMessage')} /></div>
       {:else}
-        {#await loadTrustLine() then m}
-          <div class="trust"><svelte:component this={m.default} {detail} /></div>
-        {/await}
+        <div class="trust"><MobileTrust {detail} address={parts.address} /></div>
         {#if primary && $bodyLoading}
           <div class="note" aria-live="polite"><Spinner inline label={$t('detail.loadingMessage')} /></div>
         {:else if primary && $bodyFetchFailed === detail.id}
@@ -81,7 +94,7 @@
           {#if detail.pgpState !== '' && detail.pgpState !== 'open'}
             <ProtectedNotice state={detail.pgpState} messageId={detail.id} on:opened={() => detail && void loadMessage(detail.id)} />
           {:else}
-            <MailBody {detail} collapseQuotes adaptive fit />
+            <MailBody {detail} collapseQuotes adaptive fit phone on:trackers={showTrackers} />
           {/if}
         </div>
         {#if detail.attachments.length > 0}
@@ -93,6 +106,21 @@
     </div>
   {/if}
 </article>
+
+{#if trackersOpen}
+  <MobileInfoSheet label={$t('mobile.trackers.title')} on:close={() => (trackersOpen = false)}>
+    <h3>{$t('mobile.trackers.title')}</h3>
+    <ul class="pixels">
+      {#each pixels as pixel (pixel.url)}
+        <li>
+          <span class="pixel-host">{pixel.host}</span>
+          <span class="pixel-why">{pixel.reasons.map(reasonText).join(', ')}</span>
+        </li>
+      {/each}
+    </ul>
+    <p class="pixel-note">{$t('mobile.trackers.note')}</p>
+  </MobileInfoSheet>
+{/if}
 
 <style>
   .card {
@@ -194,6 +222,37 @@
 
   .body {
     min-width: 0;
+  }
+
+  h3 {
+    margin: 0 0 var(--space-2);
+    font-size: var(--fz-label);
+    font-weight: var(--fw-semibold);
+  }
+
+  .pixels {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .pixel-host {
+    display: block;
+    overflow-wrap: anywhere;
+    color: var(--text-primary);
+  }
+
+  .pixel-why,
+  .pixel-note {
+    display: block;
+    color: var(--text-secondary);
+  }
+
+  .pixel-note {
+    margin: var(--space-3) 0 var(--space-2);
   }
 
   .attachments {

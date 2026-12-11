@@ -6713,6 +6713,8 @@ const en: Record<string, string> = {
   'mobile.mailboxes': 'Mailboxes',
   'mobile.back': 'Back',
   'mobile.cancel': 'Cancel',
+  'mobile.trackers.title': 'Blocked tracking pixels',
+  'mobile.trackers.note': 'This is a guess from how the images are built, so it can be wrong. They stay blocked unless you choose to load them.',
   'mobile.search': 'Search',
   'mobile.pull': 'Pull to refresh',
   'mobile.release': 'Release to refresh',

@@ -71,10 +71,12 @@
   export let roomy: boolean = false
   /** Shrinks html mail laid out wider than the room it has, as a phone's mail app does, instead of cutting it off. */
   export let fit: boolean = false
+  /** Shortens the adaptive line to the tracker count and a touch sized colors button; the tracker list is the holder's to show on the `trackers` event. */
+  export let phone: boolean = false
 
   // html tells a holder of its own copy of the message, such as the Feeds
   // reader, that the body was rendered again with remote content.
-  const dispatch = createEventDispatcher<{ html: { id: number; html: string } }>()
+  const dispatch = createEventDispatcher<{ html: { id: number; html: string }; trackers: void }>()
 
   $: canScan = scanEnabled($virusTotal)
   // the link menu offers copy and open original as well as the scan. The
@@ -1262,11 +1264,24 @@
 {#if adaptive}
   {#if pixelLine || pixelsKept || offerColors}
     <div class="reader-line">
-      {#if pixelLine}
+      {#if pixelLine && phone}
+        <button type="button" class="pixel-summary touch" aria-haspopup="dialog" aria-label={$t('detail.mailBody.pixelSummary').replace('{count}', String(trackers.length))} on:click={() => dispatch('trackers')}>
+          <IconEyeOff size={16} stroke={1.6} />
+          {trackers.length}
+        </button>
+      {:else if pixelLine}
         <button type="button" class="pixel-summary" aria-expanded={pixelDetails} on:click={() => (pixelDetails = !pixelDetails)}>
           <IconEyeOff size={14} stroke={1.6} />
           {$t('detail.mailBody.pixelSummary').replace('{count}', String(trackers.length))}
           <IconChevronDown size={12} stroke={2} class={pixelDetails ? 'flip' : ''} />
+        </button>
+      {:else if pixelsKept && phone}
+        <button type="button" class="pixel-summary touch" aria-haspopup="dialog" aria-label={$t('detail.mailBody.pixelsKeptBlocked').replace('{count}', String(trackers.length))} on:click={() => dispatch('trackers')}>
+          <IconEyeOff size={16} stroke={1.6} />
+          {trackers.length}
+        </button>
+        <button type="button" class="colors-btn touch" on:click={() => loadRemote(true)}>
+          {$t('detail.mailBody.loadWithPixels')}
         </button>
       {:else if pixelsKept}
         <span class="pixel-done-text">
@@ -1282,6 +1297,7 @@
         <button
           type="button"
           class="colors-btn end"
+          class:touch={phone}
           data-tip-anchor="mail-colors"
           use:tip={{ text: $t('reader.colors.forSender').replace('{who}', senderLabel) }}
           on:click={flipColors}
@@ -1291,7 +1307,7 @@
         </button>
       {/if}
     </div>
-    {#if pixelLine && pixelDetails}
+    {#if pixelLine && pixelDetails && !phone}
       <div class="pixel-more">
         <ul class="pixel-list">
           {#each trackers as pixel (pixel.url)}
@@ -1812,6 +1828,11 @@
     border: var(--hairline) solid var(--border-default);
     background: transparent;
     color: var(--text-secondary);
+  }
+
+  .colors-btn.touch,
+  .pixel-summary.touch {
+    min-height: var(--target-min);
   }
 
   .colors-btn:hover {
