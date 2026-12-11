@@ -484,6 +484,8 @@ const tr: Record<string, string> = {
   'compose.confirmClose.message': 'Bu ileti taslak olarak kaydedilsin mi, yoksa silinsin mi?',
   'compose.confirmClose.saveToDrafts': 'Taslaklara kaydet',
   'compose.editor.loading': 'Düzenleyici yükleniyor…',
+  'compose.image.show': 'Görseli göster',
+  'compose.image.inline': 'Gömülü görsel',
   'compose.editor.placeholderMarkdown': 'Markdown yazın…',
   'compose.editor.placeholderPlain': 'İletinizi yazın…',
   'compose.action.sending': 'Gönderiliyor…',

@@ -484,6 +484,8 @@ const ar: Record<string, string> = {
   'compose.confirmClose.message': 'هل تريد حفظ هذه الرسالة كمسودة أم تجاهلها؟',
   'compose.confirmClose.saveToDrafts': 'حفظ في المسودات',
   'compose.editor.loading': 'جارٍ تحميل المحرر…',
+  'compose.image.show': 'عرض الصورة',
+  'compose.image.inline': 'صورة مضمّنة',
   'compose.editor.placeholderMarkdown': 'اكتب بصيغة Markdown…',
   'compose.editor.placeholderPlain': 'اكتب رسالتك…',
   'compose.action.sending': 'جارٍ الإرسال…',

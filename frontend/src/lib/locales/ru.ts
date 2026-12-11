@@ -484,6 +484,8 @@ const ru: Record<string, string> = {
   'compose.confirmClose.message': 'Сохранить это сообщение как черновик или отменить его?',
   'compose.confirmClose.saveToDrafts': 'Сохранить как черновик',
   'compose.editor.loading': 'Загрузка редактора…',
+  'compose.image.show': 'Показать изображение',
+  'compose.image.inline': 'Встроенное изображение',
   'compose.editor.placeholderMarkdown': 'Создать Markdown…',
   'compose.editor.placeholderPlain': 'Напишите ваше сообщение…',
   'compose.action.sending': 'Отправка…',

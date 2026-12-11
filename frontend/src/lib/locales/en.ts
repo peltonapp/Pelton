@@ -487,6 +487,8 @@ const en: Record<string, string> = {
   'compose.confirmClose.message': 'Save this message as a draft, or discard it?',
   'compose.confirmClose.saveToDrafts': 'Save to drafts',
   'compose.editor.loading': 'Loading editor…',
+  'compose.image.show': 'Show image',
+  'compose.image.inline': 'Embedded image',
   'compose.editor.placeholderMarkdown': 'Write markdown…',
   'compose.editor.placeholderPlain': 'Write your message…',
   'compose.action.sending': 'Sending…',

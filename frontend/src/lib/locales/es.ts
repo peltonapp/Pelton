@@ -484,6 +484,8 @@ const es: Record<string, string> = {
   'compose.confirmClose.message': '¿Guardar este mensaje como borrador o descartarlo?',
   'compose.confirmClose.saveToDrafts': 'Guardar en borradores',
   'compose.editor.loading': 'Cargando editor…',
+  'compose.image.show': 'Mostrar imagen',
+  'compose.image.inline': 'Imagen incrustada',
   'compose.editor.placeholderMarkdown': 'Escribe en markdown…',
   'compose.editor.placeholderPlain': 'Escribe tu mensaje…',
   'compose.action.sending': 'Enviando…',

@@ -492,6 +492,8 @@ const it: Record<string, string> = {
   'compose.confirmClose.message': 'Vuoi salvare questo messaggio come bozza o scartarlo?',
   'compose.confirmClose.saveToDrafts': 'Salva nelle bozze',
   'compose.editor.loading': 'Caricamento editor in corso…',
+  'compose.image.show': 'Mostra immagine',
+  'compose.image.inline': 'Immagine incorporata',
   'compose.editor.placeholderMarkdown': 'Scrivi in markdown…',
   'compose.editor.placeholderPlain': 'Scrivi il tuo messaggio…',
   'compose.action.sending': 'Invio in corso…',
