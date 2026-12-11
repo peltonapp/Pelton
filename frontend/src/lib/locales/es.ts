@@ -13,6 +13,7 @@ const es: Record<string, string> = {
   'menu.exportPdf': 'Exportar mensaje como PDF…',
   'menu.exportEml': 'Exportar mensaje como .eml…',
   'messageList.bulk.exportEml': 'Exportar mensajes seleccionados como .eml…',
+  'messageList.bulk.more': 'Más acciones',
   'messageList.bulk.exportEmlCount': 'Exportar {n} mensajes como .eml…',
   'export.eml.done': 'Mensaje exportado.',
   'export.eml.doneCount': '{n} mensajes exportados.',
@@ -1808,6 +1809,14 @@ const es: Record<string, string> = {
   'privacy.report.turnOn': 'Activar',
   'privacy.report.close': 'Cerrar informe',
   'privacy.counters.label': 'Llevar un informe de rastreo',
+  'whatsnew.count': '{count} novedades',
+  'whatsnew.lead': 'Las más grandes primero, y luego el resto por área. Elige una para probarla.',
+  'whatsnew.highlights': 'Destacados',
+  'whatsnew.group.spaces': 'Espacios',
+  'whatsnew.group.mail': 'Correo y redacción',
+  'whatsnew.group.reading': 'Lectura y navegación',
+  'whatsnew.group.calendar': 'Calendario y contactos',
+  'whatsnew.group.privacy': 'Privacidad y seguridad',
 }
 
 export default es

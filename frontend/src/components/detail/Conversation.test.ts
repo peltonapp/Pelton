@@ -237,6 +237,23 @@ describe('the conversation reader', () => {
     expect(actions.sendSession).not.toHaveBeenCalled()
   })
 
+  it('starts the quick reply empty when another conversation opens', async () => {
+    const other = summary(10, { threadId: 8, fromName: 'Cy', fromAddress: 'cy@example.com', subject: 'Invoice' })
+    api.getThread.mockImplementation(async (id: number) =>
+      id === 8
+        ? { threadId: 8, messages: [member(other)] }
+        : { threadId: 7, messages: [member(first), member(mine, true), member(bob), member(latest)] },
+    )
+    const user = userEvent.setup()
+    const { rerender } = render(Conversation, { props: { detail: opened } })
+    await user.type(await screen.findByRole('textbox', { name: 'Quick reply' }), 'See you there')
+    await user.click(screen.getByRole('button', { name: 'Reply all', pressed: false }))
+    await rerender({ detail: full(other, 'Please pay') })
+    expect(await screen.findByRole('article', { name: 'Cy' })).toBeInTheDocument()
+    expect(screen.getByRole('textbox', { name: 'Quick reply' })).toHaveValue('')
+    expect(screen.queryByRole('button', { name: 'Reply all', pressed: true })).toBeNull()
+  })
+
   it('keeps the text size for the sender, with a reset, and changes the reading width', async () => {
     const user = userEvent.setup()
     const before = get(prefs).messageFontSize
