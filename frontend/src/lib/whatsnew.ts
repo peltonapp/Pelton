@@ -67,6 +67,7 @@ export const releases: WhatsNewRelease[] = [
       { id: 'sender-passport', titleKey: 'whatsnew.passport.title', bodyKey: 'whatsnew.passport.body', group: 'privacy', target: { kind: 'space', space: 'mail' } },
       { id: 'privacy-shield', titleKey: 'whatsnew.shield.title', bodyKey: 'whatsnew.shield.body', group: 'privacy', target: { kind: 'settings', anchor: 'privacy#privacy-counters' } },
       { id: 'mail-vault', titleKey: 'whatsnew.mailVault.title', bodyKey: 'whatsnew.mailVault.body', group: 'privacy', target: { kind: 'settings', anchor: 'privacy#mail-vault' } },
+      { id: 'inbox-run', titleKey: 'whatsnew.inboxRun.title', bodyKey: 'whatsnew.inboxRun.body', group: 'mail', target: { kind: 'settings', anchor: 'list#inbox-run-reminder' } },
     ],
   },
 ]
