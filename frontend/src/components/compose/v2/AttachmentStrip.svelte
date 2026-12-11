@@ -18,7 +18,7 @@
   import xIcon from '@phosphor-icons/core/assets/regular/x.svg?raw'
   import Ph from '../../common/Ph.svelte'
   import PieProgress from '../../common/PieProgress.svelte'
-  import { getSession, updateCompose, type ComposeSession } from '../../../stores/compose'
+  import { getSession, trackAttachments, updateCompose, type ComposeSession } from '../../../stores/compose'
   import { attachmentSize, readAttachment } from '../../../lib/attachments'
   import { fileKind, type FileKind } from '../../../lib/filetype'
   import { formatBytes } from '../../../lib/format'
@@ -63,7 +63,15 @@
 
   /** add reads files into the session, one chip each. */
   export async function add(files: FileList | File[]): Promise<void> {
-    for (const file of Array.from(files)) {
+    const run = readAll(Array.from(files))
+    trackAttachments(session.id, run)
+    await run
+  }
+
+  // readAll reads the files in one by one, resolving false when one could not be.
+  async function readAll(files: File[]): Promise<boolean> {
+    let landed = true
+    for (const file of files) {
       const id = nextId++
       reading = [...reading, { id, name: file.name, type: file.type, progress: 0 }]
       try {
@@ -74,10 +82,12 @@
         updateCompose(session.id, { attachments: [...current.attachments, att] })
       } catch (err) {
         toastError(errorMessage(err))
+        landed = false
       } finally {
         reading = reading.filter((r) => r.id !== id)
       }
     }
+    return landed
   }
 
   async function onPick(): Promise<void> {

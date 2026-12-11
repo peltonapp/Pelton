@@ -32,6 +32,7 @@
   import EncryptionNotice from './v2/EncryptionNotice.svelte'
   import { AutoEncryptWatch, needsPlaintextConfirm, willEncrypt, type EncryptOverride } from '../../lib/autoencrypt'
   import HeaderFields from './v2/HeaderFields.svelte'
+  import { commitTyped } from './ChipInput.svelte'
   import AttachmentStrip from './v2/AttachmentStrip.svelte'
   import FormatBar from './v2/FormatBar.svelte'
   import ReplyContext from './v2/ReplyContext.svelte'
@@ -41,7 +42,7 @@
   import SendCheckBar from './v2/SendCheckBar.svelte'
   import { sendIssues, type SendIssue } from '../../lib/sendcheck'
   import { canArchiveAfter, sendPlan, type SendVariant } from '../../lib/sendvariants'
-  import { emitArchiveAfterSend, onAutoEncryptChanged } from '../../lib/events'
+  import { onAutoEncryptChanged } from '../../lib/events'
   import { parseAddressList } from '../../lib/mailcompose'
   import { snippets } from '../../stores/snippets'
   import { expandPlaceholders, matchTrigger, recipientNames, snippetFields } from '../../lib/snippets'
@@ -114,6 +115,7 @@
   let protectionStatus: ProtectionStatus | null = null
   const protectionWatch = new ProtectionWatch(session.id, session.saved)
 
+  let root: HTMLDivElement
   let strip: AttachmentStrip
   let followMenu: FollowUpMenu | null = null
   let snippetPicker: SnippetPicker | null = null
@@ -397,6 +399,7 @@
     if (sendState !== 'idle') {
       return
     }
+    commitTyped(root)
     const current = getSession(session.id) ?? session
     if (variant === 'archive' && !canArchiveAfter(current)) {
       toastInfo($t('sendVariant.notAReply'))
@@ -428,9 +431,6 @@
     const sent = await sendSession(session.id, session, {
       scheduledAt,
       beforeClose: async () => {
-        if (handOff) {
-          emitArchiveAfterSend({ messageId: archiveId, delaySeconds: scheduledAt ? 0 : get(prefs).sendDelaySeconds })
-        }
         const calm = !get(prefs).reduceMotion
         if (calm) {
           await wait(Math.max(0, sendingShownMs - (performance.now() - started)))
@@ -439,6 +439,7 @@
         await wait(calm ? sentShownMs : 0)
       },
       afterSent: archiveId !== null && !handOff ? () => void import('../../lib/triage').then((m) => m.markAnsweredDone(archiveId)) : undefined,
+      archiveInMain: handOff ? archiveId : undefined,
     })
     if (!sent) {
       sendState = 'idle'
@@ -822,8 +823,9 @@
      composer itself is not something to focus. -->
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions a11y-interactive-supports-focus -->
 <div
+  bind:this={root}
   class="composer {layout}"
-  class:window={quick}
+  class:window={layout === 'window' || quick}
   class:minimized={docked && session.minimized}
   data-compose-id={session.id}
   role="dialog"
