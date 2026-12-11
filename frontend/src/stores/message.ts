@@ -45,6 +45,26 @@ export function noteBodyFailed(id: number): void {
   if (currentMessageId === id) bodyLoading.set(false)
 }
 
+let primed: { id: number; detail: Promise<MessageDetail> } | null = null
+
+/**
+ * primeMessage hands over a read of a message started before the pane could
+ * load it, so the next loadMessage of that id takes it instead of asking again.
+ * A primed read that fails is asked again.
+ */
+export function primeMessage(id: number, detail: Promise<MessageDetail>): void {
+  primed = { id, detail }
+}
+
+function readMessage(id: number): Promise<MessageDetail> {
+  const early = primed
+  primed = null
+  if (early?.id === id) {
+    return early.detail.catch(() => getMessage(id))
+  }
+  return getMessage(id)
+}
+
 /** Loads the selected detail and rereads once for updates received while opening. */
 export async function loadMessage(id: number): Promise<void> {
   const gen = ++generation
@@ -61,7 +81,7 @@ export async function loadMessage(id: number): Promise<void> {
   }
   let succeeded = false
   try {
-    const detail = await getMessage(id)
+    const detail = await readMessage(id)
     if (gen !== generation || request !== detailSequence) return
     applyDetail(detail)
     succeeded = true

@@ -213,6 +213,9 @@ function applyAll(p: UIPrefs): void {
 // initPrefs loads preferences, applies them, and keeps the theme in sync with
 // the os while in system mode. call once at startup.
 export async function initPrefs(): Promise<void> {
+  // the scheme is read while the prefs are, since neither waits on the other.
+  const schemeRead = systemColorScheme()
+  schemeRead.catch(() => undefined)
   const loaded = await getUIPrefs()
   prefs.set(loaded)
 
@@ -220,7 +223,7 @@ export async function initPrefs(): Promise<void> {
   // preference, so resolve it natively first; elsewhere this returns "" and the
   // media query is used. done before applyAll so the first paint is correct.
   try {
-    const scheme = await systemColorScheme()
+    const scheme = await schemeRead
     if (scheme === 'dark' || scheme === 'light') {
       setSystemSchemeOverride(scheme)
     }

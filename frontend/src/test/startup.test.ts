@@ -150,6 +150,21 @@ describe('startup imports', () => {
     }
   })
 
+  it.each([
+    'components/compose/Compose.svelte',
+    'components/compose/Composer2.svelte',
+    'components/detail/AttachmentPreview.svelte',
+    'components/detail/MoveDialog.svelte',
+    'components/detail/SnoozeDialog.svelte',
+    'components/detail/classic/MoveDialog.svelte',
+    'components/detail/classic/SnoozeDialog.svelte',
+  ])('the message window loads %s after the reader', (rel) => {
+    const reader = staticGraph('/src/MessageWindow.svelte')
+    const file = `/src/${rel}`
+    expect(file in sources).toBe(true)
+    expect(reader.files.has(file) ? chain(reader, file) : '').toBe('')
+  })
+
   it('reaches no heavy package statically', () => {
     for (const graph of [entry, main]) {
       const heavy = [...graph.packages].filter((p) => lazyPackages.some((h) => p === h || p.startsWith(h)))

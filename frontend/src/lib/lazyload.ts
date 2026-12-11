@@ -103,8 +103,14 @@ export const loadProjectsScreen = withStrings(['projects'], () => import('../com
 /** loadTasksScreen loads the tasks space. */
 export const loadTasksScreen = withStrings(['tasks'], () => import('../components/tasks/TasksScreen.svelte'))
 
+/** loadInboxRun loads the inbox run, the layer that goes through mail one at a time. */
+export const loadInboxRun = withStrings(['inboxrun'], () => import('../components/inboxrun/InboxRun.svelte'))
+
 /** loadNewsletterManager loads the newsletter overview. */
 export const loadNewsletterManager = withStrings(['newsletters'], () => import('../components/newsletters/NewsletterManager.svelte'))
+
+/** loadPrivacyReport loads the tracking report, which unsubscribes like the newsletter overview. */
+export const loadPrivacyReport = withStrings(['newsletters'], () => import('../components/privacy/PrivacyReport.svelte'))
 
 /** loadVaultDialogs loads the mail vault's dialogs. */
 export const loadVaultDialogs = withStrings(['vault'], () => import('../components/vault/VaultDialogs.svelte'))
