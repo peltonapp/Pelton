@@ -23,6 +23,7 @@
     insightsRanges,
     senderLabel,
     volumeBuckets,
+    type InsightsAccount,
     type InsightsPeople,
     type InsightsRange,
     type InsightsReply,
@@ -61,6 +62,14 @@
 
   function totalBytes(s: InsightsStorage): number {
     return s.accounts.reduce((sum, a) => sum + a.bytes, 0)
+  }
+
+  function mailboxName(a: InsightsAccount): string {
+    return a.local ? $t('insights.storage.local') : a.label || a.email
+  }
+
+  function mailboxAddress(a: InsightsAccount): string {
+    return a.local || mailboxName(a) === a.email ? '' : a.email
   }
 
   function dayText(day: string, opts: Intl.DateTimeFormatOptions): string {
@@ -123,27 +132,64 @@
   </button>
 </div>
 
+<div class="tiles">
+  {#await storage}
+    <div class="tile loading"><PieProgress size={18} label={$t('insights.loading')} /></div>
+  {:then s}
+    <div class="tile">
+      <span class="big"><CountUp value={totalBytes(s)} format={formatBytes} /></span>
+      <span class="caption">{$t('insights.storage.total')}</span>
+    </div>
+    <div class="tile">
+      <span class="big"><CountUp value={s.accounts.reduce((n, a) => n + a.count, 0)} /></span>
+      <span class="caption">{$t('insights.storage.messages')}</span>
+    </div>
+  {:catch}{/await}
+  {#await volume then v}
+    <div class="tile">
+      <span class="big"><CountUp value={sum(v, 'received')} /></span>
+      <span class="caption">{$t('insights.volume.received')}</span>
+    </div>
+    {#if v.hasSent}
+      <div class="tile">
+        <span class="big"><CountUp value={sum(v, 'sent')} /></span>
+        <span class="caption">{$t('insights.volume.sent')}</span>
+      </div>
+    {/if}
+  {:catch}{/await}
+  {#await people then p}
+    {#each [{ r: p.myReplies, key: 'mine' }, { r: p.theirReplies, key: 'theirs' }] as side (side.key)}
+      <div class="tile">
+        {#if side.r.available}
+          <span class="big">{replyText(side.r)}</span>
+          <span class="caption">{$t(`insights.replies.${side.key}`)}</span>
+          <span class="meta">{$t('insights.replies.over').replace('{n}', side.r.count.toLocaleString())}</span>
+        {:else}
+          <span class="caption">{$t(`insights.replies.${side.key}`)}</span>
+          <span class="meta">{$t('insights.replies.notEnough')}</span>
+        {/if}
+      </div>
+    {/each}
+  {:catch}{/await}
+</div>
+
 <Card title={$t('insights.storage.title')} id="insights-storage" bare>
   {#await storage}
     <div class="loading"><PieProgress size={18} label={$t('insights.loading')} /></div>
   {:then s}
-    <div class="figures">
-      <div class="figure">
-        <span class="big"><CountUp value={totalBytes(s)} format={formatBytes} /></span>
-        <span class="caption">{$t('insights.storage.total')}</span>
-      </div>
-      <div class="figure">
-        <span class="big"><CountUp value={s.accounts.reduce((n, a) => n + a.count, 0)} /></span>
-        <span class="caption">{$t('insights.storage.messages')}</span>
-      </div>
-    </div>
-    <div class="grid">
+    <div class="cards">
       {#each s.accounts as account (account.id)}
         <section class="panel">
-          <h4>
-            <span>{account.local ? $t('insights.storage.local') : account.label || account.email}</span>
-            <span class="meta">{formatBytes(account.bytes)}</span>
-          </h4>
+          <header class="card-head">
+            <span class="who">
+              <span class="name">{mailboxName(account)}</span>
+              {#if mailboxAddress(account)}<span class="meta addr">{mailboxAddress(account)}</span>{/if}
+            </span>
+            <span class="size">
+              <span class="name">{formatBytes(account.bytes)}</span>
+              <span class="meta">{$t('insights.messages').replace('{n}', account.count.toLocaleString())}</span>
+            </span>
+          </header>
           <RankList
             items={account.folders.slice(0, 8).map((f) => ({ key: String(f.id), label: f.name, sub: $t('insights.messages').replace('{n}', f.count.toLocaleString()), value: f.bytes }))}
             format={formatBytes}
@@ -151,6 +197,8 @@
           />
         </section>
       {/each}
+    </div>
+    <div class="grid">
       <section class="panel">
         <h4>{$t('insights.storage.senders')}</h4>
         <RankList
@@ -183,18 +231,6 @@
   {#await volume}
     <div class="loading"><PieProgress size={18} label={$t('insights.loading')} /></div>
   {:then v}
-    <div class="figures">
-      <div class="figure">
-        <span class="big"><CountUp value={sum(v, 'received')} /></span>
-        <span class="caption">{$t('insights.volume.received')}</span>
-      </div>
-      {#if v.hasSent}
-        <div class="figure">
-          <span class="big"><CountUp value={sum(v, 'sent')} /></span>
-          <span class="caption">{$t('insights.volume.sent')}</span>
-        </div>
-      {/if}
-    </div>
     {#if v.days.length === 0}
       <p class="empty">{$t('insights.volume.none')}</p>
     {:else}
@@ -231,22 +267,6 @@
         <h4>{$t('insights.people.writesYou')}</h4>
         <RankList items={personItems(p.writesYou)} empty={$t('insights.people.none')} />
       </section>
-    </div>
-    <div class="figures replies">
-      {#each [{ r: p.myReplies, key: 'mine' }, { r: p.theirReplies, key: 'theirs' }] as side (side.key)}
-        <div class="figure">
-          {#if side.r.available}
-            <span class="big">{replyText(side.r)}</span>
-            <span class="caption">
-              {$t(`insights.replies.${side.key}`)}
-              <span class="meta">{$t('insights.replies.over').replace('{n}', side.r.count.toLocaleString())}</span>
-            </span>
-          {:else}
-            <span class="caption">{$t(`insights.replies.${side.key}`)}</span>
-            <span class="meta">{$t('insights.replies.notEnough')}</span>
-          {/if}
-        </div>
-      {/each}
     </div>
   {:catch err}
     <p class="error" role="alert">{errorMessage(err)}</p>
@@ -290,17 +310,26 @@
     color: var(--text-secondary);
   }
 
-  .figures {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-6);
-    margin-bottom: var(--space-4);
+  .tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(calc(var(--space-6) * 6), 1fr));
+    gap: var(--space-3);
+    margin-bottom: var(--space-6);
   }
 
-  .figure {
+  .tile {
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+    padding: var(--space-4);
+    border: var(--hairline) solid var(--border-default);
+    border-radius: var(--radius-card);
+    background: var(--surface-raised);
+  }
+
+  .tile.loading {
+    align-items: center;
+    padding: var(--space-4);
   }
 
   .big {
@@ -325,6 +354,48 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(calc(var(--space-6) * 11), 1fr));
     gap: var(--space-4);
+  }
+
+  .cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(max(calc(var(--space-6) * 11), calc((100% - var(--space-4)) / 2)), 1fr));
+    gap: var(--space-4);
+    margin-bottom: var(--space-4);
+  }
+
+  .card-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4) var(--space-2);
+  }
+
+  .who,
+  .size {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .size {
+    align-items: flex-end;
+    flex-shrink: 0;
+  }
+
+  .name {
+    font-size: var(--fz-label);
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .addr {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .panel {
@@ -354,10 +425,6 @@
     padding: 0 0 var(--space-3);
     font-weight: var(--fw-regular);
     color: var(--text-secondary);
-  }
-
-  .replies {
-    margin-top: var(--space-5);
   }
 
   .empty,
