@@ -82,6 +82,8 @@
       document.documentElement.dataset.titlebar = 'mac'
     }
     try {
+      // the editor's code is fetched while the backend answers.
+      void import('./components/compose/RichEditor.svelte').catch(() => {})
       const taken = session ?? takeComposeSession<ComposeSession>(token).catch(() => null)
       await initPrefs()
       if (isMac && $prefs.design !== 'classic') {

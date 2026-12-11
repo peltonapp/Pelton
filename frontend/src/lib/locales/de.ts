@@ -13,6 +13,7 @@ const de: Record<string, string> = {
   'menu.exportPdf': 'Nachricht als PDF exportieren…',
   'menu.exportEml': 'Nachricht als .eml exportieren…',
   'messageList.bulk.exportEml': 'Ausgewählte Nachrichten als .eml exportieren…',
+  'messageList.bulk.more': 'Weitere Aktionen',
   'messageList.bulk.exportEmlCount': '{n} Nachrichten als .eml exportieren…',
   'export.eml.done': 'Nachricht exportiert.',
   'export.eml.doneCount': '{n} Nachrichten exportiert.',
@@ -1762,6 +1763,14 @@ const de: Record<string, string> = {
   'contacts.books.field.collection': 'Pfad des Adressbuchs',
   'contacts.harvest.toggle': 'Adressen aus Mail lernen',
   'contacts.harvest.hint': 'Die Autovervollständigung merkt sich jede Adresse, an die du schreibst oder von der du hörst. Ausgeschaltet bietet sie nur die Kontakte aus deinen Adressbüchern an.',
+  'whatsnew.count': '{count} Neuerungen',
+  'whatsnew.lead': 'Die größten zuerst, dann der Rest nach Thema. Wähle eine aus, um sie auszuprobieren.',
+  'whatsnew.highlights': 'Highlights',
+  'whatsnew.group.spaces': 'Bereiche',
+  'whatsnew.group.mail': 'Mail und Schreiben',
+  'whatsnew.group.reading': 'Lesen und Navigation',
+  'whatsnew.group.calendar': 'Kalender und Kontakte',
+  'whatsnew.group.privacy': 'Datenschutz und Sicherheit',
 }
 
 export default de
