@@ -243,6 +243,7 @@
           {#if hasName}
             <span dir="auto" class="from-name">{plainText(sender.name)}</span>
           {/if}
+          {#if compact}<span class="name-end" data-name-end></span>{/if}
           {#if below}
             <!-- the address is on the line under the name -->
           {:else if wholeAddress}
@@ -608,9 +609,18 @@
     max-width: 50%;
   }
 
-  .compact .from-name:last-child {
+  .compact .from-name:has(+ .name-end) {
     flex-shrink: 1;
     max-width: 100%;
+  }
+
+  .name-end {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .name-end:empty {
+    display: none;
   }
 
   .compact .addr-below {

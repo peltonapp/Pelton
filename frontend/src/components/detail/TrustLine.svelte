@@ -54,6 +54,13 @@
     }
   }
 
+  // a conversation card keeps a place for the mark right after the sender's
+  // name, which is what it vouches for.
+  function besideName(node: HTMLElement): { destroy: () => void } {
+    node.closest('header')?.querySelector('[data-name-end]')?.appendChild(node)
+    return { destroy: () => node.remove() }
+  }
+
   $: checking = ($replyCheck !== null && $replyCheck.detail.id === detail.id) || ($linkCheck !== null && $linkCheck.messageId === detail.id)
 </script>
 
@@ -67,6 +74,7 @@
         aria-haspopup="dialog"
         aria-expanded={inPopover}
         bind:this={markButton}
+        use:besideName
         use:tip={{ text: line }}
         on:click={() => toggle('passport')}
       >
