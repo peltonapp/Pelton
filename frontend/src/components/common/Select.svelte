@@ -14,8 +14,9 @@
   // opened. It is also moved to the end of <body>, because a fixed position is
   // only measured against the viewport while no ancestor carries a transform:
   // see lib/portal.ts.
-  import { createEventDispatcher, onDestroy, tick } from 'svelte'
-  import { IconChevronDown, IconCheck } from '@tabler/icons-svelte'
+  import { createEventDispatcher, getContext, onDestroy, tick } from 'svelte'
+  import { openPick, pickContext, searchableFrom } from '../../mobile/pick'
+  import { IconChevronDown, IconChevronRight, IconCheck } from '@tabler/icons-svelte'
   import { currentUIScale } from '../../theme/theme'
   import { placeBelow, popupMaxWidth, shiftInline } from '../../lib/popupplace'
   import { portal } from '../../lib/portal'
@@ -47,6 +48,26 @@
   export { extraClass as class }
 
   const dispatch = createEventDispatcher<{ change: string }>()
+
+  // the phone's settings screen sets this context: the list then opens as a
+  // page of its own instead of a popup.
+  const phone = getContext(pickContext) === true
+
+  function openPage(): void {
+    if (disabled) {
+      return
+    }
+    openPick({
+      title: ariaLabel ?? '',
+      items,
+      value,
+      searchable: options.length > searchableFrom,
+      onPick: (next) => {
+        value = next
+        dispatch('change', next)
+      },
+    })
+  }
 
   let open = false
   let buttonEl: HTMLButtonElement
@@ -242,6 +263,12 @@
   on:scroll|capture={() => open && place()}
 />
 
+{#if phone}
+  <button type="button" {id} class="select phone {extraClass}" {disabled} aria-label={ariaLabel} on:click={openPage}>
+    <span class="label">{label}</span>
+    <IconChevronRight size={16} stroke={1.8} class="chevron" />
+  </button>
+{:else}
 <button
   type="button"
   bind:this={buttonEl}
@@ -262,6 +289,7 @@
   {#if selectedDetail}<span class="detail">{selectedDetail}</span>{/if}
   <IconChevronDown size={14} stroke={1.8} class="chevron" />
 </button>
+{/if}
 
 {#if open}
   <div class="popup" use:portal>
@@ -333,6 +361,32 @@
     font: inherit;
     text-align: start;
     cursor: var(--cursor-action);
+  }
+
+  /* the row's value and a chevron, no box; an overlay makes the whole row the
+     tap target (the row is the positioned ancestor). */
+  .select.phone {
+    min-height: var(--target-min);
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    max-width: 100%;
+  }
+
+  .select.phone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .select.phone .label {
+    text-align: end;
+  }
+
+  .select.phone :global(.chevron) {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
   }
 
   .select:disabled {

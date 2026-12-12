@@ -1,4 +1,4 @@
-//go:build !windows && !linux
+//go:build !windows && (!linux || android)
 
 package desktop
 
@@ -19,6 +19,9 @@ const badgeCap = 999
 // zero. It waits on the main thread, so it must not be called from there; the
 // bound call that drives it never is.
 func (a *App) setPlatformBadge(count int) {
+	if mobileSetBadge(count) {
+		return
+	}
 	if a.dock == nil {
 		return
 	}

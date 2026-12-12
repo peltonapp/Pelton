@@ -12,6 +12,8 @@
   export let label: string = ''
   /** Keeps the arc running round the ring while the inside fills, for work that is under way and partly done. */
   export let busy: boolean = false
+  /** Shows each value at once, for a value that follows a finger. */
+  export let instant: boolean = false
 
   const radius = 5
   const circumference = 2 * Math.PI * radius
@@ -36,7 +38,7 @@
     <circle class="arc" cx="12" cy="12" r="10" />
   {/if}
   {#if value !== null}
-    <circle class="wedge" cx="12" cy="12" r={radius} stroke-dasharray={dash} />
+    <circle class="wedge" class:instant cx="12" cy="12" r={radius} stroke-dasharray={dash} />
   {/if}
 </svg>
 
@@ -61,6 +63,10 @@
     transform: rotate(-90deg);
     transform-origin: 50% 50%;
     transition: stroke-dasharray var(--motion-base) var(--ease-out);
+  }
+
+  .wedge.instant {
+    transition: none;
   }
 
   /* work of unknown length: a faint ring with a short arc running round it. */

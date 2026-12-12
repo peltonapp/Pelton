@@ -1,6 +1,8 @@
 <script lang="ts">
   // the List page: how the message list looks and behaves. the rows at the top
   // follow every choice below, and most choices are made by picture.
+  import { getContext } from 'svelte'
+  import { pickContext } from '../../../mobile/pick'
   import Card from '../ui/Card.svelte'
   import Row from '../ui/Row.svelte'
   import ChoiceCards from '../ui/ChoiceCards.svelte'
@@ -131,11 +133,14 @@
     { kind: 'filtered', label: 'settingsPanel.searchSort.filtered' },
   ]
 
+  // the phone lists every automatic search newest first.
+  const onPhone = getContext(pickContext) === true
+
   function searchSortItems(kind: SearchKind): SelectItem[] {
     return [
       {
         value: 'auto',
-        label: `${$t('settingsPanel.searchSort.auto')} (${$t(`messageList.search.sort.${automaticSort(kind)}`)})`,
+        label: `${$t('settingsPanel.searchSort.auto')} (${$t(`messageList.search.sort.${onPhone ? 'newest' : automaticSort(kind)}`)})`,
       },
       ...searchSorts.map((option) => ({ value: option, label: $t(`messageList.search.sort.${option}`) })),
     ]

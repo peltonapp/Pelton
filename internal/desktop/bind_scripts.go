@@ -16,6 +16,10 @@ import (
 
 var errScriptsUnavailable = errors.New("pelton: automations are not available")
 
+// errNotOnPhone refuses what the phone apps leave out: automations and
+// scripts, the AI providers and the MCP server.
+var errNotOnPhone = errors.New("pelton: this is not part of the phone app")
+
 // ScriptDTO is one script as the Automations space shows it. Blocks is the
 // block tree as JSON text, empty for a Lua script.
 type ScriptDTO struct {
@@ -427,6 +431,9 @@ func (a *App) CompileScriptBlocks(blocks, trigger string) (scripting.CompileResu
 
 // CheckScriptLua reports a syntax error in Lua, or "" when it parses.
 func (a *App) CheckScriptLua(source string) string {
+	if onMobile {
+		return errNotOnPhone.Error()
+	}
 	if err := scripting.CheckLua(source); err != nil {
 		return strings.TrimPrefix(err.Error(), "scripting: ")
 	}

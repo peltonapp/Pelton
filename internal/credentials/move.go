@@ -57,12 +57,12 @@ func CopyFrom(from string, k Known) (int, error) {
 // copyEntry copies one entry, and the chunk entries a chunked account secret
 // points at, when the current service lacks it.
 func copyEntry(from, name string) (int, error) {
-	if _, err := keyring.Get(service, name); err == nil {
+	if _, err := backend.Get(service, name); err == nil {
 		return 0, nil
 	} else if !errors.Is(err, keyring.ErrNotFound) {
 		return 0, fmt.Errorf("credentials: look up %s: %w", name, err)
 	}
-	value, err := keyring.Get(from, name)
+	value, err := backend.Get(from, name)
 	if errors.Is(err, keyring.ErrNotFound) {
 		return 0, nil
 	}
@@ -73,17 +73,17 @@ func copyEntry(from, name string) (int, error) {
 	if n, ok := chunkCount(value); ok {
 		for i := range n {
 			chunk := name + "." + strconv.Itoa(i)
-			part, err := keyring.Get(from, chunk)
+			part, err := backend.Get(from, chunk)
 			if err != nil {
 				return copied, fmt.Errorf("credentials: read chunk %d of %s under %s: %w", i, name, from, err)
 			}
-			if err := keyring.Set(service, chunk, part); err != nil {
+			if err := backend.Set(service, chunk, part); err != nil {
 				return copied, fmt.Errorf("credentials: write chunk %d of %s: %w", i, name, err)
 			}
 			copied++
 		}
 	}
-	if err := keyring.Set(service, name, value); err != nil {
+	if err := backend.Set(service, name, value); err != nil {
 		return copied, fmt.Errorf("credentials: write %s: %w", name, err)
 	}
 	return copied + 1, nil

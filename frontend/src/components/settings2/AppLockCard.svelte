@@ -12,6 +12,7 @@
   import { changeLockPassphrase, disableAppLock, enableAppLock, getLockState, lockNow } from '../../lib/api'
   import { errorMessage, toastInfo } from '../../stores/toast'
   import { t } from '../../lib/i18n'
+  import { lockAutoPrompt, setLockAutoPrompt } from '../../lib/lockprompt'
   import type { LockAuthResult, LockState } from '../../lib/types'
   import '../../theme/settings2-sieve.css'
 
@@ -196,6 +197,11 @@
     <Row id="app-lock-launch" label={$t('applock.settings.onLaunch')}>
       <ToggleSwitch checked={$prefs.appLockOnLaunch} label={$t('applock.settings.onLaunch')} on:change={(e) => setAppLockOnLaunch(e.detail)} />
     </Row>
+    {#if state?.method === 'system'}
+      <Row id="app-lock-auto-prompt" label={$t('applock.settings.autoPrompt')} hint={$t('applock.settings.autoPromptHint')}>
+        <ToggleSwitch checked={$lockAutoPrompt} label={$t('applock.settings.autoPrompt')} on:change={(e) => setLockAutoPrompt(e.detail)} />
+      </Row>
+    {/if}
     <Row id="app-lock-notifications" label={$t('applock.settings.hideNotifications')} hint={$t('applock.settings.hideNotificationsHint')}>
       <ToggleSwitch
         checked={$prefs.appLockHideNotifications}

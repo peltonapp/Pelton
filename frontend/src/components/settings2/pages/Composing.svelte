@@ -35,6 +35,7 @@
   import SendCheckSkeleton from '../skeletons/SendCheckSkeleton.svelte'
   import QuickComposeRows from '../QuickComposeRows.svelte'
   import { t } from '../../../lib/i18n'
+  import { isMobile } from '../../../lib/platform'
   import type { AfterReplySend, ComposeOpenIn, FollowUpInterval } from '../../../lib/types'
 
   $: openInOptions = [
@@ -137,7 +138,7 @@
 </Card>
 
 <Card title={$t('settingsPanel.category.sending')}>
-  <Row id="undo-send" label={$t('settingsPanel.label.undoSendWindow')} hint={$t('settingsPanel.hint.undoSend')}>
+  <Row id="undo-send" label={$t('settingsPanel.label.undoSendWindow')} hint={$t(isMobile() ? 'mobile.undoSendHint' : 'settingsPanel.hint.undoSend')}>
     <SendDelayPreview slot="preview" seconds={$prefs.sendDelaySeconds} />
     <Select
       value={String($prefs.sendDelaySeconds)}

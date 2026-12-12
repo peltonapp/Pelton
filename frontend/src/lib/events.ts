@@ -33,6 +33,7 @@ export const EventNames = {
   syncProgress: 'sync:progress',
   syncState: 'sync:state',
   accountSyncState: 'sync:accounts',
+  transferProgress: 'transfer:progress',
   outboxChanged: 'outbox:changed',
   outboxLog: 'outbox:log',
   menu: 'menu:action',
@@ -59,6 +60,7 @@ export const EventNames = {
   icsOpen: 'calendar:open-files',
   taskReminder: 'tasks:reminder',
   followUpsChanged: 'followups:changed',
+  energySaving: 'energy:saving',
   promisesChanged: 'promises:changed',
   privacyChanged: 'privacy:changed',
   focusChanged: 'focus:changed',
@@ -215,6 +217,14 @@ export interface MailBodyFailedEvent {
   messageId: number
 }
 
+/** Payload of the transfer progress event: how many mailboxes of a scanned transfer are added, and which failed. */
+export interface TransferProgressEvent {
+  added: number
+  total: number
+  failed: string[]
+  done: boolean
+}
+
 /** Payload of the sync state event: whether background sync is running, and the error that ended it, if any. */
 export interface SyncStateEvent {
   running: boolean
@@ -355,6 +365,11 @@ export function onSyncState(cb: (e: SyncStateEvent) => void): Unsubscribe {
   return EventsOn(EventNames.syncState, (e: SyncStateEvent) => cb(e))
 }
 
+/** Fires while the phone adds the mailboxes of a scanned transfer. */
+export function onTransferProgress(cb: (e: TransferProgressEvent) => void): Unsubscribe {
+  return EventsOn(EventNames.transferProgress, (e: TransferProgressEvent) => cb(e))
+}
+
 // onAccountSyncState fires when a sync run ends, with each account's outcome.
 export function onAccountSyncState(cb: (e: AccountSyncStateEvent) => void): Unsubscribe {
   return EventsOn(EventNames.accountSyncState, (e: AccountSyncStateEvent) => cb(e))
@@ -462,6 +477,12 @@ export function onProfileChanged(cb: () => void): Unsubscribe {
 // or discarded, so the approval queue matches what is stored.
 export function onAgentProposals(cb: () => void): Unsubscribe {
   return EventsOn(EventNames.agentProposals, () => cb())
+}
+
+// onEnergySaving fires when a phone starts or stops saving energy (Low Power
+// Mode or Battery Saver).
+export function onEnergySaving(cb: (active: boolean) => void): Unsubscribe {
+  return EventsOn(EventNames.energySaving, (e: { active: boolean }) => cb(e.active))
 }
 
 // onOpenMessage fires when something outside the ui asks for one message to be
