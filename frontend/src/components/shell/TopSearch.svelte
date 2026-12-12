@@ -53,11 +53,24 @@
   onMount(() => {
     void loadRecentSearches()
     document.addEventListener('pointerdown', onOutside, true)
+    window.addEventListener('blur', onFrameClick)
   })
   onDestroy(() => {
     clearTimeout(peopleTimer)
     document.removeEventListener('pointerdown', onOutside, true)
+    window.removeEventListener('blur', onFrameClick)
   })
+
+  // a click in a mail's body lands in its frame and never reaches this
+  // document; the window losing focus to a frame is how it shows here.
+  function onFrameClick(): void {
+    setTimeout(() => {
+      if (document.activeElement?.tagName === 'IFRAME') {
+        open = false
+        picking = null
+      }
+    })
+  }
 
   $: text = $searchDraft.text
   $: chips = $searchDraft.chips

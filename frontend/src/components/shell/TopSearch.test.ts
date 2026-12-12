@@ -106,6 +106,21 @@ describe('TopSearch', () => {
     expect(api.setSetting).toHaveBeenCalledWith('recent_searches', '[]')
   })
 
+  it('closes the menu on a click in a mail body', async () => {
+    recentSearches.set([{ text: 'invoice', chips: [] }])
+    const user = userEvent.setup()
+    render(TopSearch)
+    await user.click(screen.getByRole('combobox'))
+    expect(screen.getByRole('option', { name: /invoice/ })).toBeInTheDocument()
+
+    const frame = document.createElement('iframe')
+    document.body.appendChild(frame)
+    frame.focus()
+    window.dispatchEvent(new Event('blur'))
+    await waitFor(() => expect(screen.queryByRole('option', { name: /invoice/ })).toBeNull())
+    frame.remove()
+  })
+
   it('clears the search on the second escape', async () => {
     const user = userEvent.setup()
     render(TopSearch)
