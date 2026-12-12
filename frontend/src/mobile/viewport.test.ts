@@ -26,4 +26,16 @@ describe('watchViewport', () => {
     expect(el.style.height).toBe(`${window.visualViewport ? Math.round(window.visualViewport.height) : window.innerHeight}px`)
     stop()
   })
+
+  it('moves with a keyboard the app announces', () => {
+    const el = document.createElement('div')
+    const stop = watchViewport(el)
+    window.dispatchEvent(new CustomEvent('pelton-keyboard', { detail: { height: 300, duration: 250 } }))
+    expect(el.style.height).toBe(`${window.innerHeight - 300}px`)
+    expect(el.style.top).toBe('0px')
+    expect(el.style.transition).toContain('250ms')
+    window.dispatchEvent(new CustomEvent('pelton-keyboard', { detail: { height: 0, duration: 250 } }))
+    expect(el.style.height).toBe(`${window.innerHeight}px`)
+    stop()
+  })
 })

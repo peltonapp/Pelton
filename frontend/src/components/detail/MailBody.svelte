@@ -463,18 +463,57 @@
     return Math.hypot(a.screenX - b.screenX, a.screenY - b.screenY)
   }
 
-  // the zoomed mail scrolls sideways in its holder; the middle of what is in
-  // view stays in the middle.
-  function setPinch(next: number): void {
+  // where between the two fingers the mail is held, as a share of its width
+  // and height.
+  function touchMiddle(event: TouchEvent): { x: number; y: number } {
+    const a = event.touches[0]
+    const b = event.touches[1]
+    const width = frame?.contentDocument?.documentElement.clientWidth || 1
+    return { x: (a.clientX + b.clientX) / 2 / width, y: (a.clientY + b.clientY) / 2 / Math.max(frameHeight, 1) }
+  }
+
+  function pageScroller(from: HTMLElement): HTMLElement | null {
+    for (let node = from.parentElement; node; node = node.parentElement) {
+      const flow = getComputedStyle(node).overflowY
+      if ((flow === 'auto' || flow === 'scroll') && node.scrollHeight > node.clientHeight) {
+        return node
+      }
+    }
+    return null
+  }
+
+  // where the scrolling is headed while zoom steps are still being laid out.
+  let panTo: { left: number; top: number; run: number } | null = null
+  let panRun = 0
+
+  // the zoomed mail scrolls sideways in its holder and up and down with the
+  // page; the place under the fingers stays under them.
+  function setPinch(next: number, at: { x: number; y: number } = { x: 0.5, y: 0.5 }): void {
     const zoom = Math.min(pinchMax, Math.max(1, next))
     const pan = frame?.parentElement
     if (zoom === pinch || !pan) {
       return
     }
-    const middle = (pan.scrollLeft + pan.clientWidth / 2) * (zoom / pinch)
+    const page = pageScroller(pan)
+    const grown = zoom - pinch
+    const run = ++panRun
+    panTo = {
+      left: (panTo?.left ?? pan.scrollLeft) + at.x * fitRoom * grown,
+      top: (panTo?.top ?? page?.scrollTop ?? 0) + (at.y * frameHeight * fitScale * grown) / currentUIScale(),
+      run,
+    }
     pinch = zoom
     void tick().then(() => {
-      pan.scrollLeft = middle - pan.clientWidth / 2
+      if (!panTo) {
+        return
+      }
+      pan.scrollLeft = panTo.left
+      if (page) {
+        page.scrollTop = panTo.top
+      }
+      if (panTo.run === run) {
+        panTo = null
+      }
     })
   }
 
@@ -498,7 +537,7 @@
           return
         }
         event.preventDefault()
-        setPinch((pinchFrom.zoom * touchGap(event)) / pinchFrom.gap)
+        setPinch((pinchFrom.zoom * touchGap(event)) / pinchFrom.gap, touchMiddle(event))
       },
       { passive: false },
     )
@@ -516,6 +555,13 @@
     const root = frame?.contentDocument?.documentElement
     const room = frame?.parentElement?.clientWidth ?? 0
     if (!fit || !root || room <= 0) {
+      return
+    }
+    // a width taken for another room is measured again: the frame goes back
+    // to the room's width first, and the next look reads what the mail needs.
+    if (fitWidth > 0 && Math.abs(room - fitRoom) > 1) {
+      fitRoom = room
+      fitWidth = 0
       return
     }
     fitRoom = room
@@ -560,6 +606,9 @@
     measure()
     resizeObserver = new ResizeObserver(() => measure())
     resizeObserver.observe(body)
+    if (fit && frame.parentElement) {
+      resizeObserver.observe(frame.parentElement)
+    }
     // a fresh srcdoc replaces the document, so any badges from the previous
     // render are gone and have to be put back.
     decorateLinks(get(linkVerdicts), suspectLinks)

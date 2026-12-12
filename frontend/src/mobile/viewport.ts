@@ -31,13 +31,24 @@ export function stopPinchZoom(doc: Document = document): () => void {
   }
 }
 
+// close to the curve the iOS keyboard itself moves on.
+const keyboardEase = 'cubic-bezier(0.17, 0.59, 0.4, 0.77)'
+
 /**
  * watchViewport sizes and places an element to the visual viewport as the
  * keyboard comes and goes. Returns the cleanup.
  */
 export function watchViewport(el: HTMLElement): () => void {
   const view = window.visualViewport ?? null
+  // the keyboard's height as the app's native side announced it, or null
+  // where nothing announces it and the visual viewport is all there is.
+  let keys: number | null = null
   const apply = (): void => {
+    if (keys !== null) {
+      el.style.height = `${Math.max(0, window.innerHeight - keys)}px`
+      el.style.top = '0px'
+      return
+    }
     const { height, top } = fitArea(view, window.innerHeight)
     if (height > 0) {
       el.style.height = `${height}px`
@@ -47,6 +58,18 @@ export function watchViewport(el: HTMLElement): () => void {
       el.style.removeProperty('top')
     }
   }
+  // announced before the keyboard moves, with how long it takes, so the
+  // interface moves with it instead of jumping once it has arrived.
+  const onKeyboard = (event: Event): void => {
+    const detail = (event as CustomEvent<{ height?: unknown; duration?: unknown }>).detail
+    if (typeof detail?.height !== 'number' || typeof detail.duration !== 'number') {
+      return
+    }
+    keys = Math.max(0, detail.height)
+    el.style.transition = detail.duration > 0 ? `height ${detail.duration}ms ${keyboardEase}` : ''
+    apply()
+  }
+  window.addEventListener('pelton-keyboard', onKeyboard)
   apply()
   // a size read while the app was covered or in the background is measured
   // again once it is in front.
@@ -59,6 +82,7 @@ export function watchViewport(el: HTMLElement): () => void {
   document.addEventListener('visibilitychange', apply)
   return () => {
     window.clearTimeout(settle)
+    window.removeEventListener('pelton-keyboard', onKeyboard)
     view?.removeEventListener('resize', apply)
     view?.removeEventListener('scroll', apply)
     window.removeEventListener('resize', apply)

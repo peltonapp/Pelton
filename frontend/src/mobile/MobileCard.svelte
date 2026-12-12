@@ -54,7 +54,15 @@
 </script>
 
 <article class="card" class:open class:unread={!message.seen}>
-  <button type="button" class="head" class:fixed={alone} aria-expanded={alone ? undefined : open} on:click={() => !alone && dispatch('toggle', message.id)}>
+  <!-- svelte-ignore a11y-no-static-element-interactions -->
+  <svelte:element
+    this={alone ? 'div' : 'button'}
+    type={alone ? undefined : 'button'}
+    class="head"
+    class:fixed={alone}
+    aria-expanded={alone ? undefined : open}
+    on:click={() => !alone && dispatch('toggle', message.id)}
+  >
     <Avatar name={message.fromName} email={message.fromAddress} size={open ? 40 : 32} />
     <span class="who">
       <span class="line">
@@ -68,7 +76,7 @@
         <span class="snippet">{message.snippet}</span>
       {/if}
     </span>
-  </button>
+  </svelte:element>
 
   {#if open}
     <div class="content">

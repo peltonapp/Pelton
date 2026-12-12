@@ -13,6 +13,7 @@
   import { fill, passportLine, passportTone } from '../lib/passport'
   import { linkCheck, loadTrust, passports, replyCheck, shields } from '../stores/trust'
   import { haptic } from './native'
+  import { errorMessage, toastError, toastSuccess } from '../stores/toast'
   import type { MessageDetail } from '../lib/types'
 
   /** The open message. */
@@ -43,6 +44,16 @@
     haptic('light')
     open = true
   }
+
+  async function copyAddress(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(address)
+      haptic('light')
+      toastSuccess($t('detail.header.addressCopied'))
+    } catch (err) {
+      toastError(errorMessage(err))
+    }
+  }
 </script>
 
 <div class="from">
@@ -51,7 +62,7 @@
       <Ph svg={icon} size={20} />
     </button>
   {/if}
-  <span class="address selectable">{address}</span>
+  <button type="button" class="address" title={$t('detail.header.copyAddress')} on:click={copyAddress}>{address}</button>
 </div>
 {#if passport && !quiet}
   <button type="button" class="reason {tone}" aria-haspopup="dialog" on:click={show}>{line}</button>
@@ -87,9 +98,20 @@
 
   .address {
     min-width: 0;
+    min-height: var(--target-min);
+    padding: 0;
+    border: none;
+    background: transparent;
+    font: inherit;
     font-size: var(--fz-label);
     color: var(--text-tertiary);
+    text-align: start;
     overflow-wrap: anywhere;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .address:active {
+    color: var(--text-secondary);
   }
 
   .mark {

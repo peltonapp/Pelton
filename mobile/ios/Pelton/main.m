@@ -22,6 +22,7 @@
     BOOL launched = [super application:application didFinishLaunchingWithOptions:launchOptions];
     PeltonNotificationsInstall();
     PeltonBackgroundRegister();
+    PeltonKeyboardInstall();
     return launched;
 }
 

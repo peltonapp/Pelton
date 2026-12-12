@@ -18,6 +18,10 @@ void PeltonBackgroundRegister(void);
 void PeltonPrivacyCoverShow(UIWindow *window);
 void PeltonPrivacyCoverHide(void);
 
+// PeltonKeyboardInstall tells the page about the keyboard before it moves and
+// keeps the web view from scrolling under it.
+void PeltonKeyboardInstall(void);
+
 // Called from Go.
 void pelton_ios_post_notification(const char *json);
 int pelton_ios_notification_status(void);

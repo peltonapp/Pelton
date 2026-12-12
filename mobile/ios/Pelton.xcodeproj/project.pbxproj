@@ -14,6 +14,7 @@
 		5E1700000000000000000015 /* PeltonPrivacyCover.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000005 /* PeltonPrivacyCover.m */; };
 		5E1700000000000000000016 /* PeltonScanner.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E170000000000000000000F /* PeltonScanner.m */; };
 		5E1700000000000000000017 /* PeltonPreview.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000010 /* PeltonPreview.m */; };
+		5E1800000000000000000017 /* PeltonKeyboard.m in Sources */ = {isa = PBXBuildFile; fileRef = 5E1800000000000000000010 /* PeltonKeyboard.m */; };
 		5E1700000000000000000018 /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000008 /* LaunchScreen.storyboard */; };
 		5E1700000000000000000019 /* Pelton.icon in Resources */ = {isa = PBXBuildFile; fileRef = 5E1700000000000000000009 /* Pelton.icon */; };
 		5E170000000000000000001A /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5E170000000000000000000A /* PrivacyInfo.xcprivacy */; };
@@ -28,6 +29,7 @@
 		5E1700000000000000000005 /* PeltonPrivacyCover.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeltonPrivacyCover.m; sourceTree = "<group>"; };
 		5E170000000000000000000F /* PeltonScanner.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeltonScanner.m; sourceTree = "<group>"; };
 		5E1700000000000000000010 /* PeltonPreview.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeltonPreview.m; sourceTree = "<group>"; };
+		5E1800000000000000000010 /* PeltonKeyboard.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = PeltonKeyboard.m; sourceTree = "<group>"; };
 		5E1700000000000000000006 /* PeltonNative.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = PeltonNative.h; sourceTree = "<group>"; };
 		5E1700000000000000000007 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		5E1700000000000000000008 /* LaunchScreen.storyboard */ = {isa = PBXFileReference; lastKnownFileType = file.storyboard; path = LaunchScreen.storyboard; sourceTree = "<group>"; };
@@ -72,6 +74,7 @@
 				5E1700000000000000000005 /* PeltonPrivacyCover.m */,
 				5E170000000000000000000F /* PeltonScanner.m */,
 				5E1700000000000000000010 /* PeltonPreview.m */,
+				5E1800000000000000000010 /* PeltonKeyboard.m */,
 				5E1700000000000000000007 /* Info.plist */,
 				5E170000000000000000000A /* PrivacyInfo.xcprivacy */,
 				5E1700000000000000000008 /* LaunchScreen.storyboard */,
@@ -207,6 +210,7 @@
 				5E1700000000000000000015 /* PeltonPrivacyCover.m in Sources */,
 				5E1700000000000000000016 /* PeltonScanner.m in Sources */,
 				5E1700000000000000000017 /* PeltonPreview.m in Sources */,
+				5E1800000000000000000017 /* PeltonKeyboard.m in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
