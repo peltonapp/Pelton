@@ -42,7 +42,10 @@
     return account.local ? $t('sidebar.localFolders') : accountLabel(account)
   }
 
-  $: activeView = !$activeSearch && $selection.kind === 'view' ? $selection.view : null
+  // with several mailboxes a name alone does not say which address it is.
+  $: several = ($sidebar.data?.accounts ?? []).filter((a) => !a.local).length > 1
+
+  $: activeView =!$activeSearch && $selection.kind === 'view' ? $selection.view : null
   $: activeFolder = !$activeSearch && $selection.kind === 'folder' ? $selection.folderId : null
 
   // while a drag from the list's left edge pulls the drawer out, it follows
@@ -118,7 +121,12 @@
         </section>
         {#each $sidebar.data.accounts as account (account.id)}
           <section>
-            <h3>{accountName(account)}</h3>
+            <h3>
+              {accountName(account)}
+              {#if several && !account.local && accountName(account) !== account.email}
+                <span class="address">({account.email})</span>
+              {/if}
+            </h3>
             <ul>
               {#each folderRows($sidebar.data.foldersByAccount[account.id] ?? []) as row (row.folder.id)}
                 {@const count = folderCount(row.folder)}
@@ -193,6 +201,14 @@
     align-items: center;
     min-height: var(--mobile-bar-height);
     padding: 0 var(--space-2) 0 var(--pane-pad);
+  }
+
+  h3 .address {
+    font-weight: var(--fw-regular);
+    color: var(--text-tertiary);
+    text-transform: none;
+    letter-spacing: normal;
+    overflow-wrap: anywhere;
   }
 
   h2 {
