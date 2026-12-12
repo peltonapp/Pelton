@@ -764,7 +764,6 @@
       anchor={actionsAt}
       at={touchAt}
       on:close={() => (actionsFor = null)}
-      on:list={() => (actionsAt = null)}
     />
   {:else}
     <MobileSheet label={actionsFor.subject || $t('messageList.noSubject')} actions={rowActions(actionsFor)} on:close={() => (actionsFor = null)} />

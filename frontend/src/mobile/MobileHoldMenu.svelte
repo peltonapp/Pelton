@@ -84,7 +84,7 @@
 <script lang="ts">
   // the choices for a held row, fanned out around the finger that holds it.
   // The finger stays down: sliding toward a choice lights it and names it, and
-  // letting go there runs it. Letting go without one asks for the plain list.
+  // letting go there runs it. Letting go without one closes the menu.
   import { createEventDispatcher, onMount } from 'svelte'
   import { fade } from 'svelte/transition'
   import Ph from '../components/common/Ph.svelte'
@@ -102,7 +102,7 @@
   /** Where the finger is on screen. */
   export let at: { x: number; y: number }
 
-  const dispatch = createEventDispatcher<{ close: void; list: void }>()
+  const dispatch = createEventDispatcher<{ close: void }>()
   const radius = 96
   const size = 54
   const step = 39 * toRad
@@ -147,14 +147,14 @@
     if (chosen >= 0 && actions[chosen]) {
       choose(actions[chosen])
     } else {
-      dispatch('list')
+      dispatch('close')
     }
   }
 
   function onCancel(): void {
     if (held) {
       held = false
-      dispatch('list')
+      dispatch('close')
     }
   }
 
