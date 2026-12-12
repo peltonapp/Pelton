@@ -30,24 +30,32 @@
     accountProxyPasswordStored,
     testAccountRoute,
     getProxyConfig,
+    accountSizes,
   } from '../../lib/api'
+  import Avatar from '../common/Avatar.svelte'
   import CertificateReview from '../common/CertificateReview.svelte'
   import AddMailboxDialog from '../wizard/AddMailboxDialog.svelte'
   import AccountRouteFields from '../common/AccountRouteFields.svelte'
   import { routeSummary } from '../../lib/proxyroute'
-  import { viewColors } from '../../lib/viewicons'
+  import { viewColors, viewColorCss } from '../../lib/viewicons'
   import { refreshSidebar } from '../../stores/accounts'
   import { prefs } from '../../stores/prefs'
   import { missingPassword, askForPassword, refreshMissingPasswords } from '../../stores/passwordprompt'
   import { retrySync } from '../../stores/syncfailures'
   import { errorMessage, toastError, toastSuccess, pushAction } from '../../stores/toast'
-  import { accountLabel } from '../../lib/format'
+  import { accountLabel, formatBytes } from '../../lib/format'
   import { connectionSummary } from '../../lib/connection'
   import type { Account, ProxyConfig, TLSMode, UntrustedCert } from '../../lib/types'
   import { t } from '../../lib/i18n'
 
+  // detailed rows add the mailbox's picture and its size on this computer.
+  export let detailed = false
+
   let accounts: Account[] = []
   let loading = true
+  // bytes per account id, null while loading. A failed load leaves it empty,
+  // so the rows simply show no size.
+  let sizes: Map<number, number> | null = null
   let editingId: number | null = null
   let confirmingId: number | null = null
   let saving = false
@@ -125,11 +133,23 @@
     loading = true
     try {
       accounts = await listAccounts()
+      if (detailed) {
+        void loadSizes()
+      }
       await refreshMissingPasswords()
     } catch (err) {
       toastError(errorMessage(err))
     } finally {
       loading = false
+    }
+  }
+
+  async function loadSizes(): Promise<void> {
+    sizes = null
+    try {
+      sizes = await accountSizes()
+    } catch {
+      sizes = new Map()
     }
   }
 
@@ -454,10 +474,28 @@
     {#each accounts as account (account.id)}
       {@const summary = connectionSummary(account, $t('sidebar.localFolders'))}
       <li>
+        {#if detailed}
+          <span class="pic" class:ringed={!!account.color} style={account.color ? `--ring:${viewColorCss(account.color)}` : undefined}>
+            <Avatar name={accountLabel(account)} email={account.email} size={32} remote={false} />
+          </span>
+        {/if}
         <div class="who">
           <span class="name">{accountLabel(account)}</span>
           {#if accountLabel(account) !== account.email}<span class="addr">{account.email}</span>{/if}
-          {#if summary !== accountLabel(account)}<span class="addr">{summary}</span>{/if}
+          {#if detailed}
+            <span class="meta">
+              {#if summary !== accountLabel(account)}<span>{summary}</span>{/if}
+              {#if sizes === null}
+                <span class="size-pending" aria-hidden="true"></span>
+              {:else if sizes.has(account.id)}
+                <span class="size" title={$t('mailboxes.sizeHint')}>
+                  {$t('mailboxes.size').replace('{size}', formatBytes(sizes.get(account.id) ?? 0))}
+                </span>
+              {/if}
+            </span>
+          {:else if summary !== accountLabel(account)}
+            <span class="addr">{summary}</span>
+          {/if}
         </div>
         {#if $missingPassword.has(account.id)}
           <button
@@ -852,6 +890,41 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .pic {
+    display: inline-flex;
+    flex-shrink: 0;
+    border-radius: 999px;
+  }
+  .pic.ringed {
+    box-shadow: 0 0 0 calc(var(--hairline) * 2) var(--surface-base), 0 0 0 calc(var(--hairline) * 4) var(--ring);
+  }
+
+  .meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    column-gap: var(--space-2);
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
+    min-width: 0;
+  }
+  .meta > span + span::before {
+    content: '·';
+    margin-inline-end: var(--space-2);
+  }
+  .size {
+    font-variant-numeric: tabular-nums;
+  }
+  .size-pending {
+    width: calc(var(--space-6) * 3);
+    height: 0.8em;
+    border-radius: var(--radius-control);
+    background: var(--surface-sunken);
+  }
+  .meta > .size-pending::before {
+    content: none;
   }
 
   .icon {

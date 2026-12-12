@@ -293,6 +293,7 @@ func vaultProbes(f *vaultFixture) map[string]func() (any, error) {
 var vaultExempt = map[string]string{
 	// accounts, servers and settings: no message content.
 	"AccountOAuthProvider": "account settings", "AccountSyncStates": "sync state per account",
+	"AccountSizes":            "byte totals per account, vault folders left out",
 	"AccountsNeedingPassword": "account list", "AddCalendarAccount": "calendar account", "AddOAuthAccount": "account",
 	"AddPasswordAccount": "account", "AllAccounts": "account list", "CheckAccountPassword": "account",
 	"ListAccounts": "account list", "ListCalendarAccounts": "calendar accounts", "UpdateAccount": "account",

@@ -9,6 +9,7 @@
   import { onDestroy, onMount, tick } from 'svelte'
   import { IconMinus, IconPlus, IconArrowsHorizontal, IconTextRecognition, IconPlayerStop, IconCheck } from '@tabler/icons-svelte'
   import type { PDFDocumentProxy, PDFPageProxy, RenderTask, TextLayer } from 'pdfjs-dist/legacy/build/pdf.mjs'
+  import PieProgress from '../common/PieProgress.svelte'
   import { t, locale } from '../../lib/i18n'
   import { prefs } from '../../stores/prefs'
   import { errorMessage, toastError } from '../../stores/toast'
@@ -365,12 +366,20 @@
           <span class="ocr-status">
             {$t('detail.attachments.ocrRunning').replace('{page}', String(ocrProgress)).replace('{count}', String(scanned.length))}
           </span>
-          <span class="ocr-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(ocrDone * 100)}>
-            <span class="fill" style={`width:${ocrDone * 100}%`}></span>
-          </span>
-          <button type="button" class="zbtn" title={$t('detail.attachments.ocrStop')} aria-label={$t('detail.attachments.ocrStop')} on:click={() => (ocrStop = true)}>
-            <IconPlayerStop size={14} stroke={1.8} />
-          </button>
+          {#if $prefs.design === 'classic'}
+            <span class="ocr-progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow={Math.round(ocrDone * 100)}>
+              <span class="fill" style={`width:${ocrDone * 100}%`}></span>
+            </span>
+            <button type="button" class="zbtn" title={$t('detail.attachments.ocrStop')} aria-label={$t('detail.attachments.ocrStop')} on:click={() => (ocrStop = true)}>
+              <IconPlayerStop size={14} stroke={1.8} />
+            </button>
+          {:else}
+            <PieProgress value={ocrDone} size={16} label={$t('detail.attachments.ocr')} />
+            <button type="button" class="tbtn" title={$t('detail.attachments.ocrStop')} aria-label={$t('detail.attachments.ocrStop')} on:click={() => (ocrStop = true)}>
+              <IconPlayerStop size={14} stroke={1.8} />
+              {$t('detail.attachments.ocrStop')}
+            </button>
+          {/if}
         {:else if ocrState === 'done'}
           <span class="ocr-status"><IconCheck size={14} stroke={1.8} />{$t('detail.attachments.ocrDone')}</span>
         {:else}

@@ -223,6 +223,16 @@ export function senderParts(name: string, address: string): SenderParts {
   return { name: displayName(name || s.slice(0, lt), bare), address: bare }
 }
 
+/**
+ * contactName returns the person's name from a stored name that may still
+ * carry the address ("Foo <foo@x.com>") or quotes, or '' when nothing but the
+ * address is left.
+ */
+export function contactName(name: string, email: string): string {
+  const cleaned = displayName(name.replace(/<[^>]*>/g, ' '), '').replace(/\s+/g, ' ').trim()
+  return cleaned.toLowerCase() === email.toLowerCase() ? '' : cleaned
+}
+
 // AccountNames is the part of an Account that names it. Taking the fields
 // rather than the whole account keeps this usable from the wizard, which is
 // still building one.
@@ -244,6 +254,24 @@ export function accountLabel(account: AccountNames): string {
     return account.localLabel.trim()
   }
   return account.displayName.trim() || account.email
+}
+
+/**
+ * accountDetail is the address to show beside a mailbox's name, or an empty
+ * string when the name already is the address.
+ */
+export function accountDetail(account: AccountNames): string {
+  return accountLabel(account) === account.email ? '' : account.email
+}
+
+/**
+ * accountOption is a picker entry for a mailbox: its name plus the address
+ * that tells it apart from other mailboxes with the same name.
+ */
+export function accountOption(account: AccountNames & { id: number }): { value: string; label: string; detail?: string } {
+  const detail = accountDetail(account)
+  const option = { value: String(account.id), label: accountLabel(account) }
+  return detail ? { ...option, detail } : option
 }
 
 // TextSegment is one piece of linkified plain text: either literal text to

@@ -35,7 +35,6 @@
   .projects {
     display: flex;
     flex-direction: column;
-    gap: 1px;
     margin: var(--space-2) 0 var(--space-3);
   }
 

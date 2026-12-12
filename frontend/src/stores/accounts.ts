@@ -28,16 +28,45 @@ export const sidebar = writable<AsyncState<SidebarData>>(idle())
 export async function loadSidebar(): Promise<void> {
   sidebar.update((s) => loading(s))
   try {
+    // the views and the pinned folders do not depend on the accounts, so the
+    // three reads run side by side.
+    const [{ accounts, foldersByAccount }, views, pinned] = await Promise.all([
+      loadAccountFolders(),
+      listUnifiedViews(),
+      listPinnedFolders(),
+    ])
+    sidebar.set(ready({ accounts, foldersByAccount, views, pinned }))
+  } catch (err) {
+    sidebar.set(failed(errorMessage(err)))
+  }
+}
+
+async function loadAccountFolders(): Promise<{ accounts: Account[]; foldersByAccount: Record<number, Folder[]> }> {
+  const accounts = await listAccounts()
+  const foldersByAccount: Record<number, Folder[]> = {}
+  await Promise.all(
+    accounts.map(async (acc) => {
+      foldersByAccount[acc.id] = await listFolders(acc.id)
+    }),
+  )
+  return { accounts, foldersByAccount }
+}
+
+// loadComposeAccounts fills the sidebar store with what a window of its own
+// needs: the accounts, which resolve once they are read, and each account's
+// folders after that without holding the caller up. It skips the unified views
+// and the pinned folders, which count every message in the store.
+export async function loadComposeAccounts(): Promise<void> {
+  try {
     const accounts = await listAccounts()
     const foldersByAccount: Record<number, Folder[]> = {}
-    await Promise.all(
+    sidebar.set(ready({ accounts, foldersByAccount, views: [], pinned: [] }))
+    void Promise.all(
       accounts.map(async (acc) => {
-        foldersByAccount[acc.id] = await listFolders(acc.id)
+        const folders = await listFolders(acc.id)
+        sidebar.update((s) => (s.data ? ready({ ...s.data, foldersByAccount: { ...s.data.foldersByAccount, [acc.id]: folders } }) : s))
       }),
-    )
-    const views = await listUnifiedViews()
-    const pinned = await listPinnedFolders()
-    sidebar.set(ready({ accounts, foldersByAccount, views, pinned }))
+    ).catch(() => undefined)
   } catch (err) {
     sidebar.set(failed(errorMessage(err)))
   }

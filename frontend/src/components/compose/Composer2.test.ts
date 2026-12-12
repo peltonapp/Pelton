@@ -100,6 +100,20 @@ describe('Composer2', () => {
     await vi.waitFor(() => expect(getSession(id)).toBeUndefined())
   })
 
+  it('takes the window layout in a window of its own', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id, 'window')
+
+    const composer = screen.getByRole('dialog', { name: 'Compose message' })
+    expect(composer).toHaveClass('composer', 'window')
+  })
+
+  it('stays out of the window layout when docked', () => {
+    const docked = openCompose(1, 'wysiwyg')
+    mount(docked, 'docked')
+    expect(screen.getByRole('dialog', { name: 'Compose message' })).not.toHaveClass('window')
+  })
+
   it('waits for the forwarded files before sending', async () => {
     let release: (value: unknown) => void = () => {}
     api.readAttachment.mockImplementation(() => new Promise((resolve) => (release = resolve)))
@@ -141,6 +155,19 @@ describe('Composer2', () => {
     expect(api.sendMessage).not.toHaveBeenCalled()
     expect(getSession(id)).toBeDefined()
     expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+  })
+
+  it('keeps the window layout class in a compose window', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id)
+    expect(screen.getByRole('dialog')).toHaveClass('composer', 'window')
+  })
+
+  it('has no window layout class in a tab', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id, 'tab')
+    expect(screen.getByRole('dialog')).toHaveClass('tab')
+    expect(screen.getByRole('dialog')).not.toHaveClass('window')
   })
 
   it('has no editor mode switch', async () => {

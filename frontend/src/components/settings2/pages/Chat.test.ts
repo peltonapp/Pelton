@@ -19,6 +19,8 @@ vi.mock('../../../lib/api', async (importOriginal) => ({
 import Chat from './Chat.svelte'
 import { prefs } from '../../../stores/prefs'
 import { chatStatus, signedOutStatus } from '../../../stores/chat'
+import { get } from 'svelte/store'
+import { settingsRequest } from '../../../stores/settingsnav'
 import type { ChatStatus } from '../../../lib/types'
 
 function signedIn(over: Partial<ChatStatus['encryption']> = {}): ChatStatus {
@@ -64,11 +66,15 @@ describe('Chat settings page', () => {
     expect(screen.queryByText('Encryption')).not.toBeInTheDocument()
   })
 
-  it('shows the sign-in form when enabled and signed out', async () => {
+  it('points to the Accounts page for signing in when enabled and signed out', async () => {
+    const user = userEvent.setup()
     prefs.update((p) => ({ ...p, chatEnabled: true }))
     api.chatStatus.mockResolvedValue(signedOutStatus)
     render(Chat)
-    expect(await screen.findByLabelText('Server or Matrix ID')).toBeInTheDocument()
+    expect(await screen.findByText('Not signed in')).toBeInTheDocument()
+    expect(screen.queryByLabelText('Server or Matrix ID')).toBeNull()
+    await user.click(screen.getByRole('button', { name: 'Open Accounts' }))
+    expect(get(settingsRequest)).toBe('accounts')
   })
 
   it('shows the account and the encryption rows when signed in', async () => {

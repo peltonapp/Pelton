@@ -115,4 +115,10 @@
     flex-direction: column;
     gap: 1px;
   }
+
+  /* the new design: rows abut, so their indent guides join into one line. */
+  :global(:root[data-design='new']) .pinned,
+  :global(:root[data-design='new']) .list {
+    gap: 0;
+  }
 </style>

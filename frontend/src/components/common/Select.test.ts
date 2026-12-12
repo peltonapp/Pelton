@@ -9,6 +9,23 @@ const items = [
   { value: 'b', label: 'Beta' },
 ]
 
+describe('Select option detail', () => {
+  const people = [
+    { value: '1', label: 'Arne K.', detail: 'a@example.com' },
+    { value: '2', label: 'Arne K.', detail: 'b@example.org' },
+  ]
+
+  it('shows the address beside the choice and under each option', async () => {
+    render(Select, { props: { value: '2', items: people, ariaLabel: 'Mailbox' } })
+
+    expect(screen.getByRole('combobox')).toHaveTextContent('b@example.org')
+    await userEvent.click(screen.getByRole('combobox'))
+
+    expect(screen.getByRole('option', { name: /a@example\.com/ })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: /b@example\.org/ })).toBeInTheDocument()
+  })
+})
+
 // the list is positioned against the viewport, which only holds while no
 // ancestor carries a transform. every dialog in the app is centred with one,
 // so the list has to leave the component's own subtree to be placed correctly

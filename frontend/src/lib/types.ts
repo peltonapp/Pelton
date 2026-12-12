@@ -191,6 +191,9 @@ export interface MessageSummary {
   pinned?: boolean
   muted?: boolean
   hasNote?: boolean
+  // code is the one-time code the message carries, without spaces; empty or
+  // absent for most mail.
+  code?: string
 }
 
 /** A private note on a message or a conversation. body is '' when there is none. */
@@ -539,6 +542,16 @@ export interface PrivacyReport {
   mails: number
   senders: number
   rows: PrivacySender[]
+  /** Counters per local day, oldest first; days without counted mail are absent. */
+  days: PrivacyDay[]
+}
+
+/** What the mail of one local day, YYYY-MM-DD, tried to learn. */
+export interface PrivacyDay {
+  day: string
+  pixels: number
+  links: number
+  receipts: number
 }
 
 export interface MessageList {
@@ -1183,6 +1196,9 @@ export interface UIPrefs {
   notifyActionArchive: boolean
   notifyActionMarkRead: boolean
   notifyActionReply: boolean
+  // notifyCodes announces a one-time code that has just arrived, with a Copy
+  // code button, even when notifyNewMail is off.
+  notifyCodes: boolean
   // cleanLinks takes known tracking parameters and redirect wrappers off links
   // opened from a mail. Off by default: it can break a sign-in or verification link.
   cleanLinks: boolean

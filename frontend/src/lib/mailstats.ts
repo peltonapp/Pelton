@@ -196,14 +196,14 @@ function formatDay(ms: number): string {
 
 /**
  * Bins daily volume into bars and fills the days without mail: one bar a day
- * for 30 and 90 days, a week (from Monday) for a year, a month for all mail,
- * which starts at the first day that has any. Bars run oldest first and end on
- * today.
+ * for 7, 30 and 90 days, a week (from Monday) for a year, a month for all
+ * mail, which starts at the first day that has any. Bars run oldest first and
+ * end on today.
  */
-export function volumeBuckets(days: InsightsDay[], range: InsightsRange, today: string): VolumeBucket[] {
+export function volumeBuckets(days: InsightsDay[], range: InsightsRange | '7', today: string): VolumeBucket[] {
   const end = parseDay(today)
   let starts: number[] = []
-  if (range === '30' || range === '90') {
+  if (range === '7' || range === '30' || range === '90') {
     const n = Number(range)
     starts = Array.from({ length: n }, (_, i) => end - (n - 1 - i) * dayMs)
   } else if (range === '365') {

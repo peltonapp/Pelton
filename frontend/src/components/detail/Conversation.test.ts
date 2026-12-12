@@ -353,7 +353,8 @@ describe('html mail in a dark theme', () => {
     const designed = '<table width="600" bgcolor="#eeeeee"><tr><td><table bgcolor="#0a3d62"><tr><td style="color:#fff">News</td></tr></table></td></tr></table>'
     render(Conversation, { props: { detail: html(designed) } })
     const adapt = await screen.findByRole('button', { name: 'Adapt to theme' })
-    expect(adapt).toHaveAccessibleDescription('Applies to all mail from Ada')
+    expect(adapt).toHaveAccessibleDescription(/Applies to all mail from Ada/)
+    expect(adapt.closest('[data-head-end]')).not.toBeNull()
     await user.click(adapt)
     expect(api.setSenderColors).toHaveBeenLastCalledWith('ada@example.com', 'adapt')
     expect(get(senderReading).get('ada@example.com')?.colors).toBe('adapt')
@@ -382,5 +383,27 @@ describe('html mail in a dark theme', () => {
     await screen.findAllByRole('article')
     expect(screen.queryByRole('button', { name: 'Show original colors' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Adapt to theme' })).toBeNull()
+  })
+})
+
+describe('a one-time code in the conversation', () => {
+  it('shows the code on the card of the message that has it and copies it whole', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    const coded = { ...bob, code: '482913' }
+    api.getMessage.mockImplementation(async (id: number) => {
+      const m = [first, mine, coded, latest].find((x) => x.id === id)!
+      return full(m, `Body of ${id}`)
+    })
+    render(Conversation, { props: { detail: opened } })
+    const bobCard = await screen.findByRole('article', { name: 'Bob' })
+    const copy = await within(bobCard).findByRole('button', { name: 'Copy code 482913' })
+    expect(within(bobCard).getByText('482 913')).toBeInTheDocument()
+    const [, open] = screen.getAllByRole('article', { name: 'Ada' })
+    expect(within(open).queryByRole('button', { name: /Copy code/ })).toBeNull()
+
+    await user.click(copy)
+    expect(writeText).toHaveBeenCalledWith('482913')
+    await waitFor(() => expect(copy).toHaveTextContent('Copied'))
   })
 })

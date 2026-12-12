@@ -2,7 +2,8 @@
   // one setting: its name and a line about it on the left, its control on the
   // right. `stacked` puts the control underneath, for controls too wide to sit
   // beside the text. a `preview` slot holds a picture of what the setting does,
-  // shown in a bubble while the pointer rests on the row.
+  // shown in a bubble while the pointer rests on the row. a `detail` slot sits
+  // under the whole row, for what belongs to the setting once it is on.
   import { onDestroy } from 'svelte'
   import PreviewTip from './PreviewTip.svelte'
 
@@ -82,7 +83,7 @@
     </PreviewTip>
   </div>
 {:else}
-  <div class="row" class:stacked class:disabled data-setting={id || undefined}>
+  <div class="row" class:stacked class:disabled class:has-detail={$$slots.detail} data-setting={id || undefined}>
     <div class="text">
       <span class="label">{label}</span>
       {#if hint}
@@ -92,6 +93,11 @@
     <div class="control">
       <slot />
     </div>
+    {#if $$slots.detail}
+      <div class="detail">
+        <slot name="detail" />
+      </div>
+    {/if}
   </div>
 {/if}
 
@@ -109,6 +115,24 @@
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-3);
+  }
+
+  .row.has-detail {
+    flex-wrap: wrap;
+    row-gap: var(--space-3);
+  }
+
+  .row.has-detail .text {
+    flex: 1;
+  }
+
+  .detail {
+    flex-basis: 100%;
+    min-width: 0;
+  }
+
+  .detail:empty {
+    display: none;
   }
 
   .row.disabled {

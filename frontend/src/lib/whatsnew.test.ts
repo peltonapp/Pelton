@@ -1,17 +1,52 @@
 import { describe, expect, it } from 'vitest'
-import { hasUnseen, releaseFor, releaseLine, releases, seenKey, type WhatsNewRelease } from './whatsnew'
+import { hasUnseen, layoutEntries, releaseFor, releaseLine, releases, seenKey, whatsNewGroups, type WhatsNewEntry, type WhatsNewRelease } from './whatsnew'
 import en from './locales/en'
 
 const list: WhatsNewRelease[] = [
-  { line: '2026.4', entries: [{ id: 'a', titleKey: 'x', bodyKey: 'y', target: { kind: 'history' } }] },
+  { line: '2026.4', entries: [{ id: 'a', titleKey: 'x', bodyKey: 'y', group: 'mail', target: { kind: 'history' } }] },
   {
     line: '2027.1',
     entries: [
-      { id: 'b', titleKey: 'x', bodyKey: 'y', target: { kind: 'history' } },
-      { id: 'c', titleKey: 'x', bodyKey: 'y', target: { kind: 'history' } },
+      { id: 'b', titleKey: 'x', bodyKey: 'y', group: 'mail', target: { kind: 'history' } },
+      { id: 'c', titleKey: 'x', bodyKey: 'y', group: 'mail', target: { kind: 'history' } },
     ],
   },
 ]
+
+function entry(id: string, group: WhatsNewEntry['group'], featured = false): WhatsNewEntry {
+  return { id, titleKey: 'x', bodyKey: 'y', group, featured }
+}
+
+describe('layout', () => {
+  it('puts featured entries first and the rest under their groups in group order', () => {
+    const out = layoutEntries([
+      entry('p1', 'privacy'),
+      entry('s1', 'spaces', true),
+      entry('m1', 'mail'),
+      entry('s2', 'spaces'),
+      entry('p2', 'privacy'),
+      entry('m2', 'mail', true),
+    ])
+    expect(out.featured.map((e) => e.id)).toEqual(['s1', 'm2'])
+    expect(out.groups.map((g) => g.group)).toEqual(['spaces', 'mail', 'privacy'])
+    expect(out.groups.map((g) => g.entries.map((e) => e.id))).toEqual([['s2'], ['m1'], ['p1', 'p2']])
+  })
+
+  it('leaves out a group whose entries are all featured, and handles an empty list', () => {
+    expect(layoutEntries([entry('a', 'reading', true)]).groups).toEqual([])
+    expect(layoutEntries([])).toEqual({ featured: [], groups: [] })
+  })
+
+  it('places every shipped entry exactly once, with two or three featured', () => {
+    for (const r of releases) {
+      const out = layoutEntries(r.entries)
+      const placed = [...out.featured, ...out.groups.flatMap((g) => g.entries)].map((e) => e.id)
+      expect(placed.sort()).toEqual(r.entries.map((e) => e.id).sort())
+      expect(out.featured.length).toBeGreaterThanOrEqual(2)
+      expect(out.featured.length).toBeLessThanOrEqual(3)
+    }
+  })
+})
 
 describe('release line', () => {
   it('reads plain releases with or without the v and patch', () => {
@@ -60,7 +95,7 @@ describe('unseen', () => {
 
   it('comes back when the notes change, even within one line', () => {
     const key = seenKey(list[1])
-    const grown = [list[0], { ...list[1], entries: [...list[1].entries, { id: 'd', titleKey: 'x', bodyKey: 'y', target: { kind: 'history' } as const }] }]
+    const grown = [list[0], { ...list[1], entries: [...list[1].entries, { id: 'd', titleKey: 'x', bodyKey: 'y', group: 'mail' as const, target: { kind: 'history' } as const }] }]
     expect(hasUnseen(key, 'nightly-2026.11.17', grown)).toBe(true)
   })
 
@@ -79,6 +114,9 @@ describe('shipped notes', () => {
         expect(strings[e.titleKey], e.titleKey).toBeTruthy()
         expect(strings[e.bodyKey], e.bodyKey).toBeTruthy()
       }
+    }
+    for (const g of whatsNewGroups) {
+      expect(strings[`whatsnew.group.${g}`], g).toBeTruthy()
     }
   })
 })
