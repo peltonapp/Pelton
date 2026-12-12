@@ -1093,6 +1093,7 @@ const zhCN: Record<string, string> = {
   'agent.discard': '丢弃',
   'agent.sent': '已发送。',
   'agent.discarded': '已丢弃。',
+  'agent.inReplyTo': '回复',
   'mcp.tokenHint': '智能体必须提交此令牌才能连接。请妥善保密；重新生成即可撤销访问。',
   'mcp.save': '保存',
   'mcp.saved': '端口已保存。',

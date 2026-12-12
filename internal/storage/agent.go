@@ -3,6 +3,7 @@ package storage
 import (
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"time"
@@ -20,14 +21,17 @@ type AgentAction struct {
 
 // AgentProposal is a message an agent wants sent, waiting on the user.
 type AgentProposal struct {
-	ID        int64
-	AccountID int64
-	To        string
-	Cc        string
-	Bcc       string
-	Subject   string
-	Body      string
-	CreatedAt time.Time
+	ID         int64
+	AccountID  int64
+	To         string
+	Cc         string
+	Bcc        string
+	Subject    string
+	Body       string
+	InReplyTo  string
+	References []string
+	ReplyToID  int64
+	CreatedAt  time.Time
 }
 
 // ErrProposalNotFound means the proposal is gone, most likely already answered.
@@ -83,11 +87,19 @@ func (d *DB) ClearAgentActions(ctx context.Context) error {
 // CreateAgentProposal queues a message for the user to approve and returns its
 // id.
 func (d *DB) CreateAgentProposal(ctx context.Context, p AgentProposal) (int64, error) {
+	refs := p.References
+	if refs == nil {
+		refs = []string{}
+	}
+	refsJSON, err := json.Marshal(refs)
+	if err != nil {
+		return 0, fmt.Errorf("storage: marshal proposal references: %w", err)
+	}
 	const query = `
-INSERT INTO agent_proposals (account_id, to_addrs, cc_addrs, bcc_addrs, subject, body, created_at)
-VALUES (?, ?, ?, ?, ?, ?, ?)`
+INSERT INTO agent_proposals (account_id, to_addrs, cc_addrs, bcc_addrs, subject, body, in_reply_to, references_json, reply_to_id, created_at)
+VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
 	res, err := d.sql.ExecContext(ctx, query, p.AccountID, p.To, p.Cc, p.Bcc,
-		p.Subject, p.Body, formatTime(nowOr(p.CreatedAt)))
+		p.Subject, p.Body, p.InReplyTo, string(refsJSON), p.ReplyToID, formatTime(nowOr(p.CreatedAt)))
 	if err != nil {
 		return 0, fmt.Errorf("storage: create agent proposal: %w", err)
 	}
@@ -137,16 +149,22 @@ func (d *DB) DeleteAgentProposal(ctx context.Context, id int64) error {
 }
 
 const selectProposalColumns = `
-SELECT id, account_id, to_addrs, cc_addrs, bcc_addrs, subject, body, created_at`
+SELECT id, account_id, to_addrs, cc_addrs, bcc_addrs, subject, body, in_reply_to, references_json, reply_to_id, created_at`
 
 func scanProposal(row rowScanner) (*AgentProposal, error) {
 	var (
-		p       AgentProposal
-		created string
+		p        AgentProposal
+		refsJSON string
+		created  string
 	)
 	if err := row.Scan(&p.ID, &p.AccountID, &p.To, &p.Cc, &p.Bcc, &p.Subject,
-		&p.Body, &created); err != nil {
+		&p.Body, &p.InReplyTo, &refsJSON, &p.ReplyToID, &created); err != nil {
 		return nil, err
+	}
+	if refsJSON != "" {
+		if err := json.Unmarshal([]byte(refsJSON), &p.References); err != nil {
+			p.References = nil
+		}
 	}
 	p.CreatedAt, _ = parseTime(created)
 	return &p, nil

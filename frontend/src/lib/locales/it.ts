@@ -1097,6 +1097,7 @@ const it: Record<string, string> = {
   'agent.discard': 'Scarta',
   'agent.sent': 'Inviato.',
   'agent.discarded': 'Scartato.',
+  'agent.inReplyTo': 'In risposta a',
   'mcp.tokenHint': 'Un agente deve inviare questo token per connettersi. Tienilo riservato; rigeneralo per revocare l\'accesso.',
   'mcp.save': 'Salva',
   'mcp.saved': 'Porta salvata.',
