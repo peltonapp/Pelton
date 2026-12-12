@@ -367,7 +367,18 @@
     return [(a.clientX + b.clientX) / 2, (a.clientY + b.clientY) / 2]
   }
 
+  // where the finger last was, for the menu that opens around it.
+  let touchAt = { x: 0, y: 0 }
+
+  function trackTouch(event: TouchEvent): void {
+    const touch = event.touches[0]
+    if (touch) {
+      touchAt = { x: touch.clientX, y: touch.clientY }
+    }
+  }
+
   function onTouchStart(event: TouchEvent): void {
+    trackTouch(event)
     if (event.touches.length === 2) {
       pullStart = null
       pull = 0
@@ -386,6 +397,9 @@
   }
 
   function onTouchMove(event: TouchEvent): void {
+    if (!actionsFor) {
+      trackTouch(event)
+    }
     if (pickTouch) {
       if (event.cancelable) {
         event.preventDefault()
@@ -744,7 +758,14 @@
 
 {#if actionsFor}
   {#if actionsAt}
-    <MobileHoldMenu label={actionsFor.subject || $t('messageList.noSubject')} actions={rowActions(actionsFor)} anchor={actionsAt} on:close={() => (actionsFor = null)} />
+    <MobileHoldMenu
+      label={actionsFor.subject || $t('messageList.noSubject')}
+      actions={rowActions(actionsFor)}
+      anchor={actionsAt}
+      at={touchAt}
+      on:close={() => (actionsFor = null)}
+      on:list={() => (actionsAt = null)}
+    />
   {:else}
     <MobileSheet label={actionsFor.subject || $t('messageList.noSubject')} actions={rowActions(actionsFor)} on:close={() => (actionsFor = null)} />
   {/if}
