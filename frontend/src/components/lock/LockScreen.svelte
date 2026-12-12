@@ -11,6 +11,7 @@
   import WindowButtons from '../shell/WindowButtons.svelte'
   import { quitApp, unlockWithPassphrase, unlockWithSystem } from '../../lib/api'
   import { t } from '../../lib/i18n'
+  import { lockAutoPrompt } from '../../lib/lockprompt'
   import type { LockAuthResult, LockState } from '../../lib/types'
 
   /** The lock state as the backend last reported it. */
@@ -113,11 +114,21 @@
   // the system prompt comes up by itself once, the first time the window has
   // focus, so unlocking is a touch away without a click first.
   function autoUnlock(): void {
-    if (autoTried || !system) {
+    if (autoTried || !system || !$lockAutoPrompt) {
       return
     }
     autoTried = true
     void unlockSystem()
+  }
+
+  // a phone app comes back to the front without a focus event; the prompt
+  // comes up again each time it does, once per return.
+  function onVisibility(): void {
+    if (document.visibilityState === 'hidden') {
+      autoTried = false
+    } else if (!busy) {
+      autoUnlock()
+    }
   }
 
   onMount(() => {
@@ -145,6 +156,7 @@
 </script>
 
 <svelte:window on:focus={autoUnlock} />
+<svelte:document on:visibilitychange={onVisibility} />
 
 <div class="lock" role="dialog" aria-modal="true" aria-labelledby="lock-title">
   <div class="bar" style="--wails-draggable:drag">

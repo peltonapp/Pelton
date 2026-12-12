@@ -1,0 +1,38 @@
+// Build settings of the Pelton target. The signing team and any local tool
+// paths come from Local.xcconfig, which is not committed (see
+// Local.xcconfig.example).
+#include "../Version.xcconfig"
+
+PRODUCT_NAME = Pelton
+PRODUCT_BUNDLE_IDENTIFIER = app.pelton.mobile
+INFOPLIST_FILE = Pelton/Info.plist
+GENERATE_INFOPLIST_FILE = NO
+ASSETCATALOG_COMPILER_APPICON_NAME = Pelton
+
+SDKROOT = iphoneos
+SUPPORTED_PLATFORMS = iphoneos iphonesimulator
+SUPPORTS_MACCATALYST = NO
+IPHONEOS_DEPLOYMENT_TARGET = 15.0
+TARGETED_DEVICE_FAMILY = 1,2
+ONLY_ACTIVE_ARCH[config=Debug] = YES
+
+CODE_SIGN_STYLE = Automatic
+CODE_SIGN_IDENTITY = Apple Development
+
+CLANG_ENABLE_OBJC_ARC = YES
+CLANG_ENABLE_MODULES = YES
+GCC_C_LANGUAGE_STANDARD = gnu11
+GCC_OPTIMIZATION_LEVEL[config=Debug] = 0
+DEBUG_INFORMATION_FORMAT[config=Release] = dwarf-with-dsym
+ENABLE_TESTABILITY[config=Debug] = YES
+
+// The Go build reads and writes outside the declared inputs (the whole
+// module and frontend/dist), which the script sandbox would refuse.
+ENABLE_USER_SCRIPT_SANDBOXING = NO
+
+// Written by build-go.sh and linked like any static library. -ObjC keeps the
+// Wails classes that are only looked up by name at run time.
+PELTON_GO_ARCHIVE = $(BUILT_PRODUCTS_DIR)/libpelton.a
+OTHER_LDFLAGS = $(inherited) -ObjC -lresolv -framework AVFoundation -framework BackgroundTasks -framework CoreFoundation -framework CoreLocation -framework CoreMotion -framework Foundation -framework LocalAuthentication -framework Network -framework Security -framework SystemConfiguration -framework UIKit -framework UniformTypeIdentifiers -framework UserNotifications -framework WebKit
+
+#include? "Local.xcconfig"

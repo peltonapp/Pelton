@@ -152,6 +152,28 @@ func (a *App) GetDiagnostics() string {
 	return logging.Redact(b.String())
 }
 
+// recentLogLines is how many of the newest buffered lines RecentLogs returns.
+const recentLogLines = 200
+
+// RecentLogs returns the newest log lines kept in memory, oldest first, as
+// text the phone's launch screen copies to the clipboard. The lines went
+// through the redactor on their way into the buffer.
+func (a *App) RecentLogs() string {
+	if a.logWriter == nil {
+		return ""
+	}
+	lines, _ := a.logWriter.Buffer(devLogBufferLines).Since(0)
+	if len(lines) > recentLogLines {
+		lines = lines[len(lines)-recentLogLines:]
+	}
+	var b strings.Builder
+	for _, l := range lines {
+		b.WriteString(l.Text)
+		b.WriteByte('\n')
+	}
+	return logging.Redact(b.String())
+}
+
 // dirSize sums the files directly in dir. Returns 0 for a directory that does
 // not exist, which is the normal state with logging off.
 func dirSize(dir string) int64 {

@@ -79,6 +79,10 @@ func notifyDataID(data map[string]any, key string) (int64, bool) {
 // stored answer is used without asking again. The sound is off on purpose:
 // what Pelton should make a noise about is its own question (#240).
 func (a *App) deliverNotification(n notification) error {
+	if onMobile {
+		postMobileNotification(n)
+		return nil
+	}
 	if a.notifier == nil || !a.notifyReady.Load() {
 		return nil
 	}
@@ -406,9 +410,25 @@ func (a *App) notifyNewMail(folder storage.Folder, ids []int64) {
 	if held > 0 {
 		a.recordHeld(held, heldVIP)
 	}
-	for _, n := range collapseNotifications(pending, s) {
+	list := collapseNotifications(pending, s)
+	if !a.boolSetting(settingNotifyShowContent, true) {
+		list = countNotifications(pending, s)
+	}
+	for _, n := range list {
 		a.sendNotification(n)
 	}
+}
+
+// countNotifications returns one notification that only counts list: no
+// sender, no subject, and no message for a click to open.
+func countNotifications(list []notification, s notifyStrings) []notification {
+	switch len(list) {
+	case 0:
+		return nil
+	case 1:
+		return []notification{{title: s.newMail, body: s.focusOne}}
+	}
+	return []notification{{title: s.newMail, body: fmt.Sprintf(s.summary, len(list))}}
 }
 
 // notifyBurstLimit is the most notifications one sync of a folder raises one

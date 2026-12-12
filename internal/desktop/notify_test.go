@@ -32,6 +32,30 @@ func notifyTestMessage(name, address, subject string) *storage.Message {
 // Click-to-open (#170) rests on reading the id back out of data that has been
 // through the OS, and on some platforms through JSON, so every shape a number
 // can come back as has to work.
+func TestCountNotificationsNamesNoMessage(t *testing.T) {
+	s := notifyStringsFor("en")
+	cases := []struct {
+		list []notification
+		want string
+	}{
+		{nil, ""},
+		{[]notification{{messageID: 1, body: "Ann\nLunch"}}, "1 new message"},
+		{[]notification{{messageID: 1}, {messageID: 2}}, "2 new messages"},
+	}
+	for _, c := range cases {
+		got := countNotifications(c.list, s)
+		if c.want == "" {
+			if len(got) != 0 {
+				t.Fatalf("nothing new should notify nothing, got %+v", got)
+			}
+			continue
+		}
+		if len(got) != 1 || got[0].body != c.want || got[0].messageID != 0 || got[0].title != s.newMail {
+			t.Fatalf("%d messages: got %+v, want one %q naming no message", len(c.list), got, c.want)
+		}
+	}
+}
+
 func TestNotifyMessageIDReadsEveryNumberShape(t *testing.T) {
 	for _, data := range []map[string]any{
 		{notifyDataMessageID: int64(42)},

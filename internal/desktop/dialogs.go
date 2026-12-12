@@ -57,6 +57,9 @@ func (a *App) saveFileDialog(o saveDialogOptions) (string, error) {
 	if a.wapp == nil {
 		return "", nil
 	}
+	if onMobile {
+		return mobileSavePath(o.DefaultFilename)
+	}
 	opts := &application.SaveFileDialogOptions{
 		Title:                o.Title,
 		Filename:             o.DefaultFilename,

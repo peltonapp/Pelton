@@ -2,6 +2,18 @@ build/bin
 node_modules
 frontend/dist
 
+# what the phone builds generate (see the mobile targets in the Makefile),
+# and the local signing settings of the iOS project.
+build/mobile/
+mobile/ios/Local.xcconfig
+mobile/ios/Pelton.xcodeproj/project.xcworkspace/
+mobile/ios/Pelton.xcodeproj/xcuserdata/
+mobile/android/.gradle/
+mobile/android/.kotlin/
+mobile/android/build/
+mobile/android/app/build/
+mobile/android/local.properties
+
 # what scripts/build.sh generates for a Windows build: the resource .syso next
 # to main.go, and the NSIS defines and WebView2 bootstrapper the installer
 # project includes.

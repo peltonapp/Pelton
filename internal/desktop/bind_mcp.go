@@ -59,6 +59,9 @@ func (a *App) GetMCPConfig() (MCPConfigDTO, error) {
 // SetMCPEnabled turns the server on or off and persists the choice. Enabling it
 // generates a token if none exists yet, so the endpoint is never unauthenticated.
 func (a *App) SetMCPEnabled(enabled bool) error {
+	if onMobile && enabled {
+		return errNotOnPhone
+	}
 	if err := a.ready(); err != nil {
 		return err
 	}
@@ -133,7 +136,7 @@ func (a *App) mcpToken() string {
 // startMCPIfEnabled starts the server at boot when the setting is on. Called
 // from startBackgroundServices; a failure is logged, not fatal.
 func (a *App) startMCPIfEnabled() {
-	if !a.boolSetting(settingMCPEnabled, false) {
+	if onMobile || !a.boolSetting(settingMCPEnabled, false) {
 		return
 	}
 	if err := a.applyMCPState(); err != nil {

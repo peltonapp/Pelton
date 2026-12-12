@@ -21,8 +21,11 @@ import Root, { earlyMessageRead, keepsSplash, loadWindow, windowView } from './R
 import { getLockState, getMessage, isDemoMode, takeComposeSession, windowMaterialActive } from './lib/api'
 import type { ComposeSession } from './stores/compose'
 import { setDemoActive } from './lib/demo'
+import { isMobile } from './lib/platform'
 import { initSmoothCaret } from './lib/smoothcaret'
 import { dismissSplash } from './lib/splash'
+import MobileLaunch from './mobile/MobileLaunch.svelte'
+import { beginLaunch, endLaunch } from './mobile/launch'
 
 const target = document.getElementById('app')
 if (!target) {
@@ -37,10 +40,20 @@ if (!target) {
 const params = new URLSearchParams(window.location.search)
 const messageId = Number(params.get('id')) || 0
 const composeToken = params.get('token') ?? ''
-const view = windowView(params.get('window') ?? '', messageId, composeToken)
+const view = isMobile() ? 'mobile' : windowView(params.get('window') ?? '', messageId, composeToken)
 const component = loadWindow(view)
 // a compose window picks up its handoff while its code loads.
 const composeSession = view === 'compose' ? takeComposeSession<ComposeSession>(composeToken).catch(() => null) : null
+
+// the phone shows its background alone at first. A start that drags on gets a
+// loader from here, which counts from the page's first moment; the app ends
+// it when it is ready.
+if (view === 'mobile') {
+  const launch = document.createElement('div')
+  document.body.appendChild(launch)
+  mount(MobileLaunch, { target: launch })
+  beginLaunch(0)
+}
 
 // the cosmetic demo mode (--potatoes-are-nice) has to be known before anything
 // renders. Asking for it from the root component's onMount was too late: a
@@ -70,6 +83,10 @@ const [, , lockState] = await Promise.all([
     .catch(() => {}),
   getLockState().catch(() => null),
 ])
+// a locked start shows the lock screen, not a loader.
+if (lockState?.locked) {
+  endLaunch()
+}
 
 // a message window reads its message while its code is still loading.
 const message = earlyMessageRead(view, lockState) ? getMessage(messageId) : null
@@ -88,7 +105,11 @@ const app = mount(Root, {
   },
 })
 
-initSmoothCaret()
+// the drawn caret follows a desktop text cursor; a phone positions its own
+// around the on-screen keyboard and the two drift apart.
+if (view !== 'mobile') {
+  initSmoothCaret()
+}
 
 // from here on an error is the app's to show, not the splash's.
 ;(window as unknown as { peltonBooted?: boolean }).peltonBooted = true

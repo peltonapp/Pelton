@@ -93,6 +93,9 @@
            the mark alone. */
         #splash.solo .rail, #splash.solo .side, #splash.solo .list { display: none; }
         #splash.solo .panes { margin: 0; border: 0; border-radius: 0; background: var(--sp-bg); }
+        /* the phone shows its plain background while it starts; the splash
+           only comes back to report a boot error. */
+        html.mobile #splash:not(.failed) { display: none; }
         /* a message window shows the outline of the reader instead, headed by
            the subject it was opened with, and a compose window its background
            alone. */
@@ -171,10 +174,30 @@
             splash.classList.add('bare')
         }
     })()
+    // the phone app is the one place that wants a viewport tag (see the note
+    // in the head), and its splash is the mark alone as well. Kept in step
+    // with isMobile in src/lib/platform.ts. The leading semicolons keep each
+    // block its own statement: without them the next parenthesis calls the
+    // value of the one before.
+    ;(function () {
+        var forced = new URLSearchParams(location.search).get('mobile')
+        var ua = navigator.userAgent
+        var phone = forced !== null ? forced !== '0'
+            : /Android|iPhone|iPad|iPod/i.test(ua)
+                || (/Macintosh/i.test(ua) && navigator.maxTouchPoints > 1 && /Mobile\//i.test(ua))
+        if (!phone) { return }
+        var meta = document.createElement('meta')
+        meta.name = 'viewport'
+        meta.content = 'width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover'
+        document.head.appendChild(meta)
+        document.documentElement.classList.add('mobile')
+        var splash = document.getElementById('splash')
+        if (splash) { splash.classList.add('solo') }
+    })()
     // an error before the app has mounted would leave the splash up forever.
     // show what went wrong on it instead; main.ts sets peltonBooted once the
     // app is on screen, after which errors are the app's own business.
-    (function () {
+    ;(function () {
         function report(text) {
             if (window.peltonBooted) { return }
             var splash = document.getElementById('splash')

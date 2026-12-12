@@ -2,9 +2,11 @@ package desktop
 
 import (
 	"fmt"
+	"strings"
 
 	"github.com/emersion/go-imap/v2"
 
+	pimap "github.com/peltonapp/Pelton/internal/imap"
 	"github.com/peltonapp/Pelton/internal/mailexport"
 	"github.com/peltonapp/Pelton/internal/storage"
 )
@@ -343,10 +345,54 @@ func (a *App) findArchiveFolder(accountID int64) (storage.Folder, error) {
 	if err != nil {
 		return storage.Folder{}, err
 	}
-	if !ok {
-		return storage.Folder{}, fmt.Errorf("pelton: this account has no Archive folder")
+	if ok {
+		return f, nil
 	}
-	return f, nil
+	folders, err := a.store.ListFolders(a.ctx, accountID)
+	if err != nil {
+		return storage.Folder{}, err
+	}
+	if f, ok := archiveByName(folders); ok {
+		return f, nil
+	}
+	return storage.Folder{}, fmt.Errorf("pelton: this account has no Archive folder")
+}
+
+// archiveNames are what servers call an archive folder they do not mark as
+// one, in lower case.
+var archiveNames = map[string]bool{
+	"archives": true, "archiv": true, "archivo": true, "archivio": true,
+	"arquivo": true, "archief": true, "arkiv": true, "archiwum": true,
+}
+
+// archiveByName finds a folder that is an archive by its name alone, for an
+// account with no folder in the archive role. A folder that has another role
+// is not taken, and one at the top level goes before one further down.
+func archiveByName(folders []storage.Folder) (storage.Folder, bool) {
+	var nested *storage.Folder
+	for i, f := range folders {
+		if folderRole(f) != roleNormal {
+			continue
+		}
+		path := pimap.StripInboxNamespace(f.IMAPPath, f.Delimiter)
+		name := path
+		if f.Delimiter != "" {
+			name = path[strings.LastIndex(path, f.Delimiter)+1:]
+		}
+		if !archiveNames[strings.ToLower(name)] {
+			continue
+		}
+		if name == path {
+			return f, true
+		}
+		if nested == nil {
+			nested = &folders[i]
+		}
+	}
+	if nested != nil {
+		return *nested, true
+	}
+	return storage.Folder{}, false
 }
 
 // findRoleFolder returns the account's first folder with the given role, and

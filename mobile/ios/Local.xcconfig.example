@@ -1,0 +1,18 @@
+// Copy to Local.xcconfig (not committed) and fill in what applies.
+
+// The Apple developer team that signs builds for a device. Find it in Xcode
+// under Settings, Accounts, or in the membership details of your account.
+DEVELOPMENT_TEAM = ABCDE12345
+
+// Optional: a different app identifier, for a free account that cannot
+// register app.pelton.mobile. Leave it out to keep the real one.
+// PRODUCT_BUNDLE_IDENTIFIER = com.example.pelton
+
+// Optional: tools the Go build phase cannot find on Xcode's PATH, as a
+// colon-separated list of directories (Go, node and pnpm).
+// PELTON_PATH = /usr/local/go/bin:/opt/homebrew/bin
+
+// Optional: Go settings for builds started from Xcode itself. xcodebuild run
+// from a shell passes them on from the environment.
+// GOTOOLCHAIN = go1.27.4
+// GOCACHE = /path/to/go-cache

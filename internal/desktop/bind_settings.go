@@ -233,11 +233,19 @@ const (
 	// general new-mail OS notifications (#126). VIP senders are stored
 	// separately in bind_vip.go and notify even when this is off.
 	settingNotifyNewMail = "notify_new_mail"
+	// sender and subject in new-mail notifications. On by default; off, a
+	// notification only counts the new messages.
+	settingNotifyShowContent = "notify_show_content"
 	// the buttons a new-mail notification carries where the system supports
 	// them. All on by default.
 	settingNotifyActionArchive  = "notify_action_archive"
 	settingNotifyActionMarkRead = "notify_action_mark_read"
 	settingNotifyActionReply    = "notify_action_reply"
+	// the phone apps: let the system wake Pelton to check for mail while it
+	// is not on screen (on by default), and on Android keep the mail server
+	// connection open through a foreground service instead (off by default).
+	settingBackgroundCheck      = "background_check"
+	settingInstantNotifications = "instant_notifications"
 	// a one-time code that has just arrived is announced with a Copy code
 	// button, also when general new-mail notifications are off. On by default.
 	settingNotifyCodes = "notify_codes"
@@ -1046,6 +1054,9 @@ func (a *App) SetSetting(key, value string) error {
 	if key == settingCharsetFallback {
 		a.applyCharsetFallback()
 	}
+	if key == settingBackgroundCheck || key == settingInstantNotifications {
+		a.applyBackgroundCheck()
+	}
 	if key == settingStartHidden {
 		if err := a.writeStartHidden(value == "true"); err != nil {
 			return err
@@ -1205,9 +1216,10 @@ func isSettingMissing(err error) bool {
 	return errors.Is(err, storage.ErrSettingNotFound)
 }
 
-// lowPowerMode reports the current low-power setting, read fresh each call
-// (a local sqlite read) so background loops always see live changes without
-// needing their own change-notification plumbing.
+// lowPowerMode reports whether background work of Pelton's own should wait:
+// the low-power setting, read fresh each call (a local sqlite read) so
+// background loops always see live changes without needing their own
+// change-notification plumbing, or on a phone the system's energy saving.
 func (a *App) lowPowerMode() bool {
-	return a.boolSetting(settingLowPower, false)
+	return a.energySaving() || a.boolSetting(settingLowPower, false)
 }

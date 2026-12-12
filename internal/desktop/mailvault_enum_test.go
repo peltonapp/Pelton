@@ -333,9 +333,11 @@ var vaultExempt = map[string]string{
 	"SearchAddresses": "address book; harvesting skips vault mail",
 	"ListVIPSenders":  "the user's VIP list", "ListSenderReading": "per-sender reading settings",
 	"ResetSenderReading": "per-sender reading settings", "SenderPhotos": "avatars by address",
-	"FetchOlderMessages": "fetches from the server into storage, which seals vaulted folders on insert",
-	"ExportMessagesEML":  "asks for a folder first, then reads each message without an audience",
-	"SaveAttachmentsTo":  "asks for a folder first, then resolves each attachment through findAttachment",
+	"FetchOlderMessages":    "fetches from the server into storage, which seals vaulted folders on insert",
+	"ExportMessagesEML":     "asks for a folder first, then reads each message without an audience",
+	"SaveAttachmentsTo":     "asks for a folder first, then resolves each attachment through findAttachment",
+	"BackgroundMail":        "the phone's background check settings, no mail",
+	"CreateAccountTransfer": "mailbox settings and secrets as QR codes, no mail",
 }
 
 func TestLockedVaultIsAbsentEverywhere(t *testing.T) {

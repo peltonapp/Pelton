@@ -17,7 +17,7 @@ func StoreAIKey(id, key string) error {
 		return DeleteAIKey(id)
 	}
 	remember(key)
-	if err := keyring.Set(service, aiPrefix+id, key); err != nil {
+	if err := backend.Set(service, aiPrefix+id, key); err != nil {
 		return fmt.Errorf("credentials: store the AI key: %w", err)
 	}
 	return nil
@@ -26,7 +26,7 @@ func StoreAIKey(id, key string) error {
 // LoadAIKey returns the API key of the AI provider with this id, "" when it
 // has none.
 func LoadAIKey(id string) (string, error) {
-	raw, err := keyring.Get(service, aiPrefix+id)
+	raw, err := backend.Get(service, aiPrefix+id)
 	if errors.Is(err, keyring.ErrNotFound) {
 		return "", nil
 	}
@@ -40,7 +40,7 @@ func LoadAIKey(id string) (string, error) {
 // DeleteAIKey removes the API key of the AI provider with this id. A missing
 // entry is not an error.
 func DeleteAIKey(id string) error {
-	err := keyring.Delete(service, aiPrefix+id)
+	err := backend.Delete(service, aiPrefix+id)
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete the AI key: %w", err)
 	}

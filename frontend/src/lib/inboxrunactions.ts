@@ -4,14 +4,14 @@
 // flag), and the run undoes it through the undo history those record into.
 
 import { get } from 'svelte/store'
-import { listViewMessages, listViewThreads } from './api'
+import { getThread, listViewMessages, listViewThreads } from './api'
 import { doneTargets, markDone } from './triage'
 import { bulkMarkSeen, bulkTrash, markFlagged } from './messageactions'
 import { findAgain, runItemsFromMessages, runItemsFromThreads, type RunActions, type RunItem } from './inboxrun'
-import { loadThread, threadedOn } from '../stores/threads'
+import { invalidateThreads, threadedOn } from '../stores/threads'
 import { prefs } from '../stores/prefs'
 import { newestHistoryId, undoEntry } from '../stores/undohistory'
-import type { MessageSummary, ThreadSummary } from './types'
+import type { MessageSummary, ThreadMessage, ThreadSummary } from './types'
 
 const pageSize = 200
 
@@ -35,6 +35,8 @@ export function runByConversation(): boolean {
  * conversation when the list is grouped, up to limit. It asks no server.
  */
 export async function loadInboxMail(limit = runCap): Promise<InboxMail> {
+  // conversations read before now may name mail that has moved since.
+  invalidateThreads()
   const threaded = runByConversation()
   const items: RunItem[] = []
   let offset = 0
@@ -84,6 +86,12 @@ function queued<T>(work: () => Promise<T>): Promise<T> {
   const next = queue.then(work, work)
   queue = next.catch(() => undefined)
   return next
+}
+
+// a decision acts on the conversation as it is stored now, not as a card
+// read it earlier: mail that moved since has other ids or is gone.
+async function loadThread(threadId: number): Promise<ThreadMessage[]> {
+  return threadId === 0 ? [] : ((await getThread(threadId)).messages ?? [])
 }
 
 async function members(item: RunItem): Promise<MessageSummary[]> {
