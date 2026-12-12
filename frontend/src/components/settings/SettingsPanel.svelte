@@ -584,6 +584,7 @@
     { key: 'system', label: $t('onboarding.theme.system') },
     { key: 'light', label: $t('onboarding.theme.light') },
     { key: 'dark', label: $t('onboarding.theme.dark') },
+    { key: 'oled', label: $t('onboarding.theme.oled') },
     { key: 'schedule', label: $t('settingsPanel.theme.schedule') },
   ]
 

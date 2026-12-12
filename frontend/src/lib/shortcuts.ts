@@ -118,6 +118,8 @@ export type ShortcutAction =
   // the newsletter manager on the mail surface, and the insights page.
   | 'open-newsletters'
   | 'open-insights'
+  // goes through the inbox one mail at a time, new design only.
+  | 'inbox-run'
   // undo and redo of the last mail action, and the list of recent ones. They
   // leave a text field, the composer and the editors to their own undo.
   | 'undo'
@@ -354,6 +356,9 @@ export const shortcuts: Shortcut[] = [
   // "?" is shifted on every common layout, so the key arrives with shift held.
   { action: 'shortcut-sheet', combo: 'shift+?', labelKey: 'shortcut.shortcutSheet', newDesignOnly: true },
   { action: 'focus-mode', combo: 'mod+shift+h', labelKey: 'shortcut.focusMode', newDesignOnly: true },
+  // R for run, with both modifiers since r replies and Shift+R opens the
+  // reading view.
+  { action: 'inbox-run', combo: 'mod+shift+r', labelKey: 'shortcut.inboxRun', newDesignOnly: true },
   // a letter no other Shift combo here or in the editors uses; Alt would type
   // a symbol on macOS and never match.
   { action: 'lock-app', combo: 'mod+shift+n', labelKey: 'shortcut.lockApp' },

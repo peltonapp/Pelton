@@ -73,15 +73,17 @@ export async function doneTargets(
  * markDone archives the given messages, each with its whole conversation when
  * the list is grouped, as one undo step. The rows leave the list and the
  * reader moves on before the server hears about it, so the next conversation
- * is on screen at once; a move that fails puts its row back.
+ * is on screen at once; a move that fails puts its row back. conversations
+ * names the conversations of messages the list may not show; by default the
+ * list's own are used.
  */
-export async function markDone(items: MessageSummary[]): Promise<void> {
+export async function markDone(items: MessageSummary[], conversations?: Record<number, ThreadSummary>): Promise<void> {
   if (items.length === 0) {
     return
   }
   clearSelection()
   const data = get(messageList).data
-  const threads = threadedOn(get(prefs)) ? data?.threads : undefined
+  const threads = conversations ?? (threadedOn(get(prefs)) ? data?.threads : undefined)
   let targets: MessageSummary[]
   try {
     targets = await doneTargets(items, threads, loadThread)

@@ -333,6 +333,15 @@
           <span class="count">{$t('reader.count').replace('{count}', String(messages.length))}</span>
         {/if}
       </div>
+    </header>
+
+    <div class="under">
+      <div class="vault-notes">
+        {#if !reading}
+          <NoteMentions about={{ kind: 'mail', id: detail.messageId.replace(/^<|>$/g, ''), title: detail.subject }} alsoKinds={['conversation']} />
+        {/if}
+      </div>
+      <div class="head-tools">
       <div class="view chrome" role="group" aria-label={$t('reader.view')}>
         <button
           type="button"
@@ -414,15 +423,12 @@
           <Ph svg={panelIcon} size={16} />
         </button>
       {/if}
-    </header>
+      </div>
+    </div>
 
     {#if !reading}
       <NoteCard messageId={detail.id} {threadId} />
       <ProjectHint {detail} />
-
-      <div class="vault-notes">
-        <NoteMentions about={{ kind: 'mail', id: detail.messageId.replace(/^<|>$/g, ''), title: detail.subject }} alsoKinds={['conversation']} />
-      </div>
     {/if}
 
     {#if threadError}
@@ -518,19 +524,31 @@
   }
 
   .conv-head {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: flex-start;
-    gap: var(--space-2) var(--space-4);
-    margin-bottom: var(--space-4);
+    margin-bottom: var(--space-2);
   }
 
   .title {
-    flex: 1 1 16rem;
     min-width: 0;
     display: flex;
     flex-direction: column;
     gap: var(--space-1);
+  }
+
+  /* the subject has the full width; the notes about the mail and the view
+     controls share the one row between it and the cards. */
+  .under {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--space-2) var(--space-4);
+    margin-bottom: var(--space-3);
+  }
+
+  .head-tools {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    flex-shrink: 0;
+    margin-inline-start: auto;
   }
 
   h1 {
@@ -664,7 +682,8 @@
   }
 
   .vault-notes {
-    margin: 0 0 var(--space-3);
+    flex: 1;
+    min-width: 0;
   }
 
   .thread-error {

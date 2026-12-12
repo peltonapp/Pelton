@@ -127,6 +127,7 @@ func (a *App) checkPhishing(m storage.Message) PhishingDTO {
 	report := phishing.Analyse(phishing.Message{
 		From:     addressOnly(m.FromAddress),
 		FromName: displayNameOf(m.FromAddress, m.FromName),
+		Subject:  m.Subject,
 		ReplyTo:  addressOnly(m.ReplyTo),
 		Auth: phishing.Auth{
 			SPF:        m.Auth.SPF,

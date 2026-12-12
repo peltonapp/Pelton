@@ -26,16 +26,29 @@ func (a *App) SetWindowTitle(ctx context.Context, title string) {
 // the app draws its own title bar, so the window server never sees the click
 // and cannot act on it; the frontend forwards it here instead. A no-op on every
 // other platform, where the native frame handles it.
-func (a *App) TitleBarDoubleClick() {
-	if a.win == nil {
+func (a *App) TitleBarDoubleClick(ctx context.Context) {
+	w := a.callingWindow(ctx)
+	if w == nil {
 		return
 	}
 	switch titleBarDoubleClickAction() {
 	case "maximize":
-		a.win.ToggleMaximise()
+		w.ToggleMaximise()
 	case "minimize":
-		a.win.Minimise()
+		w.Minimise()
 	}
+}
+
+// callingWindow is the window a bound call came from, or the main window when
+// the call carries none. nil when there is neither.
+func (a *App) callingWindow(ctx context.Context) application.Window {
+	if w, ok := ctx.Value(application.WindowKey).(application.Window); ok && w != nil {
+		return w
+	}
+	if a.win == nil {
+		return nil
+	}
+	return a.win
 }
 
 // ToggleFullscreen enters or leaves fullscreen.
@@ -50,9 +63,10 @@ func (a *App) ToggleFullscreen() {
 	}
 }
 
-// IsFullscreen reports whether the window is fullscreen.
-func (a *App) IsFullscreen() bool {
-	return a.win != nil && a.win.IsFullscreen()
+// IsFullscreen reports whether the window it is called from is fullscreen.
+func (a *App) IsFullscreen(ctx context.Context) bool {
+	w := a.callingWindow(ctx)
+	return w != nil && w.IsFullscreen()
 }
 
 // QuitApp exits the app, as the Quit menu item does.

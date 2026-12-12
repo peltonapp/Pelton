@@ -1,8 +1,7 @@
 // senderreading.ts holds what the reader remembers per sender: whether html
 // mail from them adapts to a dark theme or keeps its colours, and the text
 // size it was set to for them. Both live in the local database and are read
-// once, the first time the reader asks. A colour choice made for one message
-// lasts for the session only, and whether the theme on screen is dark is
+// once, the first time the reader asks. Whether the theme on screen is dark is
 // tracked here too, since that is what the colour choice depends on.
 
 import { get, readable, writable } from 'svelte/store'
@@ -19,9 +18,6 @@ export interface SenderChoice {
 
 /** The remembered choices, by bare lower case address. */
 export const senderReading = writable<Map<string, SenderChoice>>(new Map())
-
-/** Colour choices made for single messages this session, by message id. */
-export const messageColors = writable<Map<number, ColorMode>>(new Map())
 
 let loading: Promise<void> | null = null
 
@@ -89,24 +85,10 @@ export async function rememberFontSize(address: string, fontSize: number): Promi
   }
 }
 
-/** Sets or clears the colour choice for one message, for this session. */
-export function setMessageColors(id: number, mode: ColorMode | ''): void {
-  messageColors.update((m) => {
-    const copy = new Map(m)
-    if (mode === '') {
-      copy.delete(id)
-    } else {
-      copy.set(id, mode)
-    }
-    return copy
-  })
-}
-
 /** Forgets every remembered sender choice, and says how many senders there were. */
 export async function forgetSenderReading(): Promise<number> {
   const n = await resetSenderReading()
   senderReading.set(new Map())
-  messageColors.set(new Map())
   return n
 }
 

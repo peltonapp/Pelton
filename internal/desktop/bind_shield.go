@@ -334,6 +334,17 @@ type PrivacyReportDTO struct {
 	Mails    int                `json:"mails"`
 	Senders  int                `json:"senders"`
 	Rows     []PrivacySenderDTO `json:"rows"`
+	// Days holds the counters per local day, oldest first, leaving out days
+	// without counted mail.
+	Days []PrivacyDayDTO `json:"days"`
+}
+
+// PrivacyDayDTO is what the mail of one local day, YYYY-MM-DD, tried.
+type PrivacyDayDTO struct {
+	Day      string `json:"day"`
+	Pixels   int    `json:"pixels"`
+	Links    int    `json:"links"`
+	Receipts int    `json:"receipts"`
 }
 
 // PrivacyReport lists senders by how much they tried to track over the last
@@ -343,11 +354,17 @@ func (a *App) PrivacyReport(days int) (PrivacyReportDTO, error) {
 	if err := a.ready(); err != nil {
 		return PrivacyReportDTO{}, err
 	}
+	now := time.Now()
 	var since time.Time
 	if days > 0 {
-		since = time.Now().AddDate(0, 0, -days)
+		since = now.AddDate(0, 0, -days)
 	}
 	rows, err := a.store.PrivacySenders(a.ctx, since)
+	if err != nil {
+		return PrivacyReportDTO{}, err
+	}
+	_, offset := now.Zone()
+	perDay, err := a.store.PrivacyDays(a.ctx, since, time.Duration(offset)*time.Second)
 	if err != nil {
 		return PrivacyReportDTO{}, err
 	}
@@ -359,7 +376,10 @@ func (a *App) PrivacyReport(days int) (PrivacyReportDTO, error) {
 	for _, u := range unsubs {
 		bySender[u.Sender] = u
 	}
-	out := PrivacyReportDTO{Counting: a.privacyCounting(), Rows: []PrivacySenderDTO{}}
+	out := PrivacyReportDTO{Counting: a.privacyCounting(), Rows: []PrivacySenderDTO{}, Days: []PrivacyDayDTO{}}
+	for _, d := range perDay {
+		out.Days = append(out.Days, PrivacyDayDTO{Day: d.Day, Pixels: d.Pixels, Links: d.Links, Receipts: d.Receipts})
+	}
 	for _, r := range rows {
 		out.Mails += r.Mails
 		u, unsubscribed := bySender[r.Sender]

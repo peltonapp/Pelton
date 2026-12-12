@@ -139,6 +139,7 @@
   }
 
   .caret {
+    padding: 0;
     border: none;
     background: transparent;
     color: var(--text-tertiary);
@@ -147,6 +148,7 @@
   }
 
   .caret :global(svg) {
+    flex-shrink: 0;
     transition: transform 0.12s ease;
   }
 

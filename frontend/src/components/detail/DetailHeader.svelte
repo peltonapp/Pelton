@@ -4,13 +4,18 @@
   // unsubscribe button when the message advertises a mechanism (or, failing
   // that, contains an unsubscribe link in its body).
   import { IconMailOff, IconCheck, IconStar, IconStarFilled } from '@tabler/icons-svelte'
+  import copyIcon from '@phosphor-icons/core/assets/duotone/copy-duotone.svg?raw'
   import Avatar from '../common/Avatar.svelte'
+  import Ph from '../common/Ph.svelte'
   import TechBadges from '../common/TechBadges.svelte'
   import { prefs } from '../../stores/prefs'
-  import { formatFullDate, displayName, type TimeFormat } from '../../lib/format'
+  import { formatFullDate, displayName, senderParts, type TimeFormat } from '../../lib/format'
+  import { plainText } from '../../lib/hiddentext'
+  import { tip } from '../../lib/tip'
   import { unsubscribeMessage, checkSMIMERevocation, noteUnsubscribeLink } from '../../lib/api'
   import { openURL } from '../../lib/browser'
   import { errorMessage, toastError, toastSuccess } from '../../stores/toast'
+  import { askConfirm } from '../../stores/confirm'
   import { t } from '../../lib/i18n'
   import { loadTrustLine } from '../../lib/lazyload'
   import { vipSenders, bareAddress, addVIP, removeVIP } from '../../stores/vip'
@@ -23,6 +28,29 @@
   export let readingTime: string = ''
 
   $: avatarPlacement = $prefs.design === 'classic' ? 'column' : $prefs.avatarPlacement
+
+  // the new design shows the sender as name and bare address, with the
+  // characters that could disguise either taken out, and the address whole on
+  // a click when the line has no room for it.
+  $: newDesign = $prefs.design === 'new'
+  $: sender = senderParts(detail.fromName, detail.fromAddress)
+  $: shownAddress = plainText(sender.address)
+  $: hasName = sender.name !== sender.address
+  $: addressText = hasName ? `<${shownAddress}>` : shownAddress
+  let wholeAddress = false
+  // a conversation card names the sender on its first line and puts the
+  // whole address on the line under it, where it has the room.
+  $: below = compact && newDesign && hasName
+  $: recipients = [detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')
+
+  async function copyAddress(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(sender.address)
+      toastSuccess($t('detail.header.addressCopied'))
+    } catch (err) {
+      toastError(errorMessage(err))
+    }
+  }
 
   // what the signing certificate's authority says about it now. The check runs
   // when a signed message is opened rather than at sync: a certificate valid
@@ -89,8 +117,9 @@
   let doneHere = false
   $: done = doneHere || (detail.unsubscribe?.done ?? false)
 
-  // a mis-click must not silently POST anywhere: the first click arms the
-  // button, the second within the window carries it out.
+  // a mis-click must not silently POST anywhere: the new design asks in the
+  // confirm dialog, the classic one arms the button on the first click and
+  // carries it out on a second within the window.
   let confirming = false
   let confirmTimer = 0
   let working = false
@@ -103,6 +132,7 @@
     confirming = false
     working = false
     doneHere = false
+    wholeAddress = false
   }
 
   const unsubWords = /unsubscrib|abmelden|abbestellen|d[eé]sabonn|desuscrib|afmeld/i
@@ -124,8 +154,25 @@
     return null
   }
 
+  $: unsubQuestion = !unsub
+    ? ''
+    : unsub.unverified
+      ? $t('detail.unsubscribe.unverified')
+      : unsub.kind === 'link'
+        ? $t('detail.unsubscribe.confirmOpen')
+        : $t('detail.unsubscribe.confirm')
+
   async function onUnsubscribe(): Promise<void> {
     if (!unsub || working || done) {
+      return
+    }
+    const target = unsub
+    if ($prefs.design !== 'classic') {
+      const asked = detail.id
+      const ok = await askConfirm({ title: unsubQuestion, confirmLabel: $t('detail.unsubscribe.button') })
+      if (ok && detail.id === asked) {
+        await carryOutUnsubscribe(target)
+      }
       return
     }
     if (!confirming) {
@@ -136,8 +183,12 @@
     }
     clearTimeout(confirmTimer)
     confirming = false
-    if (unsub.kind === 'link') {
-      openURL(unsub.target)
+    await carryOutUnsubscribe(target)
+  }
+
+  async function carryOutUnsubscribe(target: UnsubscribeInfo): Promise<void> {
+    if (target.kind === 'link') {
+      openURL(target.target)
       if ($prefs.design === 'new' && detail.unsubscribe) {
         void noteUnsubscribeLink(detail.id)
       }
@@ -160,7 +211,7 @@
   <!-- the subject is the sender's words, so it reads in its own direction
        whatever the interface is set to (#356). -->
   {#if !compact}
-    <h1 dir="auto" class="subject">{detail.subject || $t('detail.noSubject')}</h1>
+    <h1 dir="auto" class="subject">{(newDesign ? plainText(detail.subject) : detail.subject) || $t('detail.noSubject')}</h1>
   {/if}
 
   <div class="from-row">
@@ -168,7 +219,7 @@
       <Avatar name={detail.fromName} email={detail.fromAddress} size={36} />
     {/if}
     <div class="from-info">
-      <div class="from-line">
+      <div class="from-line" class:expanded={wholeAddress}>
         {#if avatarPlacement === 'inline'}
           <Avatar name={detail.fromName} email={detail.fromAddress} size={18} />
         {/if}
@@ -188,14 +239,39 @@
             <IconStar size={15} stroke={1.6} />
           {/if}
         </button>
-        <span dir="auto" class="from-name">{displayName(detail.fromName, detail.fromAddress)}</span>
-        {#if detail.fromName}
-          <span class="from-addr">&lt;{detail.fromAddress}&gt;</span>
-        {/if}
-        {#if compact}
-          <span class="to-line" title={[detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')}>
-            {$t('detail.header.to')} {[detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')}
-          </span>
+        {#if newDesign}
+          {#if hasName}
+            <span dir="auto" class="from-name">{plainText(sender.name)}</span>
+          {/if}
+          {#if compact}<span class="name-end" data-name-end></span>{/if}
+          {#if below}
+            <!-- the address is on the line under the name -->
+          {:else if wholeAddress}
+            <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
+            <span class="from-addr whole" class:solo={!hasName} on:click|stopPropagation>{addressText}</span>
+            <button
+              type="button"
+              class="addr-copy"
+              aria-label={$t('detail.header.copyAddress')}
+              use:tip={{ text: $t('detail.header.copyAddress') }}
+              on:click={copyAddress}
+            >
+              <Ph svg={copyIcon} size={13} />
+            </button>
+          {:else}
+            <button
+              type="button"
+              class="from-addr addr-toggle"
+              class:solo={!hasName}
+              use:tip={{ text: shownAddress }}
+              on:click={() => (wholeAddress = true)}>{addressText}</button
+            >
+          {/if}
+        {:else}
+          <span dir="auto" class="from-name">{displayName(detail.fromName, detail.fromAddress)}</span>
+          {#if detail.fromName}
+            <span class="from-addr">&lt;{detail.fromAddress}&gt;</span>
+          {/if}
         {/if}
       </div>
       {#if !compact}
@@ -205,14 +281,27 @@
       </div>
       {/if}
     </div>
-    {#if readingTime}
-      <span class="reading-time">{readingTime}</span>
-    {/if}
     {#if $prefs.showDateTime}
       <time class="date">{formatFullDate(detail.date, $prefs.timeFormat as TimeFormat)}</time>
     {/if}
     <slot name="actions" />
   </div>
+
+  {#if compact && (below || recipients || readingTime)}
+    <div class="sub-line">
+      {#if below}
+        <button type="button" class="from-addr addr-below" use:tip={{ text: $t('detail.header.copyAddress') }} on:click={copyAddress}
+          >{shownAddress}</button
+        >
+      {/if}
+      {#if recipients}
+        <span class="to-line" use:tip={{ text: recipients }}>{$t('detail.header.to')} {recipients}</span>
+      {/if}
+      {#if readingTime}
+        <span class="reading-time">{readingTime}</span>
+      {/if}
+    </div>
+  {/if}
 
   <div class="badges-row">
     <TechBadges
@@ -224,6 +313,11 @@
       revocation={revocation}
       charsetGuess={detail.charsetGuess}
     />
+    {#if $prefs.design === 'new'}
+      {#await loadTrustLine() then m}
+        <svelte:component this={m.default} {detail} />
+      {/await}
+    {/if}
     {#if unsub}
       <button
         type="button"
@@ -237,23 +331,15 @@
           <IconCheck size={13} stroke={2} />
           {$t('detail.unsubscribe.doneLabel')}
         {:else if confirming}
-          {unsub.unverified
-            ? $t('detail.unsubscribe.unverified')
-            : unsub.kind === 'link'
-              ? $t('detail.unsubscribe.confirmOpen')
-              : $t('detail.unsubscribe.confirm')}
+          {unsubQuestion}
         {:else}
           <IconMailOff size={13} stroke={1.8} />
           {$t('detail.unsubscribe.button')}
         {/if}
       </button>
     {/if}
+    {#if compact}<span class="head-end" data-head-end></span>{/if}
   </div>
-  {#if $prefs.design === 'new'}
-    {#await loadTrustLine() then m}
-      <svelte:component this={m.default} {detail} />
-    {/await}
-  {/if}
 </header>
 
 <style>
@@ -324,6 +410,61 @@
     color: var(--text-tertiary);
   }
 
+  .addr-toggle {
+    min-width: 0;
+    max-width: 100%;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    font-family: inherit;
+    line-height: inherit;
+    text-align: start;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: var(--cursor-action);
+  }
+
+  .addr-toggle:hover {
+    color: var(--text-secondary);
+  }
+
+  .from-addr.solo {
+    font-size: inherit;
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+  }
+
+  .from-addr.whole {
+    min-width: 0;
+    overflow-wrap: anywhere;
+    user-select: text;
+  }
+
+  .addr-copy {
+    align-self: center;
+    display: inline-flex;
+    flex-shrink: 0;
+    padding: 2px;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    color: var(--text-tertiary);
+    cursor: var(--cursor-action);
+  }
+
+  .addr-copy:hover {
+    background: var(--surface-hover);
+    color: var(--text-secondary);
+  }
+
+  .addr-toggle:focus-visible,
+  .addr-copy:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
+
   .recipients {
     display: flex;
     flex-wrap: wrap;
@@ -384,18 +525,57 @@
 
   .reading-time {
     flex-shrink: 0;
-    padding: 0 var(--space-2);
-    border: var(--hairline) solid var(--border-subtle);
-    border-radius: var(--radius-control);
-    font-size: var(--fz-meta);
-    line-height: 1.6;
-    color: var(--text-tertiary);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
-  /* the conversation card's address line: sender, address and recipients on
-     one line that truncates, with the date and the card's actions after it. */
+  /* the conversation card's head: the sender's name with the date and the
+     card's actions after it, and on a quieter line across the card below
+     the whole address, who it went to and the reading time. That line wraps
+     before it cuts. */
+  .sub-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+    min-width: 0;
+    margin-top: calc(var(--space-1) * -1);
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
+  }
+
+  /* what the mail's body adds to the head, at the end of the badges. */
+  .head-end {
+    display: inline-flex;
+    margin-inline-start: auto;
+  }
+
+  .head-end:empty {
+    display: none;
+  }
+
+  .addr-below {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: var(--cursor-action);
+  }
+
+  .addr-below:hover {
+    color: var(--text-secondary);
+  }
+
+  .addr-below:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
   .head.compact {
     gap: var(--space-2);
     padding-bottom: 0;
@@ -404,6 +584,10 @@
 
   .compact .from-row {
     align-items: center;
+  }
+
+  .compact .badges-row {
+    gap: var(--space-2);
   }
 
   .compact .from-line {
@@ -425,14 +609,39 @@
     max-width: 50%;
   }
 
+  .compact .from-name:has(+ .name-end) {
+    flex-shrink: 1;
+    max-width: 100%;
+  }
+
+  .name-end {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .name-end:empty {
+    display: none;
+  }
+
+  .compact .addr-below {
+    white-space: normal;
+    overflow: visible;
+  }
+
+  .compact .from-line.expanded {
+    flex-wrap: wrap;
+  }
+
+  .compact .from-addr.whole {
+    white-space: normal;
+    overflow: visible;
+  }
+
   .to-line {
     min-width: 0;
-    flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--fz-label);
-    color: var(--text-tertiary);
   }
 
   .compact .vip-toggle.pop :global(svg) {

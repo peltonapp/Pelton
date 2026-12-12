@@ -29,6 +29,9 @@ type notification struct {
 	// actions asks for the Archive, Mark read and Reply buttons the user left
 	// on (notify_actions.go). Only a notification about one message has them.
 	actions bool
+	// code marks a notification for a one-time code, which carries the Copy
+	// code button in place of the others.
+	code bool
 	// feedEntryID is set instead for a new feed entry.
 	feedEntryID int64
 	// chatRoom is the chat room a chat notification is about.
@@ -99,6 +102,13 @@ func (a *App) deliverNotification(n notification) error {
 		Data:  data,
 		Sound: &notifications.NotificationSound{Silent: true},
 	}
+	if n.code && n.messageID > 0 {
+		lang := a.stringSetting(settingLanguage, "en")
+		if category, ok := a.ensureNotifyCategory([]string{notifyActionCopyCode}, lang, notifyStringsFor(lang)); ok {
+			options.CategoryID = category
+			return a.notifier.SendNotificationWithActions(options)
+		}
+	}
 	if n.actions && n.messageID > 0 {
 		lang := a.stringSetting(settingLanguage, "en")
 		actions := enabledNotifyActions(func(key string) bool { return a.boolSetting(key, true) })
@@ -152,6 +162,9 @@ type notifyStrings struct {
 	actionArchive  string
 	actionMarkRead string
 	actionReply    string
+	// a notification for a one-time code and its button (notify_code.go).
+	code           string
+	actionCopyCode string
 	// the body that stands in for any notification while the app is locked
 	// with notifications hidden (applock.go).
 	locked string
@@ -281,11 +294,12 @@ var notifyLocales = map[string]notifyStrings{
 func notifyStringsFor(lang string) notifyStrings {
 	s, ok := notifyLocales[lang]
 	if !ok {
-		return notifyLocales["en"]
+		s = notifyLocales["en"]
 	}
 	if s.vaultMail == "" {
 		s.vaultMail, s.vaultMailOpen = notifyLocales["en"].vaultMail, notifyLocales["en"].vaultMailOpen
 	}
+	s.code, s.actionCopyCode = codeStringsFor(lang)
 	return s
 }
 
@@ -339,9 +353,11 @@ func (a *App) notifyNewMail(folder storage.Folder, ids []int64) {
 	focused := a.advanceFocus(time.Now()).Active
 	general := a.boolSetting(settingNotifyNewMail, false)
 	vips := a.vipSet()
-	if !focused && !general && len(vips) == 0 {
+	codes := a.boolSetting(settingNotifyCodes, true)
+	if !focused && !general && !codes && len(vips) == 0 {
 		return
 	}
+	now := time.Now()
 
 	s := notifyStringsFor(a.stringSetting(settingLanguage, "en"))
 	var pending []notification
@@ -368,6 +384,13 @@ func (a *App) notifyNewMail(folder storage.Folder, ids []int64) {
 			held++
 			if vip {
 				heldVIP++
+			}
+		}
+		// a code that has just arrived is wanted now, whatever else is quiet.
+		if codes {
+			if n, ok := codeNotification(*m, s, now); ok {
+				a.sendNotification(n)
+				continue
 			}
 		}
 		if !notifyAllowed(general, vip, focused) {

@@ -73,6 +73,57 @@ func TestPrivacyCounters(t *testing.T) {
 	}
 }
 
+func TestPrivacyDays(t *testing.T) {
+	ctx := context.Background()
+	db := newTestDB(t)
+	late := time.Date(2026, 10, 1, 23, 30, 0, 0, time.UTC)
+	scans := []PrivacyScan{
+		{Key: "1:a@x", Sender: "news@shop.example", Date: late, Pixels: 2, Links: 5},
+		{Key: "1:b@x", Sender: "news@shop.example", Date: late.Add(time.Hour), Pixels: 1, Receipt: true},
+		{Key: "1:c@x", Sender: "deals@toys.example", Date: late.AddDate(0, 0, 3), Links: 4},
+		{Key: "1:d@x", Sender: "deals@toys.example", Pixels: 9},
+	}
+	for _, s := range scans {
+		if err := db.RecordPrivacyScan(ctx, s); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	utc, err := db.PrivacyDays(ctx, time.Time{}, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := []PrivacyDay{
+		{Day: "2026-10-01", Pixels: 2, Links: 5},
+		{Day: "2026-10-02", Pixels: 1, Receipts: 1},
+		{Day: "2026-10-04", Links: 4},
+	}
+	if len(utc) != len(want) {
+		t.Fatalf("days = %+v, want %+v", utc, want)
+	}
+	for i := range want {
+		if utc[i] != want[i] {
+			t.Errorf("day %d = %+v, want %+v", i, utc[i], want[i])
+		}
+	}
+
+	ahead, err := db.PrivacyDays(ctx, time.Time{}, 2*time.Hour)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(ahead) != 2 || ahead[0] != (PrivacyDay{Day: "2026-10-02", Pixels: 3, Links: 5, Receipts: 1}) {
+		t.Errorf("days two hours ahead of UTC = %+v, want both early mails on the second", ahead)
+	}
+
+	recent, err := db.PrivacyDays(ctx, late.AddDate(0, 0, 2), 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(recent) != 1 || recent[0].Day != "2026-10-04" {
+		t.Errorf("days since the third = %+v", recent)
+	}
+}
+
 func TestUnsubscribeRecords(t *testing.T) {
 	ctx := context.Background()
 	db := newTestDB(t)
