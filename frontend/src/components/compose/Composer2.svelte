@@ -75,7 +75,7 @@
   import { isDemoActive } from '../../lib/demo'
   import { convertEditorBody, htmlToText } from '../../lib/richtext'
   import { withSignatureBlock } from '../../lib/signatureblock'
-  import { bodyFontStack } from '../../lib/fonts'
+  import { bodyFontStack, composeFontStack } from '../../lib/fonts'
   import { chipActions, comboMatches, composeActions, type ComposeAction } from '../../lib/shortcuts'
   import { formatStatusClock, type TimeFormat } from '../../lib/format'
   import { tip } from '../../lib/tip'
@@ -133,7 +133,7 @@
   let sigChoice = ''
 
   $: rich = session.mode === 'wysiwyg'
-  $: composeFont = bodyFontStack($prefs.bodyFont)
+  $: composeFont = composeFontStack($prefs.composeFont) ?? bodyFontStack($prefs.bodyFont)
   $: canPopOut = layout !== 'window' && !isDemoActive()
   $: docked = layout === 'docked'
   $: quick = layout === 'quick'
