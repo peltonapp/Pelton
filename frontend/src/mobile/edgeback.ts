@@ -61,7 +61,19 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions): { update:
     }
   }
 
-  const up = (event: PointerEvent): void => {
+  // the drag is the screen's own: the page must not start scrolling or
+  // panning under a slow one and take the finger away, which would end it.
+  const hold = (event: TouchEvent): void => {
+    if (pointer === null || axis === 'y' || !event.cancelable) {
+      return
+    }
+    const touch = event.touches[0]
+    if (axis === 'x' || (touch && Math.abs(touch.clientX - startX) > Math.abs(touch.clientY - startY))) {
+      event.preventDefault()
+    }
+  }
+
+  const finish = (event: PointerEvent): void => {
     if (event.pointerId !== pointer) {
       return
     }
@@ -89,17 +101,12 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions): { update:
   })
   shown.observe(node, { attributes: true, attributeFilter: ['inert'] })
 
-  const cancel = (): void => {
-    if (pointer !== null) {
-      pointer = null
-      move(0, true)
-    }
-  }
-
   node.addEventListener('pointerdown', down)
   node.addEventListener('pointermove', moveHandler)
-  node.addEventListener('pointerup', up)
-  node.addEventListener('pointercancel', cancel)
+  node.addEventListener('pointerup', finish)
+  // a drag the system ends is judged by how far it got, like one let go.
+  node.addEventListener('pointercancel', finish)
+  node.addEventListener('touchmove', hold, { passive: false })
   return {
     update(next) {
       current = next
@@ -108,8 +115,9 @@ export function edgeBack(node: HTMLElement, options: EdgeBackOptions): { update:
       shown.disconnect()
       node.removeEventListener('pointerdown', down)
       node.removeEventListener('pointermove', moveHandler)
-      node.removeEventListener('pointerup', up)
-      node.removeEventListener('pointercancel', cancel)
+      node.removeEventListener('pointerup', finish)
+      node.removeEventListener('pointercancel', finish)
+      node.removeEventListener('touchmove', hold)
     },
   }
 }
