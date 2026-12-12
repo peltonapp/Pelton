@@ -12,6 +12,7 @@
   import { energySaving } from './energy'
   import { haptic, loadButtonHaptics, loadHaptics, setButtonHaptics, setHaptics } from './native'
   import { runButtonShown, setRunButton } from './runbutton'
+  import { composeFormatShown, setComposeFormat } from './composeformat'
 
   /** The key of the settings page these rows sit above. */
   export let page: string
@@ -115,6 +116,14 @@
   <Card title={$t('mobile.run.card')}>
     <Row label={$t('mobile.run.show')} hint={$t('mobile.run.showHint')}>
       <ToggleSwitch checked={$runButtonShown} label={$t('mobile.run.show')} on:change={(e) => setRunButton(e.detail)} />
+    </Row>
+  </Card>
+{/if}
+
+{#if page === 'composing'}
+  <Card title={$t('mobile.format.card')}>
+    <Row label={$t('mobile.format.show')} hint={$t('mobile.format.showHint')}>
+      <ToggleSwitch checked={$composeFormatShown} label={$t('mobile.format.show')} on:change={(e) => setComposeFormat(e.detail)} />
     </Row>
   </Card>
 {/if}

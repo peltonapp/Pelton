@@ -101,6 +101,8 @@
   export let layout: 'window' | 'docked' | 'tab' | 'quick' | 'phone' = 'docked'
   /** Set in the main window, where the original of a reply can be shown in place. */
   export let mainWindow = false
+  /** Shows the formatting bar in the phone layout, which leaves it out otherwise. */
+  export let phoneFormat = false
 
   // sent tells a holder that the mail went out, for the phone's tap of
   // vibration; the desktop does not listen.
@@ -1012,7 +1014,7 @@
       />
     {/if}
 
-    {#if rich && !quick && !phone}
+    {#if rich && !quick && (!phone || phoneFormat)}
       <FormatBar editor={richEditor} {revision} />
     {/if}
 

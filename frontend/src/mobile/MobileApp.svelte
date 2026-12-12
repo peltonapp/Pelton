@@ -61,6 +61,7 @@
   import { haptic, loadButtonHaptics, loadHaptics, pressHaptic, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
   import { loadRunButton } from './runbutton'
+  import { loadComposeFormat } from './composeformat'
   import { beginLaunch, endLaunch } from './launch'
 
   const loadSettings = withStrings(['settings', 'wizard'],() => import('./MobileSettings.svelte'))
@@ -108,6 +109,7 @@
     usePhoneSearch()
     void loadButtonHaptics()
     void loadRunButton()
+    void loadComposeFormat()
     // a tapped notification can arrive the moment the page runs, before the
     // mailboxes are known; it is held until they are.
     unsubscribers.push(

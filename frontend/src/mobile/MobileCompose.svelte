@@ -8,6 +8,7 @@
   import type { ComposeSession } from '../stores/compose'
   import { phoneDuration } from './gesture'
   import { haptic } from './native'
+  import { composeFormatShown } from './composeformat'
 
   /** The compose session the sheet edits. */
   export let session: ComposeSession
@@ -32,7 +33,7 @@
 >
   {#await loadComposer() then m}
     {#key session.id}
-      <svelte:component this={m.default} {session} layout="phone" mainWindow on:sent={() => haptic('success')} />
+      <svelte:component this={m.default} {session} layout="phone" mainWindow phoneFormat={$composeFormatShown} on:sent={() => haptic('success')} />
     {/key}
   {/await}
 </div>
