@@ -35,12 +35,8 @@ func (c *folderClaims) claimTok(id int64) uint64 {
 	return c.last
 }
 
-// claimOrMark takes a free folder, or marks a held one for a rerun and
-// returns false.
-func (c *folderClaims) claimOrMark(id int64) bool { return c.claimOrMarkTok(id) != 0 }
-
-// claimOrMarkTok is claimOrMark returning the claim's token, 0 when the
-// folder was held and is marked instead.
+// claimOrMarkTok takes a free folder and returns the claim's token, or marks a
+// held one for a rerun and returns 0.
 func (c *folderClaims) claimOrMarkTok(id int64) uint64 {
 	if cl, busy := c.byID[id]; busy {
 		cl.rerun = true
@@ -50,18 +46,10 @@ func (c *folderClaims) claimOrMarkTok(id int64) uint64 {
 	return c.claimTok(id)
 }
 
-// release ends a hold. A folder marked meanwhile stays held with the mark
-// cleared, and release returns true: the holder runs once more.
-func (c *folderClaims) release(id int64) (rerun bool) {
-	cl, ok := c.byID[id]
-	if !ok {
-		return false
-	}
-	return c.releaseOwned(id, cl.tok)
-}
-
-// releaseOwned is release by the holder of token tok. It leaves another
-// holder's claim alone and then returns false.
+// releaseOwned ends the hold of the holder of token tok. A folder marked
+// meanwhile stays held with the mark cleared, and it returns true: the holder
+// runs once more. It leaves another holder's claim alone and then returns
+// false.
 func (c *folderClaims) releaseOwned(id int64, tok uint64) (rerun bool) {
 	cl, ok := c.byID[id]
 	if !ok || cl.tok != tok {

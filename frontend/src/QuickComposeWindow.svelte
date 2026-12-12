@@ -17,7 +17,7 @@
   import { initComposePrefs, composeSessions, composeInWindow, openCompose, requestComposeClose } from './stores/compose'
   import { loadSignatures } from './stores/signatures'
   import { loadSnippets } from './stores/snippets'
-  import { loadSidebar, sidebar } from './stores/accounts'
+  import { refreshSidebar, sidebar } from './stores/accounts'
   import { applyTrafficLights, closeCurrentWindow, setWindowTitle } from './lib/api'
   import { onComposeCloseRequest } from './lib/events'
   import { popupIsOpen } from './lib/popups'
@@ -50,7 +50,7 @@
     await initShortcuts()
     void loadSignatures()
     void loadSnippets()
-    await loadSidebar()
+    await refreshSidebar()
     const accounts = get(sidebar).data?.accounts ?? []
     if (accounts.length === 0) {
       noMailbox = true
