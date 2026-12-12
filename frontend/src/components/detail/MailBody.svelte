@@ -456,6 +456,8 @@
   }
 
   let pinchFrom: { gap: number; zoom: number } | null = null
+  // two fingers are zooming right now.
+  let pinching = false
 
   function touchGap(event: TouchEvent): number {
     const a = event.touches[0]
@@ -523,6 +525,63 @@
       return
     }
     doc.documentElement.dataset.peltonPinch = '1'
+    // one zoom step per frame, the newest: every step lays the mail out again.
+    let next: { zoom: number; at: { x: number; y: number } } | null = null
+    const zoomTo = (zoom: number, at: { x: number; y: number }): void => {
+      const waiting = next !== null
+      next = { zoom, at }
+      if (waiting) {
+        return
+      }
+      requestAnimationFrame(() => {
+        const step = next
+        next = null
+        if (step && pinching) {
+          setPinch(step.zoom, step.at)
+        }
+      })
+    }
+    const end = (): void => {
+      pinchFrom = null
+      pinching = false
+      next = null
+      if (pinch < 1.05) {
+        setPinch(1)
+      }
+    }
+
+    // WebKit says how far the fingers have spread; where it does, the touch
+    // positions, which move with the zoom they cause, are left alone.
+    let gestures = false
+    let gestureFrom = 1
+    doc.addEventListener(
+      'gesturestart',
+      (event) => {
+        event.preventDefault()
+        gestures = true
+        pinching = true
+        gestureFrom = pinch
+      },
+      { passive: false },
+    )
+    doc.addEventListener(
+      'gesturechange',
+      (event) => {
+        event.preventDefault()
+        const gesture = event as Event & { scale?: number; clientX?: number; clientY?: number }
+        if (!pinching || !gesture.scale) {
+          return
+        }
+        const width = doc.documentElement.clientWidth || 1
+        zoomTo(gestureFrom * gesture.scale, {
+          x: Math.min(1, Math.max(0, (gesture.clientX ?? width / 2) / width)),
+          y: Math.min(1, Math.max(0, (gesture.clientY ?? frameHeight / 2) / Math.max(frameHeight, 1))),
+        })
+      },
+      { passive: false },
+    )
+    doc.addEventListener('gestureend', end)
+
     doc.addEventListener(
       'touchstart',
       (event) => {
@@ -533,22 +592,31 @@
     doc.addEventListener(
       'touchmove',
       (event) => {
-        if (!pinchFrom || event.touches.length !== 2 || pinchFrom.gap <= 0) {
+        if (gestures || !pinchFrom || event.touches.length !== 2 || pinchFrom.gap <= 0) {
           return
         }
         event.preventDefault()
-        setPinch((pinchFrom.zoom * touchGap(event)) / pinchFrom.gap, touchMiddle(event))
+        pinching = true
+        zoomTo((pinchFrom.zoom * touchGap(event)) / pinchFrom.gap, touchMiddle(event))
       },
       { passive: false },
     )
-    const end = (): void => {
-      pinchFrom = null
-      if (pinch < 1.05) {
-        setPinch(1)
-      }
-    }
     doc.addEventListener('touchend', end)
     doc.addEventListener('touchcancel', end)
+  }
+
+  // the width a mail needs is only read while its frame is as wide as the
+  // room. Read from a frame that is already widened and zoomed it can only
+  // grow, and the mail shrinks to nothing.
+  const fitWidest = 6
+  let fitRegrown = 0
+  let fitWaits = 0
+
+  function fitAgain(room: number): void {
+    fitRoom = room
+    fitWidth = 0
+    fitWaits = 0
+    requestAnimationFrame(measure)
   }
 
   function fitToRoom(): void {
@@ -557,16 +625,38 @@
     if (!fit || !root || room <= 0) {
       return
     }
-    // a width taken for another room is measured again: the frame goes back
-    // to the room's width first, and the next look reads what the mail needs.
-    if (fitWidth > 0 && Math.abs(room - fitRoom) > 1) {
-      fitRoom = room
-      fitWidth = 0
+    // another document in the same frame (its colors were switched) starts over.
+    if (!root.dataset.peltonFit) {
+      root.dataset.peltonFit = '1'
+      fitRegrown = 0
+      pinching = false
+      pinch = 1
+      if (fitWidth > 0) {
+        fitAgain(room)
+        return
+      }
+    }
+    if (pinching || pinch > 1) {
+      return
+    }
+    if (fitWidth > 0) {
+      const moved = Math.abs(room - fitRoom) > 1
+      // late pictures can widen a mail; it is fitted again, a few times at most.
+      const grew = fitRegrown < 2 && root.scrollWidth > fitWidth + 8
+      if (moved || grew) {
+        fitRegrown += moved ? 0 : 1
+        fitAgain(room)
+      }
       return
     }
     fitRoom = room
-    if (root.scrollWidth > (fitWidth || room) + 1) {
-      fitWidth = root.scrollWidth
+    if (frame.offsetWidth > room * currentUIScale() + 2 && fitWaits < 10) {
+      fitWaits += 1
+      requestAnimationFrame(measure)
+      return
+    }
+    if (root.scrollWidth > room + 1) {
+      fitWidth = Math.min(root.scrollWidth, room * fitWidest)
     }
   }
 
