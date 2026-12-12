@@ -13,7 +13,7 @@
   import RefMenu from './RefMenu.svelte'
   import { t } from '../../../lib/i18n'
   import { searchAddresses } from '../../../lib/api'
-  import { accountLabel } from '../../../lib/format'
+  import { accountOption } from '../../../lib/format'
   import { entryDescription, entryLabel, type BlockArg, type ScriptParam } from '../../../lib/scripting'
   import { flagColors } from '../../../theme/flagcolors'
   import { sidebar } from '../../../stores/accounts'
@@ -56,7 +56,7 @@
   $: enumItems = (param.options ?? []).map((o) => ({ value: o.value, label: entryLabel($t, o) }))
   $: accountItems = [
     { value: '0', label: $t('scripts.param.anyAccount') },
-    ...($sidebar.data?.accounts ?? []).map((a) => ({ value: String(a.id), label: accountLabel(a) })),
+    ...($sidebar.data?.accounts ?? []).map(accountOption),
   ]
   $: colorItems = [
     { value: '0', label: $t('scripts.param.noColor') },

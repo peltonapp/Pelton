@@ -138,7 +138,7 @@ func TestSenderSignals(t *testing.T) {
 				From: "x7f2@mailer.example", FromName: "billing@paypal.com",
 				Auth: Auth{DMARC: "pass"},
 			},
-			wantKind: KindDisplayNameSpoof, wantLevel: LevelWarning,
+			wantKind: KindNameShowsAddress, wantLevel: LevelWarning,
 		},
 		{
 			name: "a domain one character off a contact's",
@@ -149,14 +149,22 @@ func TestSenderSignals(t *testing.T) {
 			wantKind: KindLookalikeDomain, wantLevel: LevelWarning,
 		},
 		{
-			name: "a punycode sender domain",
+			name: "a punycode sender domain mixing alphabets",
 			msg: Message{
 				From: "billing@xn--pypal-4ve.com", FromName: "PayPal",
 				Auth: Auth{DMARC: "pass"},
 			},
 			// it is also a lookalike of a contact's domain once decoded, which
 			// is the whole reason a sender writes an address in punycode.
-			wantKind: KindPunycodeSender, wantLevel: LevelWarning,
+			wantKind: KindMixedScriptSender, wantLevel: LevelWarning,
+		},
+		{
+			name: "a punycode sender domain in one alphabet",
+			msg: Message{
+				From: "info@xn--mller-kva.de", FromName: "Müller",
+				Auth: Auth{DMARC: "pass"},
+			},
+			wantKind: KindPunycodeSender, wantLevel: LevelCaution,
 		},
 	}
 	for _, tt := range tests {
@@ -338,16 +346,23 @@ func TestSameNameAnotherSuffixIsOnlyACaution(t *testing.T) {
 	}
 }
 
-// TestNoCorrespondentsMeansNoLookalikes: a fresh install knows nobody, and the
-// checks that depend on knowing the user must produce nothing rather than
-// guessing from a list of brands.
-func TestNoCorrespondentsMeansNoLookalikes(t *testing.T) {
+// TestNoCorrespondentsMeansOnlyReferenceLookalikes: a fresh install knows
+// nobody, so a copy of a domain the user might write to goes unnoticed, while a
+// copy of one of the reference domains is still caught.
+func TestNoCorrespondentsMeansOnlyReferenceLookalikes(t *testing.T) {
 	got := Analyse(Message{
-		From: "billing@paypa1.com", FromName: "PayPal Billing",
+		From: "alerts@examp1e-bank.de", FromName: "Example Bank",
 		Auth: Auth{DMARC: "pass"},
 	})
 	if got.Level != LevelNone {
 		t.Errorf("Level = %q with signals %v, want none", got.Level, kinds(got))
+	}
+	got = Analyse(Message{
+		From: "billing@paypa1.com", FromName: "PayPal Billing",
+		Auth: Auth{DMARC: "pass"},
+	})
+	if !hasKind(got, KindLookalikeBrand) || got.Level != LevelWarning {
+		t.Errorf("Level = %q with signals %v, want a lookalike_brand warning", got.Level, kinds(got))
 	}
 }
 

@@ -224,6 +224,7 @@ const mailSpaceActions = [
   'open-attachments',
   'toggle-sender-panel',
   'reading-view',
+  'inbox-run',
   'open-newsletters',
   'open-insights',
   'new-folder',

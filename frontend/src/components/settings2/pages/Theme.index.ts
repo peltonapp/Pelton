@@ -2,7 +2,7 @@ import type { SettingsIndexEntry } from '../../../lib/settings2'
 import { isMac, isWindows } from '../../../lib/i18n'
 
 const entries: SettingsIndexEntry[] = [
-  { page: 'theme', id: 'theme-mode', labelKey: 'settingsPanel.label.theme', keywords: 'dark light system schedule night color mode' },
+  { page: 'theme', id: 'theme-mode', labelKey: 'settingsPanel.label.theme', keywords: 'dark light oled true black amoled system schedule night color mode' },
   { page: 'theme', id: 'accent', labelKey: 'onboarding.accentTitle', keywords: 'accent color highlight hex' },
   { page: 'theme', id: 'themes', labelKey: 'settingsPanel.category.themes', keywords: 'theme pack import custom peltontheme gallery editor' },
   { page: 'theme', id: 'density', labelKey: 'settingsPanel.label.density', keywords: 'compact medium luxe spacing tight' },

@@ -18,6 +18,7 @@
   import ProtectedNotice from './ProtectedNotice.svelte'
   import AttachmentStrip from './AttachmentStrip.svelte'
   import FollowUpNotice from './FollowUpNotice.svelte'
+  import CodeNotice from './CodeNotice.svelte'
   import { loadEncryptionIndicator, loadPromiseStrip } from '../../lib/lazyload'
   import { promiseSettings } from '../../stores/promises'
   import { passports } from '../../stores/trust'
@@ -138,6 +139,9 @@
         {#if banner.level !== 'none'}
           <PhishingNotice report={banner} messageId={detail.id} />
         {/if}
+        {#if detail.code}
+          <CodeNotice code={detail.code} />
+        {/if}
         {#if detail.encryption}
           {#await loadEncryptionIndicator() then m}
             <svelte:component this={m.default} encryption={detail.encryption} messageId={detail.id} />
@@ -244,7 +248,7 @@
   .body {
     display: flex;
     flex-direction: column;
-    gap: var(--space-3);
+    gap: var(--space-2);
     padding: var(--space-2) var(--space-4) var(--space-4);
   }
 

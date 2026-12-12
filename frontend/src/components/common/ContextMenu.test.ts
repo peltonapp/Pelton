@@ -65,3 +65,48 @@ describe('ContextMenu keyboard', () => {
     expect(document.activeElement).toBe(button)
   })
 })
+
+describe('ContextMenu action row and folded entries', () => {
+  it('runs a button of the action row and closes', async () => {
+    const user = userEvent.setup()
+    let replied = 0
+    render(ContextMenu)
+    openContextMenu(0, 0, [
+      { kind: 'actions', items: [{ label: 'Reply', hint: 'R', action: () => replied++ }, { label: 'Forward', action: () => {} }] },
+      { label: 'Open', action: () => {} },
+    ])
+    await tick()
+
+    await user.click(screen.getByRole('menuitem', { name: 'Reply' }))
+    expect(replied).toBe(1)
+    expect(screen.queryByRole('menu')).toBeNull()
+  })
+
+  it('keeps folded entries out of the menu until More is opened, and folds them again next time', async () => {
+    const user = userEvent.setup()
+    let exported = 0
+    const entries = [
+      { label: 'Open', action: () => {} },
+      { kind: 'more' as const, label: 'More', items: [{ label: 'Export', action: () => exported++ }] },
+    ]
+    render(ContextMenu)
+    openContextMenu(0, 0, entries)
+    await tick()
+    expect(screen.queryByRole('menuitem', { name: 'Export' })).toBeNull()
+
+    const more = screen.getByRole('menuitem', { name: 'More' })
+    expect(more).toHaveAttribute('aria-expanded', 'false')
+    await user.click(more)
+    expect(screen.getByRole('menu')).toBeTruthy()
+    expect(more).toHaveAttribute('aria-expanded', 'true')
+    await expectAxeClean()
+
+    await user.click(screen.getByRole('menuitem', { name: 'Export' }))
+    expect(exported).toBe(1)
+    expect(screen.queryByRole('menu')).toBeNull()
+
+    openContextMenu(0, 0, entries)
+    await tick()
+    expect(screen.queryByRole('menuitem', { name: 'Export' })).toBeNull()
+  })
+})

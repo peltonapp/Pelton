@@ -7,6 +7,8 @@ const entries: SettingsIndexEntry[] = [
   { page: 'list', id: 'preview-lines', labelKey: 'settingsPanel.label.previewLines', keywords: 'preview snippet lines one two three' },
   { page: 'list', id: 'threaded-list', labelKey: 'list.threaded.label', keywords: 'threads threaded conversation group replies thread view' },
   { page: 'list', id: 'after-move', labelKey: 'list.afterMove.label', keywords: 'done archive delete move next newer older advance auto inbox zero triage' },
+  { page: 'list', id: 'inbox-run-reminder', labelKey: 'inboxRun.settings.reminder', keywords: 'inbox run reminder daily weekly triage go through review one by one swipe' },
+  { page: 'list', id: 'inbox-run-time', labelKey: 'inboxRun.settings.when', keywords: 'inbox run reminder time day weekday clock' },
   { page: 'list', id: 'split-inbox', labelKey: 'settings.list.splitInbox', keywords: 'split inbox tabs important newsletters notifications other superhuman' },
   { page: 'list', id: 'split-tabs', labelKey: 'settings.list.splitTabs', keywords: 'split inbox tabs order saved views' },
   { page: 'list', id: 'flag-highlight', labelKey: 'settingsPanel.label.flaggedHighlight', keywords: 'flag flagged highlight bar icon star mark' },

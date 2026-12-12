@@ -181,17 +181,13 @@
 {#if enabled && settings}
   <Card id="key-sources" title={$t('autoEncrypt.settings.sources')} description={$t('autoEncrypt.settings.sourcesHint')}>
     {#each sourceRows as row (row.key)}
-      <Row stacked={row.key === 'keyServers' && settings.sources.keyServers} label={$t(`autoEncrypt.sourceName.${row.name}`)} hint={$t(`autoEncrypt.sourceExplain.${row.name}`)}>
+      <Row label={$t(`autoEncrypt.sourceName.${row.name}`)} hint={$t(`autoEncrypt.sourceExplain.${row.name}`)}>
         <span class="where">
           <Ph svg={row.local ? houseIcon : globeIcon} size={13} />
           <span>{row.local ? $t('autoEncrypt.source.local') : $t('autoEncrypt.source.network')}</span>
         </span>
         <ToggleSwitch checked={settings.sources[row.key]} label={$t(`autoEncrypt.sourceName.${row.name}`)} on:change={(e) => setSource(row.key, e.detail)} />
-        {#if row.key === 'keyServers' && settings.sources.keyServers}
-          <div class="servers">
-            <KeyServerList servers={settings.sources.servers} on:change={(e) => settings && void saveSources({ ...settings.sources, servers: e.detail })} />
-          </div>
-        {/if}
+        <svelte:fragment slot="detail">{#if row.key === 'keyServers' && settings.sources.keyServers}<KeyServerList servers={settings.sources.servers} on:change={(e) => settings && void saveSources({ ...settings.sources, servers: e.detail })} />{/if}</svelte:fragment>
       </Row>
     {/each}
   </Card>
@@ -281,11 +277,6 @@
     margin-inline-end: var(--space-3);
     font-size: var(--fz-meta);
     color: var(--text-tertiary);
-  }
-
-  .servers {
-    width: 100%;
-    margin-top: var(--space-2);
   }
 
   .own {

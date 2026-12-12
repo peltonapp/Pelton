@@ -45,7 +45,10 @@
   import { placed } from '../../../lib/scriptplacements'
 
   const swipeScripts = placed('row.swipe')
-  import { t } from '../../../lib/i18n'
+  import { locale, t } from '../../../lib/i18n'
+  import { onMount } from 'svelte'
+  import { loadRunReminder, runReminder, setRunReminder } from '../../../stores/inboxrun'
+  import { defaultReminder, type ReminderEvery } from '../../../lib/inboxrun'
   import { pfpDataUri, type PfpStyle } from '../../../lib/pfp'
   import { initials } from '../../../lib/format'
   import { searchSorts, automaticSort } from '../../../lib/searchsort'
@@ -58,6 +61,22 @@
     SearchSortPref,
     AfterMove,
   } from '../../../lib/types'
+
+  onMount(() => void loadRunReminder())
+  $: reminder = $runReminder ?? defaultReminder
+
+  $: reminderOptions = [
+    { key: 'off', label: $t('inboxRun.settings.off') },
+    { key: 'daily', label: $t('inboxRun.settings.daily') },
+    { key: 'weekly', label: $t('inboxRun.settings.weekly') },
+  ]
+
+  // the days of the week in the interface language, Monday first. 4 January
+  // 2026 was a Sunday.
+  $: weekdayItems = [1, 2, 3, 4, 5, 6, 0].map((day) => ({
+    value: String(day),
+    label: new Date(2026, 0, 4 + day).toLocaleDateString($locale, { weekday: 'long' }),
+  }))
 
   $: afterMoveOptions = [
     { key: 'older', label: $t('list.afterMove.older') },
@@ -245,6 +264,37 @@
   </Row>
 </Card>
 
+<Card title={$t('inboxRun.settings.card')}>
+  <Row id="inbox-run-reminder" label={$t('inboxRun.settings.reminder')} hint={$t('inboxRun.settings.reminderHint')}>
+    <Segmented
+      label={$t('inboxRun.settings.reminder')}
+      value={reminder.every}
+      options={reminderOptions}
+      on:change={(e) => void setRunReminder({ every: e.detail as ReminderEvery })}
+    />
+  </Row>
+  <Row id="inbox-run-time" label={$t('inboxRun.settings.when')} disabled={reminder.every === 'off'}>
+    <div class="when">
+      {#if reminder.every === 'weekly'}
+        <Select
+          value={String(reminder.weekday)}
+          ariaLabel={$t('inboxRun.settings.day')}
+          items={weekdayItems}
+          on:change={(e) => void setRunReminder({ weekday: Number(e.detail) })}
+        />
+      {/if}
+      <input
+        class="time"
+        type="time"
+        aria-label={$t('inboxRun.settings.time')}
+        value={reminder.time}
+        disabled={reminder.every === 'off'}
+        on:change={(e) => e.currentTarget.value && void setRunReminder({ time: e.currentTarget.value })}
+      />
+    </div>
+  </Row>
+</Card>
+
 <Card title={$t('settings.list.splitInbox')}>
   <Row id="split-inbox" label={$t('settings.list.splitInbox')} hint={$t('settings.list.splitInboxHint')}>
     <ToggleSwitch
@@ -403,6 +453,27 @@
   .fill {
     flex: 1;
     min-width: 0;
+  }
+
+  .when {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+  }
+
+  .time {
+    min-height: var(--control-height);
+    padding: 0 var(--space-3);
+    border: var(--hairline) solid var(--border-default);
+    border-radius: var(--radius-control);
+    background: var(--surface-base);
+    font-family: inherit;
+    font-size: var(--fz-label);
+    color: var(--text-primary);
+  }
+
+  .time:disabled {
+    opacity: 0.5;
   }
 
   .note {

@@ -44,6 +44,7 @@
   $: themeOptions = [
     { key: 'light', label: $t('onboarding.theme.light') },
     { key: 'dark', label: $t('onboarding.theme.dark') },
+    { key: 'oled', label: $t('onboarding.theme.oled'), hint: $t('onboarding.theme.oled.hint') },
     { key: 'system', label: $t('onboarding.theme.system') },
     { key: 'schedule', label: $t('settingsPanel.theme.schedule') },
   ]
