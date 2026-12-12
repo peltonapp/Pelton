@@ -17,6 +17,7 @@ import type { SyncPhase } from './syncstatus'
 import type { LiveRun, ScriptAsk, ScriptCatchUp, ScriptConfirmRequest, ScriptResult, ScriptRun, ScriptToast } from './scripting'
 import type { AssistantScriptEvent } from './assistantScripts'
 import type { ImportJob } from './guidedimport'
+import type { ComposeSession } from '../stores/compose'
 
 // EventsOn subscribes to a backend event and hands the callback its payload.
 function EventsOn<T>(name: string, cb: (data: T) => void): () => void {
@@ -88,6 +89,7 @@ export const EventNames = {
   autoEncryptChanged: 'autoencrypt:changed',
   // sent between windows by the frontend, not by go.
   archiveAfterSend: 'compose:archive-after-send',
+  undoSend: 'compose:undo-send',
 } as const
 
 /** TaskReminderEvent is a task reminder that came due, alongside its notification. */
@@ -306,6 +308,18 @@ export interface ArchiveAfterSendEvent {
   delaySeconds: number
 }
 
+// UndoSendEvent hands a send held for undo from a compose window to the main
+// window, which shows the countdown and can take it back.
+export interface UndoSendEvent {
+  // the queued message, as sendMessage returned it.
+  messageId: number
+  // the compose state that was sent, reopened on undo.
+  session: ComposeSession
+  delaySeconds: number
+  // the message whose conversation is archived once the send is final, or 0.
+  archiveId: number
+}
+
 // Unsubscribe removes an event listener.
 export type Unsubscribe = () => void
 
@@ -522,6 +536,18 @@ export function emitArchiveAfterSend(e: ArchiveAfterSendEvent): void {
 // whose conversation is to be archived.
 export function onArchiveAfterSend(cb: (e: ArchiveAfterSendEvent) => void): Unsubscribe {
   return EventsOn(EventNames.archiveAfterSend, cb)
+}
+
+// emitUndoSend hands a send held for undo from a compose window to the main
+// window, which outlives it.
+export function emitUndoSend(e: UndoSendEvent): void {
+  void Events.Emit(EventNames.undoSend, e)
+}
+
+// onUndoSend fires in every window when a compose window sent a message held
+// for undo.
+export function onUndoSend(cb: (e: UndoSendEvent) => void): Unsubscribe {
+  return EventsOn(EventNames.undoSend, cb)
 }
 
 // onComposeCloseRequest fires in a compose window whose close button was

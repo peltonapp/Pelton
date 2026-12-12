@@ -4,7 +4,7 @@
   // outside interaction. it is the only context menu in the app; the webview's
   // default is suppressed globally.
   import { tick } from 'svelte'
-  import { IconX } from '@tabler/icons-svelte'
+  import { IconChevronDown, IconDots, IconX } from '@tabler/icons-svelte'
   import { contextMenu, closeContextMenu, type MenuItem } from '../../stores/contextmenu'
   import { flagColors } from '../../theme/flagcolors'
   import { currentUIScale } from '../../theme/theme'
@@ -116,6 +116,27 @@
     item.action()
   }
 
+  // the folded entries of a menu start closed each time it opens.
+  let moreOpen = false
+  $: if (!$contextMenu) {
+    moreOpen = false
+  }
+
+  // toggleMore unfolds the rarely wanted entries in place and moves the menu
+  // up when it has grown past the foot of the window.
+  async function toggleMore(): Promise<void> {
+    moreOpen = !moreOpen
+    await tick()
+    if (!menuEl) {
+      return
+    }
+    const pad = 8
+    const vh = window.innerHeight / currentUIScale()
+    if (top + menuEl.offsetHeight + pad > vh) {
+      top = Math.max(pad, vh - menuEl.offsetHeight - pad)
+    }
+  }
+
   // pickColor fires the swatch row's callback and closes the menu.
   function pickColor(onPick: (color: number) => void, color: number): void {
     close()
@@ -157,6 +178,45 @@
             </button>
           {/each}
         </div>
+      {:else if 'kind' in entry && entry.kind === 'actions'}
+        <div class="actions" role="group">
+          {#each entry.items as item}
+            <button
+              type="button"
+              class="action"
+              role="menuitem"
+              tabindex={managing ? -1 : undefined}
+              title={item.hint ? `${item.label} (${item.hint})` : undefined}
+              on:click={() => run(item)}
+            >
+              {#if item.icon}
+                <span class="icon"><svelte:component this={item.icon} size={17} stroke={1.7} /></span>
+              {/if}
+              <span class="action-label">{item.label}</span>
+            </button>
+          {/each}
+        </div>
+      {:else if 'kind' in entry && entry.kind === 'more'}
+        <button type="button" class="item" role="menuitem" aria-expanded={moreOpen} tabindex={managing ? -1 : undefined} on:click={() => void toggleMore()}>
+          <span class="icon"><IconDots size={15} stroke={1.7} /></span>
+          <span class="label">{entry.label}</span>
+          <span class="chevron" class:open={moreOpen}><IconChevronDown size={14} stroke={1.8} /></span>
+        </button>
+        {#if moreOpen}
+          <div class="folded" role="group" aria-label={entry.label}>
+            {#each entry.items as item}
+              <button type="button" class="item" class:danger={item.danger} role="menuitem" tabindex={managing ? -1 : undefined} on:click={() => run(item)}>
+                {#if item.icon}
+                  <span class="icon"><svelte:component this={item.icon} size={15} stroke={1.7} /></span>
+                {/if}
+                <span class="label">{item.label}</span>
+                {#if item.hint}
+                  <kbd class="hint">{item.hint}</kbd>
+                {/if}
+              </button>
+            {/each}
+          </div>
+        {/if}
       {:else if 'kind' in entry}
         <div class="swatches" role="group" aria-label={$t('common.contextMenu.flagColor')}>
           <button
@@ -270,6 +330,58 @@
 
   .item:hover .hint {
     color: var(--text-secondary);
+  }
+
+  .actions {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: var(--space-1);
+    padding-bottom: var(--space-1);
+    margin-bottom: var(--space-1);
+    border-bottom: var(--hairline) solid var(--border-subtle);
+  }
+
+  .action {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-1);
+    min-width: 0;
+    padding: var(--space-2) var(--space-2);
+    border: none;
+    background: transparent;
+    color: var(--text-primary);
+    cursor: var(--cursor-action);
+    font-size: var(--fz-meta);
+    border-radius: var(--radius-control);
+  }
+
+  .action:hover {
+    background: var(--surface-hover);
+  }
+
+  .action:hover .icon {
+    color: inherit;
+  }
+
+  .action-label {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .chevron {
+    display: inline-flex;
+    margin-inline-start: auto;
+    padding-inline-start: var(--space-4);
+    color: var(--text-tertiary);
+    transition: transform var(--motion-fast) var(--ease-out);
+  }
+
+  .chevron.open {
+    transform: rotate(180deg);
   }
 
   .heading {

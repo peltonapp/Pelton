@@ -42,7 +42,7 @@
   import SendCheckBar from './v2/SendCheckBar.svelte'
   import { sendIssues, type SendIssue } from '../../lib/sendcheck'
   import { canArchiveAfter, sendPlan, type SendVariant } from '../../lib/sendvariants'
-  import { emitArchiveAfterSend, onAutoEncryptChanged } from '../../lib/events'
+  import { onAutoEncryptChanged } from '../../lib/events'
   import { parseAddressList } from '../../lib/mailcompose'
   import { snippets } from '../../stores/snippets'
   import { expandPlaceholders, matchTrigger, recipientNames, snippetFields } from '../../lib/snippets'
@@ -104,6 +104,9 @@
   type SendState = 'idle' | 'sending' | 'sent'
 
   let sendState: SendState = 'idle'
+  // how long the loader shows at least, and how long the check stays before the composer closes.
+  const sendingShownMs = 650
+  const sentShownMs = 950
   let confirmClose = false
   let saving = false
   let savedAt: Date | null = session.saved ? new Date() : null
@@ -424,16 +427,19 @@
     const archiveId = plan.archiveId
     const handOff = archiveId !== null && get(composeInWindow)
     sendState = 'sending'
+    const started = performance.now()
     const sent = await sendSession(session.id, session, {
       scheduledAt,
       beforeClose: async () => {
-        if (handOff) {
-          emitArchiveAfterSend({ messageId: archiveId, delaySeconds: scheduledAt ? 0 : get(prefs).sendDelaySeconds })
+        const calm = !get(prefs).reduceMotion
+        if (calm) {
+          await wait(Math.max(0, sendingShownMs - (performance.now() - started)))
         }
         sendState = 'sent'
-        await wait(get(prefs).reduceMotion ? 0 : 560)
+        await wait(calm ? sentShownMs : 0)
       },
       afterSent: archiveId !== null && !handOff ? () => void import('../../lib/triage').then((m) => m.markAnsweredDone(archiveId)) : undefined,
+      archiveInMain: handOff ? archiveId : undefined,
     })
     if (!sent) {
       sendState = 'idle'
@@ -819,7 +825,7 @@
 <div
   bind:this={root}
   class="composer {layout}"
-  class:window={quick}
+  class:window={layout === 'window' || quick}
   class:minimized={docked && session.minimized}
   data-compose-id={session.id}
   role="dialog"

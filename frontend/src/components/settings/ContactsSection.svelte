@@ -19,7 +19,7 @@
   import { addressBooks, loadContacts, refreshContacts } from '../../stores/contacts'
   import { prefs, setHarvestAddresses } from '../../stores/prefs'
   import { errorMessage, toastError, toastSuccess } from '../../stores/toast'
-  import { accountLabel } from '../../lib/format'
+  import { accountLabel, accountOption } from '../../lib/format'
   import { formatRelative } from '../../lib/format'
   import { t } from '../../lib/i18n'
   import type { Account, AddressBookDraft, DiscoveredBook } from '../../lib/types'
@@ -239,7 +239,7 @@
             { value: '0', label: $t('contacts.books.field.noAccount') },
             ...accounts
               .filter((a) => !a.local)
-              .map((account) => ({ value: String(account.id), label: accountLabel(account) })),
+              .map(accountOption),
           ]}
           on:change={(e) => draft && (draft.accountId = Number(e.detail))}
         />

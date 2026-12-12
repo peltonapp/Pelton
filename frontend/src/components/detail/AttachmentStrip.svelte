@@ -24,6 +24,7 @@
   import { saveAttachment, saveAllAttachments } from '../../lib/api'
   import { fileKind, previewKind, type FileKind } from '../../lib/filetype'
   import { formatBytes } from '../../lib/format'
+  import { plainText } from '../../lib/hiddentext'
   import { openPreview } from '../../stores/preview'
   import { attachmentVerdicts } from '../../stores/virustotal'
   import { errorMessage, toastError, toastSuccess } from '../../stores/toast'
@@ -98,7 +99,7 @@
         progress = new Map(progress).set(att.id, 1)
         await new Promise((resolve) => setTimeout(resolve, fillMs))
         showDone(att.id)
-        toastSuccess($t('detail.attachments.saved').replace('{name}', att.filename))
+        toastSuccess($t('detail.attachments.saved').replace('{name}', plainText(att.filename)))
       }
     } catch (err) {
       toastError(errorMessage(err))
@@ -152,7 +153,7 @@
           <span class="glyph">
             <Ph svg={icons[fileKind(att.contentType, att.filename)]} size={16} />
           </span>
-          <span class="name" title={att.filename}>{att.filename}</span>
+          <span class="name" title={plainText(att.filename)}>{plainText(att.filename)}</span>
           <span class="size">{formatBytes(att.sizeBytes)}</span>
           {#if $attachmentVerdicts.has(att.id)}
             <VerdictBadge verdict={$attachmentVerdicts.get(att.id)!} size={12} />
@@ -161,8 +162,8 @@
             <button
               type="button"
               class="act"
-              aria-label={$t('detail.attachments.preview').replace('{name}', att.filename)}
-              title={$t('detail.attachments.preview').replace('{name}', att.filename)}
+              aria-label={$t('detail.attachments.preview').replace('{name}', plainText(att.filename))}
+              title={$t('detail.attachments.preview').replace('{name}', plainText(att.filename))}
               on:click={() => preview(att)}
             >
               <Ph svg={eyeIcon} size={14} />
@@ -171,15 +172,15 @@
           <button
             type="button"
             class="act"
-            aria-label={$t('detail.attachments.download').replace('{name}', att.filename)}
-            title={$t('detail.attachments.download').replace('{name}', att.filename)}
+            aria-label={$t('detail.attachments.download').replace('{name}', plainText(att.filename))}
+            title={$t('detail.attachments.download').replace('{name}', plainText(att.filename))}
             class:busy={saving.has(att.id)}
             class:done={done.has(att.id)}
             disabled={saving.has(att.id)}
             on:click={() => save(att)}
           >
             {#if saving.has(att.id)}
-              <PieProgress size={14} value={progress.get(att.id) ?? null} label={att.filename} />
+              <PieProgress size={14} value={progress.get(att.id) ?? null} label={plainText(att.filename)} />
             {:else if done.has(att.id)}
               <span class="pop"><Ph svg={checkIcon} size={14} /></span>
             {:else}

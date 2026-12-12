@@ -67,11 +67,13 @@
     loadDatePeek,
     loadEncryptionIndicator,
     loadFeedsScreen,
+    loadInboxRun,
     loadInviteCard,
     loadMeetingPrep,
     loadMenuBarEditor,
     loadMyDayPanel,
     loadNewsletterManager,
+    loadPrivacyReport,
     loadNightlyDialog,
     loadNotesScreen,
     loadOnboarding,
@@ -122,8 +124,9 @@
   import { liabilityAccepted } from './lib/liability'
   import { setDemoActive } from './lib/demo'
   import { recordArchived } from './stores/undoarchive'
+  import { scheduleUndo } from './stores/undosend'
   import { accountPhase, applyProgressEvent, applySyncState, currentProgress, currentVerify, isSyncing, startProgressSweep, type SyncView } from './lib/syncprogress'
-  import { onMailNew, onMailRepaired, onMailUpdated, onMailBodyFailed, onMailVault, onSyncState, onSyncProgress, onOutboxChanged, onMenu, onViewsChanged, onFoldersChanged, onProfileChanged, onMailtoCompose, onAgentProposals, onOpenMessage, onReplyMessage, onArchiveAfterSend, onFeedsOpen, onCalendarReminder, onTaskReminder, onICSOpen, onAssistantScript, type Unsubscribe, type MailtoDraft, type CalendarReminderEvent, type TaskReminderEvent } from './lib/events'
+  import { onMailNew, onMailRepaired, onMailUpdated, onMailBodyFailed, onMailVault, onSyncState, onSyncProgress, onOutboxChanged, onMenu, onViewsChanged, onFoldersChanged, onProfileChanged, onMailtoCompose, onAgentProposals, onOpenMessage, onReplyMessage, onArchiveAfterSend, onUndoSend, onFeedsOpen, onCalendarReminder, onTaskReminder, onICSOpen, onAssistantScript, type Unsubscribe, type MailtoDraft, type CalendarReminderEvent, type TaskReminderEvent } from './lib/events'
   import { assistantToastKey } from './lib/assistantScripts'
   import { selectScript } from './stores/scripts'
   import { refreshMessage } from './stores/message'
@@ -154,6 +157,8 @@
   import { noteAction, noteShortcut } from './lib/coach'
   import { initFocus, focusMenuOpen, refreshFocus } from './stores/focus'
   import './lib/palette-focus'
+  import { inboxRunOpen, openInboxRun, closeInboxRun, watchRunReminder } from './stores/inboxrun'
+  import './lib/palette-inboxrun'
   import { cyclePane, focusPane as focusPaneArea } from './lib/panes'
   import { bindings, activeBindings, recording, initShortcuts } from './stores/shortcuts'
   import { currentMessageItems, runAt } from './lib/scriptplacements'
@@ -410,6 +415,10 @@
   // classic shows automations as an overlay too.
   let automationsOpen = false
   $: overlayOpen = settingsOpen || onboardingOpen || wizardOpen || contactsOpen || automationsOpen
+  // the inbox run is part of the new design; switching to Classic ends it.
+  $: if (classic && $inboxRunOpen) {
+    closeInboxRun()
+  }
   $: setTipsSuspended(overlayOpen || nightlyOpen || liabilityOpen || $whatsNewOpen)
   $: if ($setupRequested) {
     setupRequested.set(false)
@@ -798,6 +807,7 @@
     void initFirstTips()
     void initWhatsNew()
     void initFocus().then((stop) => unsubscribers.push(stop))
+    unsubscribers.push(watchRunReminder())
     void initMenuBar()
     void initPalette()
     void loadSignatures()
@@ -1017,6 +1027,13 @@
     unsubscribers.push(
       onArchiveAfterSend((e) => {
         setTimeout(() => void markAnsweredDone(e.messageId), e.delaySeconds * 1000)
+      }),
+    )
+    // a send held for undo from a compose window: the countdown and the undo
+    // live here, along with the archive once the send is final.
+    unsubscribers.push(
+      onUndoSend((e) => {
+        scheduleUndo(e.messageId, e.session, e.delaySeconds, e.archiveId ? () => void markAnsweredDone(e.archiveId) : undefined)
       }),
     )
 
@@ -1408,8 +1425,8 @@
       return
     }
     // a screen in place of the list and the reader leaves no message on show
-    // for a message shortcut to act on.
-    if (screenInPlace && isMailOnlyAction(action)) {
+    // for a message shortcut to act on, and neither does the inbox run.
+    if ((screenInPlace || $inboxRunOpen) && isMailOnlyAction(action)) {
       return
     }
     const place = spaceNumber(action)
@@ -1671,6 +1688,11 @@
       case 'focus-mode':
         if (!classic && !overlayOpen) {
           focusMenuOpen.update((open) => !open)
+        }
+        break
+      case 'inbox-run':
+        if (!classic && !overlayOpen) {
+          openInboxRun()
         }
         break
       case 'hide-window':
@@ -2247,9 +2269,15 @@
 
   const newDesignOnly = new Set<ShortcutAction>(shortcutRegistry.filter((s) => s.newDesignOnly).map((s) => s.action))
 
+  // the window keys that still work while the inbox run has the keys.
+  const runPassThrough = new Set<string>(['quit', 'close-window', 'toggle-fullscreen', 'lock-app'])
+
   function onKeydown(event: KeyboardEvent): void {
     // while the settings panel is capturing a new binding, let it have the keys.
     if ($recording) {
+      return
+    }
+    if ($inboxRunOpen && !runPassThrough.has(matchShortcut(event, $activeBindings) ?? '')) {
       return
     }
     // Escape that has something of ours to close is ours alone. left to the
@@ -2369,6 +2397,7 @@
   // cannot see, so the pane and the tabs are cleared rather than left showing
   // mail from the profile you just left.
   async function reloadForProfile(): Promise<void> {
+    closeInboxRun()
     openMessageId.set(null)
     clearAllTabs()
     clearSelection()
@@ -2501,7 +2530,7 @@
           </div>
         {:else if $mailScreen === 'privacy'}
           <div class="screen">
-            {#await import('./components/privacy/PrivacyReport.svelte') then m}
+            {#await loadPrivacyReport() then m}
               <svelte:component this={m.default} on:close={closeMailScreen} />
             {/await}
           </div>
@@ -2597,6 +2626,11 @@
 
   <StatusBar />
 </div>
+{#if $inboxRunOpen}
+  {#await loadInboxRun() then m}
+    <svelte:component this={m.default} />
+  {/await}
+{/if}
 {:else}
 <div class="shell" class:with-topbar={showMenuBar || macTitlebar} data-file-drop-target="app">
   {#if showMenuBar}

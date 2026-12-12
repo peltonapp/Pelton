@@ -14,7 +14,7 @@
   import DateTimePicker from '../common/DateTimePicker.svelte'
   import SortOptions from './SortOptions.svelte'
   import { searchAddresses } from '../../lib/api'
-  import { accountLabel } from '../../lib/format'
+  import { accountDetail, accountLabel } from '../../lib/format'
   import { float } from '../../lib/floating'
   import { t } from '../../lib/i18n'
   import { buildFilter, chipLabel, type ChipField, type SearchChip } from '../../lib/searchquery'
@@ -55,7 +55,9 @@
   $: flagsOff = !chips.some((c) => c.field === 'is' || c.field === 'has')
   $: accounts = $sidebar.data?.accounts ?? []
   $: folderGroups = accounts.map((a) => ({
+    id: a.id,
     label: accountLabel(a),
+    detail: accountDetail(a),
     folders: ($sidebar.data?.foldersByAccount[a.id] ?? []).filter(
       (f) => folderQuery.trim() === '' || f.name.toLowerCase().includes(folderQuery.trim().toLowerCase()),
     ),
@@ -365,9 +367,9 @@
         <button type="button" class="row muted" on:click={() => pickFolder(null)}>
           <span class="row-main">{$t('search.filter.anyFolder')}</span>
         </button>
-        {#each folderGroups as group (group.label)}
+        {#each folderGroups as group (group.id)}
           {#if group.folders.length > 0}
-            {#if accounts.length > 1}<span class="group">{group.label}</span>{/if}
+            {#if accounts.length > 1}<span class="group">{group.label}{#if group.detail} · {group.detail}{/if}</span>{/if}
             {#each group.folders as folder (folder.id)}
               <button
                 type="button"
@@ -394,6 +396,7 @@
           on:click={() => pickAccount(account.id, accountLabel(account))}
         >
           <span class="row-main">{accountLabel(account)}</span>
+          {#if accountDetail(account)}<span class="row-meta">{accountDetail(account)}</span>{/if}
         </button>
       {/each}
     {:else}

@@ -17,10 +17,12 @@ import './style.css'
 import './theme/design-new.css'
 
 import { mount } from 'svelte'
-import Root, { loadWindow, windowView } from './Root.svelte'
-import { getLockState, isDemoMode, windowMaterialActive } from './lib/api'
+import Root, { earlyMessageRead, keepsSplash, loadWindow, windowView } from './Root.svelte'
+import { getLockState, getMessage, isDemoMode, takeComposeSession, windowMaterialActive } from './lib/api'
+import type { ComposeSession } from './stores/compose'
 import { setDemoActive } from './lib/demo'
 import { initSmoothCaret } from './lib/smoothcaret'
+import { dismissSplash } from './lib/splash'
 
 const target = document.getElementById('app')
 if (!target) {
@@ -37,6 +39,8 @@ const messageId = Number(params.get('id')) || 0
 const composeToken = params.get('token') ?? ''
 const view = windowView(params.get('window') ?? '', messageId, composeToken)
 const component = loadWindow(view)
+// a compose window picks up its handoff while its code loads.
+const composeSession = view === 'compose' ? takeComposeSession<ComposeSession>(composeToken).catch(() => null) : null
 
 // the cosmetic demo mode (--potatoes-are-nice) has to be known before anything
 // renders. Asking for it from the root component's onMount was too late: a
@@ -47,21 +51,29 @@ const component = loadWindow(view)
 // The root component still asks as well. This runs earlier than any binding
 // call the app has made before, so if the backend is not reachable this early
 // on some platform, the later answer is what it always was rather than nothing.
-await isDemoMode()
-  .then(setDemoActive)
-  .catch(() => {})
-
-// a window created over a native material (Liquid Glass, Mica) shows it
-// through the chrome (style.css), so the class has to be on before the first
+//
+// A window created over a native material (Liquid Glass, Mica) shows it
+// through the chrome (style.css), so that class has to be on before the first
 // paint.
-await windowMaterialActive()
-  .then((on) => document.documentElement.classList.toggle('window-material', on))
-  .catch(() => {})
-
-// whether the app lock is engaged decides what this window may show at all,
+//
+// Whether the app lock is engaged decides what this window may show at all,
 // so it is known before anything mounts. A failed read mounts as unlocked:
 // the backend refuses every mail call while locked whatever the page thinks.
-const lockState = await getLockState().catch(() => null)
+//
+// The three are independent, so they are asked at once.
+const [, , lockState] = await Promise.all([
+  isDemoMode()
+    .then(setDemoActive)
+    .catch(() => {}),
+  windowMaterialActive()
+    .then((on) => document.documentElement.classList.toggle('window-material', on))
+    .catch(() => {}),
+  getLockState().catch(() => null),
+])
+
+// a message window reads its message while its code is still loading.
+const message = earlyMessageRead(view, lockState) ? getMessage(messageId) : null
+message?.catch(() => {})
 
 const app = mount(Root, {
   target,
@@ -69,7 +81,9 @@ const app = mount(Root, {
     view,
     component: await component,
     messageId,
+    message,
     composeToken,
+    composeSession,
     lockState,
   },
 })
@@ -79,11 +93,9 @@ initSmoothCaret()
 // from here on an error is the app's to show, not the splash's.
 ;(window as unknown as { peltonBooted?: boolean }).peltonBooted = true
 
-// fade the pre-mount splash out now that svelte has taken over, then drop it.
-const splash = document.getElementById('splash')
-if (splash) {
-  splash.classList.add('out')
-  setTimeout(() => splash.remove(), 260)
+// the lock screen is never left behind the splash.
+if (!keepsSplash(view) || lockState?.locked) {
+  dismissSplash()
 }
 
 export default app

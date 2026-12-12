@@ -56,6 +56,8 @@ func enabledNotifyActions(on func(key string) bool) []string {
 // notifyActionTitle is the label of one button in the notification language.
 func notifyActionTitle(s notifyStrings, action string) string {
 	switch action {
+	case notifyActionCopyCode:
+		return s.actionCopyCode
 	case notifyActionArchive:
 		return s.actionArchive
 	case notifyActionMarkRead:
@@ -97,6 +99,7 @@ type notifyHandlers struct {
 	archive  func(id int64) error
 	markRead func(id int64) error
 	reply    func(id int64)
+	copyCode func(id int64) error
 	open     func(id int64)
 	openFeed func(id int64)
 	openChat func(room string)
@@ -118,6 +121,11 @@ func dispatchNotificationResponse(h notifyHandlers, response notifications.Notif
 			return h.markRead(id)
 		case notifyActionReply:
 			h.reply(id)
+			return nil
+		case notifyActionCopyCode:
+			if h.copyCode != nil {
+				return h.copyCode(id)
+			}
 			return nil
 		}
 		h.open(id)
@@ -169,6 +177,7 @@ func (a *App) notifyHandlers() notifyHandlers {
 			return nil
 		},
 		reply:    a.replyFromNotification,
+		copyCode: a.copyCodeFromNotification,
 		open:     a.openFromNotification,
 		openFeed: a.openFeedFromNotification,
 		openChat: a.openChatFromNotification,

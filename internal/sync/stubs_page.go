@@ -182,10 +182,10 @@ func (e *Engine) storeListPage(ctx context.Context, folder storage.Folder, state
 	if err := e.fillListMeta(ctx, folder, page, byID); err != nil {
 		return res, false, err
 	}
-	ids, failed := e.storeListStubs(ctx, folder, page, byID)
+	ids, failed, cause := e.storeListStubs(ctx, folder, page, byID)
 	e.announce(folder, ids)
 	if failed > 0 {
-		return res, false, fmt.Errorf("sync: %d list stubs in %q were not stored", failed, folder.IMAPPath)
+		return res, false, stubsNotStored(failed, folder, cause)
 	}
 	if err := ctx.Err(); err != nil {
 		return res, false, err

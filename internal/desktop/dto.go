@@ -153,6 +153,8 @@ type MessageSummaryDTO struct {
 	Pinned  bool `json:"pinned"`
 	Muted   bool `json:"muted"`
 	HasNote bool `json:"hasNote"`
+	// Code is the one-time code the message carries, empty for most mail.
+	Code string `json:"code"`
 }
 
 // smimeDTO flattens a verified signature for the ui. It carries both PGP and
@@ -444,6 +446,7 @@ func toSummaryDTO(m storage.Message, accountEmail, folderName string) MessageSum
 		Pinned:         m.Pinned,
 		Muted:          m.Muted,
 		HasNote:        m.HasNote,
+		Code:           messageCode(m),
 		SMIME: SMIMEDTO{
 			Status: m.SMIME.Status,
 			Signer: m.SMIME.Signer,

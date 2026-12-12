@@ -2,7 +2,7 @@
   // one selectable row in the sidebar: an optional disclosure caret, an icon, a
   // label, and an unread count. active rows use the accent selection background;
   // unread is shown by weight and the count, never by accent color.
-  import { createEventDispatcher } from 'svelte'
+  import { createEventDispatcher, tick } from 'svelte'
   import { IconChevronRight } from '@tabler/icons-svelte'
   import DragGrip from './DragGrip.svelte'
   import { prefs } from '../../stores/prefs'
@@ -33,10 +33,19 @@
   // have no ancestor, but still draw their own level-0 guide so the tree reads
   // consistently from the root down.
   $: guides = $prefs.sidebarIndentGuides ? Array.from({ length: Math.max(depth, 1) }, (_, i) => i) : []
+
+  // in the new design a row that becomes the selection, by a shortcut or from
+  // the palette, scrolls into view.
+  let rowEl: HTMLDivElement
+  $: follows = $prefs.design !== 'classic'
+  $: if (active && follows && rowEl) {
+    void tick().then(() => rowEl?.scrollIntoView?.({ block: 'nearest' }))
+  }
 </script>
 
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div
+  bind:this={rowEl}
   class="row"
   class:active
   data-reorder-id={reorderId}
@@ -204,6 +213,7 @@
      into place instead of swapping. */
   :global(:root[data-design='new']) .row {
     transition: background-color var(--motion-fast) var(--ease-out);
+    scroll-margin-block: var(--space-4);
   }
 
   :global(:root[data-design='new']) .caret :global(svg) {

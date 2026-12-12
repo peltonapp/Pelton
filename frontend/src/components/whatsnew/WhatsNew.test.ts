@@ -22,11 +22,27 @@ beforeEach(() => {
 })
 
 describe("what's new", () => {
-  it('lists every addition of the release with a Show me button', () => {
+  it('shows the version, the count, the highlights and the groups', () => {
     render(WhatsNew)
+    const entries = releases[0].entries
     expect(screen.getByRole('heading', { name: "What's new" })).toBeInTheDocument()
-    expect(screen.getByText('Projects')).toBeInTheDocument()
-    expect(screen.getAllByRole('button', { name: /^Show me/ })).toHaveLength(releases[0].entries.length)
+    expect(screen.getByText(releases[0].line)).toBeInTheDocument()
+    expect(screen.getByText(`${entries.length} additions`)).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Highlights' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Projects' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: 'Privacy and security' })).toBeInTheDocument()
+    const featured = entries.filter((e) => e.featured).length
+    expect(screen.getAllByRole('button', { name: /^Show me: / })).toHaveLength(featured)
+    expect(screen.getByRole('button', { name: 'Undo history' })).toHaveAccessibleDescription(
+      'Recent actions listed in the top bar, each one undoable, not only the last.',
+    )
+  })
+
+  it('lists every addition once, highlights first, in reading order', () => {
+    render(WhatsNew)
+    const buttons = screen.getAllByRole('button').filter((b) => b.getAttribute('aria-label') !== 'Close')
+    expect(buttons).toHaveLength(releases[0].entries.length)
+    expect(buttons[0]).toHaveAccessibleName('Show me: Projects')
   })
 
   it('opens a space and closes', async () => {
@@ -37,15 +53,22 @@ describe("what's new", () => {
     expect(close).toHaveBeenCalled()
   })
 
-  it('opens the undo history, a settings row and the year view', async () => {
+  it('opens the undo history, a settings row and the year view from a card', async () => {
     render(WhatsNew)
-    await userEvent.click(screen.getByRole('button', { name: 'Show me: Undo history' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Undo history' }))
     expect(get(historyOpen)).toBe(true)
-    await userEvent.click(screen.getByRole('button', { name: 'Show me: Hide and reorder spaces' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Hide and reorder spaces' }))
     expect(get(settingsRequest)).toBe('layout#spaces')
-    await userEvent.click(screen.getByRole('button', { name: 'Show me: Year planner' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Year planner' }))
     expect(get(calendarView)).toBe('year')
     expect(get(space)).toBe('calendar')
+  })
+
+  it('shows an entry without a target as a plain card', () => {
+    whatsNewRelease.set({ line: '2027.1', entries: [{ id: 'x', titleKey: 'whatsnew.year.title', bodyKey: 'whatsnew.year.body', group: 'calendar' }] })
+    render(WhatsNew)
+    expect(screen.getByText('Year planner')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Year planner' })).toBeNull()
   })
 
   it('says so when the version has no notes', () => {

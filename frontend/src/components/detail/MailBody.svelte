@@ -43,8 +43,9 @@
   import type { DateMention } from '../../lib/eventphrase'
   import type { TimeFormat } from '../../lib/format'
   import { adaptHtml, colorMode, defaultMode, mailStyle, type ColorMode, type MailStyle } from '../../lib/mailcolors'
-  import { choiceFor, darkTheme, messageColors, rememberColors, senderReading, setMessageColors } from '../../stores/senderreading'
+  import { choiceFor, darkTheme, rememberColors, senderReading } from '../../stores/senderreading'
   import { noteTipContext } from '../../stores/firsttips'
+  import { tip } from '../../lib/tip'
   import paletteIcon from '@phosphor-icons/core/assets/duotone/circle-half-duotone.svg?raw'
 
   export let detail: BodyDetail
@@ -59,8 +60,9 @@
   export let remote: RemoteSource | null = null
   /**
    * Lets html mail follow a dark theme (lib/mailcolors.ts decides how), with
-   * a toggle for the message and a choice remembered for the sender. Off,
-   * html mail always renders as sent on a light page.
+   * a toggle remembered for the sender, and sets the tracking pixel line and
+   * that toggle on one line. Off, html mail always renders as sent on a light
+   * page.
    */
   export let adaptive: boolean = false
   /** The text size in px, or 0 for the reader's global size. */
@@ -353,12 +355,10 @@
 
   let htmlStyle: MailStyle = 'plain'
   let senderColors: '' | ColorMode = ''
-  let messageColor: '' | ColorMode = ''
   $: htmlStyle = adaptive && detail.isHtml ? mailStyle(detail.bodyHtmlSafe) : 'plain'
   $: senderColors = adaptive ? choiceFor($senderReading, detail.fromAddress).colors : ''
-  $: messageColor = adaptive ? ($messageColors.get(detail.id) ?? '') : ''
   $: colorBase = { dark: $darkTheme, style: htmlStyle, pref: $prefs.htmlColors }
-  $: mode = adaptive && detail.isHtml ? colorMode({ ...colorBase, sender: senderColors, message: messageColor }) : 'original'
+  $: mode = adaptive && detail.isHtml ? colorMode({ ...colorBase, sender: senderColors }) : 'original'
   $: adapted = mode === 'adapt'
   // a dark theme showing mail as sent puts it on a light sheet of its own.
   $: sheet = adaptive && detail.isHtml && $darkTheme && !adapted
@@ -367,12 +367,7 @@
   $: textSize = fontSize || $prefs.messageFontSize
   $: leading = roomy ? readVar('--reading-leading') || '1.7' : '1.5'
 
-  // the toggle flips this message; a flip that differs from what the sender
-  // would get otherwise can then be kept for the sender, and a kept choice
-  // forgotten again.
-  $: senderOrDefault = senderColors || defaultMode(colorBase)
-  $: canKeep = messageColor !== '' && messageColor !== senderOrDefault
-  $: canForget = !canKeep && messageColor === '' && senderColors !== ''
+  $: offerColors = adaptive && detail.isHtml && $darkTheme
 
   // a long html mail in a dark theme is where the colors button matters most.
   const longMail = 6000
@@ -380,21 +375,15 @@
     void tick().then(() => noteTipContext('dark-mail'))
   }
 
+  // the toggle is the sender's: adapting is remembered for every mail from
+  // them, and turning it off forgets that, or remembers the original colours
+  // where this mail would adapt without a choice.
   function flipColors(): void {
-    setMessageColors(detail.id, adapted ? 'original' : 'adapt')
-  }
-
-  function keepForSender(): void {
-    const keep = messageColor
-    if (keep === '') {
-      return
+    if (!adapted) {
+      void rememberColors(detail.fromAddress, 'adapt')
+    } else {
+      void rememberColors(detail.fromAddress, defaultMode(colorBase) === 'original' ? '' : 'original')
     }
-    void rememberColors(detail.fromAddress, keep === defaultMode(colorBase) ? '' : keep)
-    setMessageColors(detail.id, '')
-  }
-
-  function forgetForSender(): void {
-    void rememberColors(detail.fromAddress, '')
   }
 
   $: srcdoc = buildSrcdoc(frameHtml, remoteLoaded, textSize, $prefs.bodyFont, currentNonce, offerMenu, $prefs.reduceMotion, framePalette, leading)
@@ -1055,6 +1044,8 @@
 
   // trackerHosts is the deduplicated list of who the pixels would report to.
   $: trackerHosts = [...new Set(trackers.map((p) => p.host))]
+  $: pixelLine = detail.hasRemoteContent && !remoteLoaded && trackers.length > 0
+  $: pixelsKept = remoteLoaded && pixelsBlocked
 
   // reasonText turns the backend's signal names into the sentence shown under
   // a pixel. An unknown signal falls back to its raw name rather than vanishing.
@@ -1196,7 +1187,7 @@
 </script>
 
 {#if detail.hasRemoteContent && !remoteLoaded}
-  <div class="remote-bar">
+  <div class="remote-bar" class:tight={adaptive}>
     <div class="remote-info">
       <span class="remote-text">{$t('detail.mailBody.remoteBlocked')}</span>
       {#if detail.remoteHosts && detail.remoteHosts.length > 0}
@@ -1236,7 +1227,53 @@
   </div>
 {/if}
 
-{#if detail.hasRemoteContent && !remoteLoaded && trackers.length > 0}
+{#if adaptive}
+  {#if pixelLine || pixelsKept || offerColors}
+    <div class="reader-line">
+      {#if pixelLine}
+        <button type="button" class="pixel-summary" aria-expanded={pixelDetails} on:click={() => (pixelDetails = !pixelDetails)}>
+          <IconEyeOff size={14} stroke={1.6} />
+          {$t('detail.mailBody.pixelSummary').replace('{count}', String(trackers.length))}
+          <IconChevronDown size={12} stroke={2} class={pixelDetails ? 'flip' : ''} />
+        </button>
+      {:else if pixelsKept}
+        <span class="pixel-done-text">
+          <IconEyeOff size={14} stroke={1.6} />
+          {$t('detail.mailBody.pixelsKeptBlocked').replace('{count}', String(trackers.length))}
+          <span class="pixel-hosts" title={trackerHosts.join(', ')}>{trackerHosts.slice(0, 2).join(', ')}</span>
+        </span>
+        <button type="button" class="colors-btn" on:click={() => loadRemote(true)}>
+          {$t('detail.mailBody.loadWithPixels')}
+        </button>
+      {/if}
+      {#if offerColors}
+        <button
+          type="button"
+          class="colors-btn end"
+          data-tip-anchor="mail-colors"
+          use:tip={{ text: $t('reader.colors.forSender').replace('{who}', senderLabel) }}
+          on:click={flipColors}
+        >
+          <Ph svg={paletteIcon} size={13} />
+          {adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
+        </button>
+      {/if}
+    </div>
+    {#if pixelLine && pixelDetails}
+      <div class="pixel-more">
+        <ul class="pixel-list">
+          {#each trackers as pixel (pixel.url)}
+            <li>
+              <span class="pixel-host">{pixel.host}</span>
+              <span class="pixel-why">{pixel.reasons.map((r) => reasonText(r, $t)).join(', ')}</span>
+            </li>
+          {/each}
+        </ul>
+        <p class="pixel-note">{$t('detail.mailBody.pixelNote')}</p>
+      </div>
+    {/if}
+  {/if}
+{:else if pixelLine}
   <div class="pixel-bar">
     <button type="button" class="pixel-summary" aria-expanded={pixelDetails} on:click={() => (pixelDetails = !pixelDetails)}>
       <IconEyeOff size={14} stroke={1.6} />
@@ -1257,7 +1294,7 @@
   </div>
 {/if}
 
-{#if remoteLoaded && pixelsBlocked}
+{#if !adaptive && pixelsKept}
   <div class="pixel-bar done">
     <span class="pixel-done-text">
       <IconEyeOff size={14} stroke={1.6} />
@@ -1267,24 +1304,6 @@
     <button type="button" class="remote-btn" on:click={() => loadRemote(true)}>
       {$t('detail.mailBody.loadWithPixels')}
     </button>
-  </div>
-{/if}
-
-{#if adaptive && detail.isHtml && $darkTheme}
-  <div class="colors-bar">
-    <button type="button" class="colors-btn" data-tip-anchor="mail-colors" on:click={flipColors}>
-      <Ph svg={paletteIcon} size={13} />
-      {adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
-    </button>
-    {#if canKeep}
-      <button type="button" class="colors-link" on:click={keepForSender}>
-        {$t('reader.colors.keep').replace('{who}', senderLabel)}
-      </button>
-    {:else if canForget}
-      <button type="button" class="colors-link" on:click={forgetForSender}>
-        {$t('reader.colors.forget').replace('{who}', senderLabel)}
-      </button>
-    {/if}
   </div>
 {/if}
 
@@ -1703,17 +1722,49 @@
     line-height: var(--reading-leading);
   }
 
-  .colors-bar {
+  /* the new design's card spaces the parts of the body itself. */
+  .remote-bar.tight {
+    gap: var(--space-2);
+    margin-bottom: 0;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .tight .remote-info {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+  }
+
+  .tight .remote-btn {
+    height: var(--chip-height);
+    padding: 0 var(--space-2);
+    font-size: var(--fz-meta);
+  }
+
+  /* the tracking pixel line and the colours toggle share one line in the
+     new design; the pixel breakdown opens under it. */
+  .reader-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
     gap: var(--space-2);
-    margin-bottom: var(--space-2);
   }
 
-  .colors-btn,
-  .colors-link {
+  .reader-line .end {
+    margin-inline-start: auto;
+  }
+
+  .pixel-more {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border: var(--hairline) solid var(--border-subtle);
+    border-radius: var(--radius-control);
+  }
+
+  .colors-btn {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -1726,9 +1777,6 @@
     transition:
       background-color var(--motion-fast) var(--ease-out),
       color var(--motion-fast) var(--ease-out);
-  }
-
-  .colors-btn {
     border: var(--hairline) solid var(--border-default);
     background: transparent;
     color: var(--text-secondary);
@@ -1736,18 +1784,6 @@
 
   .colors-btn:hover {
     background: var(--surface-hover);
-    color: var(--text-primary);
-  }
-
-  .colors-link {
-    border: none;
-    background: transparent;
-    color: var(--text-tertiary);
-    text-decoration: underline;
-    text-underline-offset: 2px;
-  }
-
-  .colors-link:hover {
     color: var(--text-primary);
   }
 

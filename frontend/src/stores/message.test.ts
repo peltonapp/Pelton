@@ -8,7 +8,7 @@ vi.mock('../lib/api', () => ({
 }))
 
 import { getMessage } from '../lib/api'
-import { bodyLoading, clearMessage, loadMessage, messageDetail, refreshMessage, setBodyHtml } from './message'
+import { bodyLoading, clearMessage, loadMessage, messageDetail, primeMessage, refreshMessage, setBodyHtml } from './message'
 
 const fetchMessage = vi.mocked(getMessage)
 
@@ -154,6 +154,31 @@ describe('loadMessage', () => {
     fetchMessage.mockResolvedValue(detail(3))
     await loadMessage(3)
     expect(get(bodyLoading)).toBe(true)
+  })
+
+  it('takes a primed read of the same message instead of asking again', async () => {
+    primeMessage(4, Promise.resolve(detail(4, { subject: 'Primed', bodyComplete: true })))
+    await loadMessage(4)
+    expect(fetchMessage).not.toHaveBeenCalled()
+    expect(get(messageDetail).data?.subject).toBe('Primed')
+  })
+
+  it('asks again when the primed read failed', async () => {
+    primeMessage(5, Promise.reject(new Error('locked')))
+    fetchMessage.mockResolvedValueOnce(detail(5, { bodyComplete: true }))
+    await loadMessage(5)
+    expect(fetchMessage).toHaveBeenCalledWith(5)
+    expect(get(messageDetail).status).toBe('ready')
+  })
+
+  it('uses a primed read once, and only for its own message', async () => {
+    primeMessage(6, Promise.resolve(detail(6, { bodyComplete: true })))
+    fetchMessage.mockResolvedValue(detail(9, { bodyComplete: true }))
+    await loadMessage(9)
+    expect(fetchMessage).toHaveBeenCalledWith(9)
+    fetchMessage.mockResolvedValue(detail(6, { bodyComplete: true }))
+    await loadMessage(6)
+    expect(fetchMessage).toHaveBeenCalledWith(6)
   })
 })
 

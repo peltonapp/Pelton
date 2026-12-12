@@ -2,7 +2,9 @@ package phishing
 
 import (
 	"errors"
+	"slices"
 	"strings"
+	"unicode"
 
 	"golang.org/x/net/idna"
 	"golang.org/x/net/publicsuffix"
@@ -65,26 +67,12 @@ func unicodeDomain(domain string) string {
 	return decoded
 }
 
-// confusable folds the characters that exist to be mistaken for each other onto
-// one representative, so paypa1.com and paypal.com compare equal. It is a small
-// deliberate set: the digits and letters that are visually identical in the
-// fonts a mail client uses, plus the cyrillic and greek letters that render the
-// same as their latin counterparts.
-var confusable = strings.NewReplacer(
-	"0", "o", "1", "l", "3", "e", "4", "a", "5", "s", "7", "t", "8", "b",
-	"i", "l", "rn", "m", "vv", "w",
-	"а", "a", "с", "c", "е", "e", "ѕ", "s", "і", "l", "ј", "j", "о", "o",
-	"р", "p", "ԛ", "q", "х", "x", "у", "y", "ь", "b", "һ", "h", "ԁ", "d",
-	"ɑ", "a", "ο", "o", "ρ", "p", "ν", "v", "τ", "t", "ϲ", "c",
-	"ԝ", "w", "ӏ", "l", "ɡ", "g", "ı", "l", "ɩ", "l", "κ", "k", "ꓲ", "l",
-)
-
 // skeleton is a domain reduced to what it looks like rather than what it is:
-// unicode form, confusables folded, and the characters an eye skips over
-// removed. Two domains with the same skeleton are visually the same string.
+// unicode form, confusables folded (see confusables.go), and the characters an
+// eye skips over removed. Two domains with the same skeleton are visually the
+// same string.
 func skeleton(domain string) string {
-	s := strings.ToLower(unicodeDomain(domain))
-	s = confusable.Replace(s)
+	s := confusableSkeleton(unicodeDomain(domain))
 	return strings.NewReplacer("-", "", ".", "").Replace(s)
 }
 
@@ -100,36 +88,50 @@ func lookalike(candidate, known string) bool {
 // one, character for character, is a different thing from the same name under
 // another suffix: plenty of organisations own both the .com and the .org, so
 // that one is worth mentioning and not worth accusing anybody over.
+//
+// Containing the known name with more letters around it is not a resemblance
+// by itself: appleid.com, googlemail.com and microsoftonline.com belong to the
+// companies whose names they carry. See brandWithWord for the narrower case.
 func lookalikeStrength(candidate, known string) weight {
+	if confusedWith(candidate, known) {
+		return strong
+	}
 	c, k := registrable(candidate), registrable(known)
 	if c == "" || k == "" || c == k {
 		return 0
 	}
-	// the known domain sitting inside a longer one, as in paypal.com.evil.test.
-	// Written that way it reads as the real domain to anyone scanning the
-	// address, and it is not a subdomain of it: the registrable part is the
-	// attacker's.
-	if strings.Contains("."+strings.ToLower(candidate)+".", "."+k+".") {
-		return strong
-	}
-	cs, ks := skeleton(c), skeleton(k)
-	if cs == ks {
-		return strong
-	}
 	cn, kn := nameOf(c), nameOf(k)
-	if cn != "" && kn != "" {
-		csn, ksn := skeleton(cn), skeleton(kn)
-		// one small edit that the eye skips over, or the known name with a
-		// word added, as in paypal-secure.com.
-		if readsAs(csn, ksn) || baitWord(csn, ksn) {
-			return strong
-		}
+	if cn != "" && kn != "" && readsAs(skeleton(cn), skeleton(kn)) {
+		return strong
 	}
 	// the same name under a different suffix, as in paypal.co for paypal.com.
 	if cn != "" && cn == kn {
 		return medium
 	}
 	return 0
+}
+
+// confusedWith reports whether candidate is built to be mistaken for known by
+// the eye rather than by a typo: the known domain buried in a longer one, or
+// the same skeleton (homoglyphs, digits for letters, rn for m) on the whole
+// registrable domain or on its name under any suffix.
+func confusedWith(candidate, known string) bool {
+	c, k := registrable(candidate), registrable(known)
+	if c == "" || k == "" || c == k {
+		return false
+	}
+	// the known domain sitting inside a longer one, as in paypal.com.evil.test.
+	// Written that way it reads as the real domain to anyone scanning the
+	// address, and it is not a subdomain of it: the registrable part is the
+	// attacker's.
+	if strings.Contains("."+strings.ToLower(candidate)+".", "."+k+".") {
+		return true
+	}
+	if skeleton(c) == skeleton(k) {
+		return true
+	}
+	cn, kn := nameOf(c), nameOf(k)
+	return cn != "" && kn != "" && cn != kn && skeleton(cn) == skeleton(kn)
 }
 
 // readsAs reports whether the name candidate is one edit from known that a
@@ -224,48 +226,56 @@ func collapse(s string) string {
 	return string(out)
 }
 
-// baitWords are what a lookalike adds to a real name to look official.
+// baitWords are what a lookalike adds to a real name to look official. Words
+// real companies put next to their own names on their own domains (id, mail,
+// online, team, info) are left out: appleid.com and googlemail.com are genuine.
 var baitWords = []string{
 	"secure", "security", "login", "signin", "verify", "verification", "account", "accounts",
-	"support", "service", "services", "billing", "payment", "update", "alert", "alerts",
-	"notice", "help", "helpdesk", "team", "online", "auth", "id", "portal", "mail", "info",
+	"support", "billing", "payment", "update", "alert", "alerts", "helpdesk", "auth",
 }
 
-// baitWord reports whether candidate is the known name with one of the bait
-// words before or after it. The names are skeletons, so hyphens are gone and
-// paypal-secure reads as paypalsecure.
-func baitWord(candidate, known string) bool {
-	if len(known) < 4 || candidate == known {
+// brandWithWord reports whether the registrable domain candidate is the name
+// of known with one of the bait words written before or after it, as in
+// paypal-secure.com. That is worth a mention but not a near-copy: nothing in
+// it is meant to fool the eye, and the name stays readable for what it is.
+func brandWithWord(candidate, known string) bool {
+	c, k := registrable(candidate), registrable(known)
+	if c == "" || k == "" || c == k {
 		return false
 	}
+	cn, kn := nameOf(c), nameOf(k)
+	if len(kn) < 4 || cn == "" {
+		return false
+	}
+	cn = strings.ReplaceAll(cn, "-", "")
 	for _, w := range baitWords {
-		sw := skeleton(w)
-		if candidate == known+sw || candidate == sw+known {
+		if cn == kn+w || cn == w+kn {
 			return true
 		}
 	}
 	return false
 }
 
-// MixedScript reports whether any label of the domain mixes latin letters
-// with cyrillic or greek ones, which no ordinary name does and every homoglyph
-// attack needs.
+// MixedScript reports whether any label of the domain mixes Latin letters
+// with Cyrillic, Greek or Armenian ones, which no ordinary name does and every
+// homoglyph attack needs.
 func MixedScript(domain string) bool {
-	for _, label := range strings.Split(unicodeDomain(domainOf(domain)), ".") {
-		var latin, other bool
-		for _, r := range label {
-			switch {
-			case r >= 'a' && r <= 'z':
-				latin = true
-			case r >= 0x0370 && r <= 0x03FF, r >= 0x0400 && r <= 0x052F:
-				other = true
-			}
-		}
-		if latin && other {
-			return true
+	return slices.ContainsFunc(strings.Split(unicodeDomain(domainOf(domain)), "."), mixesScripts)
+}
+
+// mixesScripts reports whether one word holds Latin letters and letters of
+// the scripts drawn like them.
+func mixesScripts(word string) bool {
+	var latin, other bool
+	for _, r := range word {
+		switch {
+		case unicode.Is(unicode.Latin, r):
+			latin = true
+		case unicode.In(r, unicode.Cyrillic, unicode.Greek, unicode.Armenian):
+			other = true
 		}
 	}
-	return false
+	return latin && other
 }
 
 // LookalikeOf returns the known domain candidate imitates and whether the
@@ -273,23 +283,32 @@ func MixedScript(domain string) bool {
 // that is itself one of the known domains imitates nobody: two organisations
 // the user writes to are both real, however alike their names.
 func LookalikeOf(candidate string, known []string) (string, bool) {
-	c := registrable(domainOf(candidate))
-	if c == "" {
-		return "", false
-	}
-	for _, k := range known {
-		if registrable(domainOf(k)) == c {
-			return "", false
-		}
+	best, w := closestLookalike(domainOf(candidate), known)
+	return best, w == strong
+}
+
+// closestLookalike returns the domain in known that candidate resembles most
+// and how strongly. A candidate that is one of the known domains, or a
+// subdomain of one, imitates nobody.
+func closestLookalike(candidate string, known []string) (string, weight) {
+	c := registrable(candidate)
+	if c == "" || isOneOf(c, known) {
+		return "", 0
 	}
 	var best string
 	var bestWeight weight
 	for _, k := range known {
-		if w := lookalikeStrength(c, domainOf(k)); w > bestWeight {
+		if w := lookalikeStrength(candidate, domainOf(k)); w > bestWeight {
 			best, bestWeight = registrable(domainOf(k)), w
 		}
 	}
-	return best, bestWeight == strong
+	return best, bestWeight
+}
+
+// isOneOf reports whether the registrable domain c belongs to any of the
+// addresses or domains in known.
+func isOneOf(c string, known []string) bool {
+	return slices.ContainsFunc(known, func(k string) bool { return registrable(domainOf(k)) == c })
 }
 
 // UnicodeDomain renders a punycode domain in the characters it stands for.

@@ -263,7 +263,7 @@
     stroke-linejoin: round;
     stroke-dasharray: 24;
     stroke-dashoffset: 24;
-    animation: draw var(--motion-slow) var(--ease-out) forwards;
+    animation: draw calc(var(--motion-slow) * 2) var(--ease-out) calc(var(--motion-base) / 2) forwards;
   }
 
   @keyframes draw {
