@@ -2276,6 +2276,7 @@ export const SettingKeys = {
   flagHighlight: 'flag_highlight',
   shortcutHints: 'show_shortcut_hints',
   trackpadHaptics: 'trackpad_haptics',
+  trackpadHapticsHover: 'trackpad_haptics_hover',
   coachHints: 'coach_hints',
   coachHold: 'coach_hold',
   // the shortcut coach's counters: hints shown and keys used, per action.

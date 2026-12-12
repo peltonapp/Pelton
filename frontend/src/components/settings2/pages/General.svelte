@@ -24,6 +24,7 @@
     setCloseAction,
     setStartHidden,
     setTrackpadHaptics,
+    setTrackpadHapticsHover,
   } from '../../../stores/prefs'
   import { sidebar } from '../../../stores/accounts'
   import { openLocalesFolder, saveLocaleTemplate } from '../../../lib/api'
@@ -178,6 +179,19 @@
         checked={$prefs.trackpadHaptics}
         label={$t('settingsPanel.toggle.trackpadHaptics')}
         on:change={(e) => setTrackpadHaptics(e.detail)}
+      />
+    </Row>
+    <Row
+      id="trackpad-haptics-hover"
+      label={$t('settingsPanel.toggle.trackpadHapticsHover')}
+      hint={$t('settingsPanel.hint.trackpadHapticsHover')}
+      disabled={!$prefs.trackpadHaptics}
+    >
+      <ToggleSwitch
+        checked={$prefs.trackpadHapticsHover}
+        disabled={!$prefs.trackpadHaptics}
+        label={$t('settingsPanel.toggle.trackpadHapticsHover')}
+        on:change={(e) => setTrackpadHapticsHover(e.detail)}
       />
     </Row>
   {/if}

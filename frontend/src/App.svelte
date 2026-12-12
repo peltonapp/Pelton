@@ -7,6 +7,7 @@
   import { get } from 'svelte/store'
   import { t } from './lib/i18n'
   import { isEditableTarget } from './lib/editable'
+  import { watchHoverHaptics } from './lib/hoverhaptic'
 
   import Sidebar from './components/sidebar/Sidebar.svelte'
   import MenuBar from './components/common/MenuBar.svelte'
@@ -776,6 +777,8 @@
   function closeScreenOn(_sel: unknown): void {
     closeMailScreen()
   }
+
+  onMount(() => watchHoverHaptics())
 
   onMount(async () => {
     // cosmetic demo mode (--potatoes-are-nice). main.ts has normally answered
