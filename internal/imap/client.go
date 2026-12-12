@@ -15,6 +15,7 @@ import (
 
 	"github.com/emersion/go-imap/v2"
 	"github.com/emersion/go-imap/v2/imapclient"
+	"github.com/emersion/go-sasl"
 
 	"github.com/peltonapp/Pelton/internal/certtrust"
 	"github.com/peltonapp/Pelton/internal/charsetguess"
@@ -75,6 +76,9 @@ type Config struct {
 	// Dial, when set, opens the tcp connection (used to route through a proxy).
 	// nil keeps the default direct dial, leaving the non-proxy path unchanged.
 	Dial DialFunc
+
+	// noALPN leaves the ALPN extension out of the TLS handshake.
+	noALPN bool
 }
 
 // tlsMode resolves the effective TLS mode, deriving it from the port when set to
@@ -184,6 +188,10 @@ func connect(cfg Config) (*Client, error) {
 		tlsConfig.VerifyConnection = nil
 	}
 
+	if cfg.noALPN {
+		tlsConfig.NextProtos = []string{}
+	}
+
 	updates := make(chan MailboxUpdate, updateBuffer)
 
 	options := &imapclient.Options{
@@ -275,7 +283,10 @@ func sendUpdate(ch chan MailboxUpdate, u MailboxUpdate) {
 var ErrAuthFailed = errors.New("imap: authentication failed")
 
 // Login authenticates with the credentials from Config: XOAUTH2 when an oauth
-// token is present, otherwise a password LOGIN.
+// token is present, otherwise a password. The password goes out as LOGIN, or
+// as AUTHENTICATE PLAIN when the server disables LOGIN. When the server drops
+// the connection or answers BAD during that attempt, Login reconnects once and
+// tries the other mechanism before giving up.
 func (c *Client) Login() error {
 	if c.cfg.OAuth2Token != "" {
 		if err := c.raw.Authenticate(newXOAuth2Client(c.cfg.Username, c.cfg.OAuth2Token)); err != nil {
@@ -283,10 +294,123 @@ func (c *Client) Login() error {
 		}
 		return nil
 	}
-	if err := c.raw.Login(c.cfg.Username, c.cfg.Password).Wait(); err != nil {
-		return fmt.Errorf("imap: login as %q: %w", c.cfg.Username, authError(err))
+	return c.passwordLogin()
+}
+
+// loginMechanism is one way of presenting a password to the server.
+type loginMechanism int
+
+const (
+	mechLogin loginMechanism = iota
+	mechPlain
+)
+
+func (m loginMechanism) String() string {
+	if m == mechPlain {
+		return "AUTHENTICATE PLAIN"
 	}
-	return nil
+	return "LOGIN"
+}
+
+// other returns the mechanism Login falls back to.
+func (m loginMechanism) other() loginMechanism {
+	if m == mechPlain {
+		return mechLogin
+	}
+	return mechPlain
+}
+
+var (
+	// errNoCapabilities means the server never answered CAPABILITY.
+	errNoCapabilities = errors.New("no answer to CAPABILITY")
+	// errNoMechanism means the server offers no password mechanism Login can use.
+	errNoMechanism = errors.New("server offers neither LOGIN nor AUTH=PLAIN")
+)
+
+// passwordLogin runs the password attempt and, for a failure that says nothing
+// about the password, one more on a fresh connection with the other mechanism.
+func (c *Client) passwordLogin() error {
+	mech, err := c.attemptLogin(nil)
+	if err == nil || !retryable(err) {
+		return err
+	}
+
+	retryCfg := c.cfg
+	retryCfg.noALPN = true
+	fresh, cerr := connect(retryCfg)
+	if cerr != nil {
+		return fmt.Errorf("%w; reconnecting for a second attempt: %v", err, cerr)
+	}
+	_ = c.raw.Close()
+	c.raw = fresh.raw
+	c.updates = fresh.updates
+	c.setSelectedMailbox(nil)
+
+	next := mech.other()
+	_, retryErr := c.attemptLogin(&next)
+	switch {
+	case retryErr == nil:
+		return nil
+	case errors.Is(retryErr, errNoMechanism):
+		return err
+	case errors.Is(retryErr, ErrAuthFailed):
+		return fmt.Errorf("%w (first attempt: %v)", retryErr, err)
+	}
+	return fmt.Errorf("%w; second attempt: %v", err, retryErr)
+}
+
+// attemptLogin waits for the server's greeting and capabilities, then sends the
+// password with force, or with the mechanism the capabilities call for when
+// force is nil. It returns the mechanism it used. Each error names the step
+// that failed.
+func (c *Client) attemptLogin(force *loginMechanism) (loginMechanism, error) {
+	if err := c.raw.WaitGreeting(); err != nil {
+		return mechLogin, fmt.Errorf("imap: greeting from %s: %w", c.Addr(), err)
+	}
+	caps := c.raw.Caps()
+	if caps == nil {
+		return mechLogin, fmt.Errorf("imap: capabilities from %s: %w", c.Addr(), errNoCapabilities)
+	}
+	loginOK := !caps.Has(imap.CapLoginDisabled)
+	plainOK := caps.Has(imap.AuthCap("PLAIN"))
+
+	mech := mechLogin
+	switch {
+	case force != nil:
+		mech = *force
+		if (mech == mechLogin && !loginOK) || (mech == mechPlain && !plainOK) {
+			return mech, fmt.Errorf("imap: %s is not offered by %s: %w", mech, c.Addr(), errNoMechanism)
+		}
+	case !loginOK && plainOK:
+		mech = mechPlain
+	case !loginOK:
+		return mech, fmt.Errorf("imap: %s: %w", c.Addr(), errNoMechanism)
+	}
+
+	var err error
+	if mech == mechPlain {
+		err = c.raw.Authenticate(sasl.NewPlainClient("", c.cfg.Username, c.cfg.Password))
+	} else {
+		err = c.raw.Login(c.cfg.Username, c.cfg.Password).Wait()
+	}
+	if err != nil {
+		return mech, fmt.Errorf("imap: %s as %q: %w", mech, c.cfg.Username, authError(err))
+	}
+	return mech, nil
+}
+
+// retryable reports whether a failed attempt says nothing about the password:
+// the server closed the connection, timed out or answered BAD. A refused
+// password (NO) and a BYE are final.
+func retryable(err error) bool {
+	if errors.Is(err, ErrAuthFailed) || errors.Is(err, errNoMechanism) {
+		return false
+	}
+	var status *imap.Error
+	if errors.As(err, &status) {
+		return status.Type == imap.StatusResponseTypeBad
+	}
+	return true
 }
 
 // authError adds ErrAuthFailed to an error the server returned to LOGIN or

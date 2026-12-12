@@ -29,7 +29,9 @@
     setWarnEmptySubject,
     setAfterReplySend,
     setSendRemindAfter,
+    setComposeFont,
   } from '../../../stores/prefs'
+  import ComposeFontSelect from '../../compose/ComposeFontSelect.svelte'
   import SendCheckSkeleton from '../skeletons/SendCheckSkeleton.svelte'
   import QuickComposeRows from '../QuickComposeRows.svelte'
   import { t } from '../../../lib/i18n'
@@ -83,7 +85,10 @@
     <MarkdownPreview slot="preview" on={$prefs.composeMarkdown} />
     <ToggleSwitch checked={$prefs.composeMarkdown} label={$t('composing.markdown')} on:change={(e) => setComposeMarkdown(e.detail)} />
   </Row>
-  <Row id="smooth-caret" label={$t('composing.smoothCaret')} hint={$t('composing.smoothCaret.hint')}>
+  <Row id="compose-font" label={$t('compose.font.setting')} hint={$t('compose.font.setting.hint')}>
+    <ComposeFontSelect value={$prefs.composeFont} ariaLabel={$t('compose.font.setting')} on:change={(e) => setComposeFont(e.detail)} />
+  </Row>
+  <Row id="smooth-caret"label={$t('composing.smoothCaret')} hint={$t('composing.smoothCaret.hint')}>
     <CaretPreview slot="preview" smooth={$prefs.smoothCaret} />
     <ToggleSwitch checked={$prefs.smoothCaret} label={$t('composing.smoothCaret')} on:change={(e) => setSmoothCaret(e.detail)} />
   </Row>

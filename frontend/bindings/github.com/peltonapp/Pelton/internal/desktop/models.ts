@@ -15739,6 +15739,11 @@ export class UIPrefsDTO {
     "bodyFont": string;
 
     /**
+     * ComposeFont is the font new mail is written and sent in, "" for none.
+     */
+    "composeFont": string;
+
+    /**
      * UIFont and MonoFont override the interface and monospace font tokens.
      */
     "uiFont": string;
@@ -16304,6 +16309,9 @@ export class UIPrefsDTO {
         }
         if (!("bodyFont" in $$source)) {
             this["bodyFont"] = "";
+        }
+        if (!("composeFont" in $$source)) {
+            this["composeFont"] = "";
         }
         if (!("uiFont" in $$source)) {
             this["uiFont"] = "";

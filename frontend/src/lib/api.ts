@@ -2507,6 +2507,7 @@ export const SettingKeys = {
   themeDarkStart: 'theme_dark_start',
   themeDarkEnd: 'theme_dark_end',
   bodyFont: 'body_font',
+  composeFont: 'compose_font',
   senderFonts: 'sender_fonts',
   uiFont: 'ui_font',
   monoFont: 'mono_font',

@@ -76,6 +76,52 @@ export function uiFontStack(key: string): string | null {
   return uiFonts.find((f) => f.key === key)?.stack ?? null
 }
 
+// composeFonts are the fonts offered for writing mail. A recipient sees a font
+// only where it is installed, so each is one nearly every system has, over
+// fallbacks. '' is the stored key for no font of its own.
+export const composeFonts: BodyFont[] = [
+  { key: 'sans', labelKey: 'settingsPanel.bodyFont.sans', stack: 'Helvetica, Arial, sans-serif' },
+  { key: 'serif', labelKey: 'settingsPanel.bodyFont.serif', stack: 'Georgia, "Times New Roman", Times, serif' },
+  { key: 'mono', labelKey: 'settingsPanel.bodyFont.mono', stack: 'Menlo, Consolas, "Courier New", monospace' },
+  { key: 'arial', label: 'Arial', stack: 'Arial, Helvetica, sans-serif' },
+  { key: 'courier', label: 'Courier New', stack: '"Courier New", Courier, monospace' },
+  { key: 'georgia', label: 'Georgia', stack: 'Georgia, serif' },
+  { key: 'tahoma', label: 'Tahoma', stack: 'Tahoma, Geneva, sans-serif' },
+  { key: 'times', label: 'Times New Roman', stack: '"Times New Roman", Times, serif' },
+  { key: 'trebuchet', label: 'Trebuchet MS', stack: '"Trebuchet MS", Helvetica, sans-serif' },
+  { key: 'verdana', label: 'Verdana', stack: 'Verdana, Geneva, sans-serif' },
+]
+
+/** composeFontStack maps a compose font key to its css stack, or null for none. */
+export function composeFontStack(key: string): string | null {
+  if (key.startsWith('sys:')) {
+    return sysStack(key, 'sans-serif')
+  }
+  return composeFonts.find((f) => f.key === key)?.stack ?? null
+}
+
+function plainStack(stack: string): string {
+  return stack.replace(/["']/g, '').replace(/\s*,\s*/g, ',').trim().toLowerCase()
+}
+
+/**
+ * composeFontKey is the key of the font a css stack names: one of
+ * composeFonts, 'sys:<family>' for any other family, or '' for none. A stack
+ * read back from html has lost its quoting, so stacks are compared without it.
+ */
+export function composeFontKey(stack: string): string {
+  const plain = plainStack(stack)
+  if (plain === '') {
+    return ''
+  }
+  const known = composeFonts.find((f) => plainStack(f.stack ?? '') === plain)
+  if (known) {
+    return known.key
+  }
+  const family = stack.split(',')[0].replace(/["']/g, '').trim()
+  return family ? `sys:${family}` : ''
+}
+
 export function monoFontStack(key: string): string | null {
   if (key.startsWith('sys:')) {
     return sysStack(key, 'monospace')
