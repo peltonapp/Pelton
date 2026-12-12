@@ -375,6 +375,13 @@
     void tick().then(() => noteTipContext('dark-mail'))
   }
 
+  // with nothing else to say above the body, the colour toggle sits at the
+  // end of the card head's badges instead of on a line of its own.
+  function intoHead(node: HTMLElement): { destroy: () => void } {
+    node.closest('.card')?.querySelector('[data-head-end]')?.appendChild(node)
+    return { destroy: () => node.remove() }
+  }
+
   // the toggle is the sender's: adapting is remembered for every mail from
   // them, and turning it off forgets that, or remembers the original colours
   // where this mail would adapt without a choice.
@@ -1228,7 +1235,20 @@
 {/if}
 
 {#if adaptive}
-  {#if pixelLine || pixelsKept || offerColors}
+  {#if offerColors && !pixelLine && !pixelsKept}
+    <div class="reader-line" use:intoHead>
+      <button
+        type="button"
+        class="colors-btn end"
+        data-tip-anchor="mail-colors"
+        use:tip={{ text: $t('reader.colors.forSender').replace('{who}', senderLabel) }}
+        on:click={flipColors}
+      >
+        <Ph svg={paletteIcon} size={13} />
+        {adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
+      </button>
+    </div>
+  {:else if pixelLine || pixelsKept}
     <div class="reader-line">
       {#if pixelLine}
         <button type="button" class="pixel-summary" aria-expanded={pixelDetails} on:click={() => (pixelDetails = !pixelDetails)}>

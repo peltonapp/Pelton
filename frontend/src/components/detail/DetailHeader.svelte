@@ -273,21 +273,7 @@
           {/if}
         {/if}
       </div>
-      {#if compact}
-        <div class="sub-line">
-          {#if below}
-            <button type="button" class="from-addr addr-below" use:tip={{ text: $t('detail.header.copyAddress') }} on:click={copyAddress}
-              >{shownAddress}</button
-            >
-          {/if}
-          {#if recipients}
-            <span class="to-line" use:tip={{ text: recipients }}>{$t('detail.header.to')} {recipients}</span>
-          {/if}
-          {#if readingTime}
-            <span class="reading-time">{readingTime}</span>
-          {/if}
-        </div>
-      {:else}
+      {#if !compact}
       <div class="recipients">
         {#if detail.toAddresses}<span>{$t('detail.header.to')} {detail.toAddresses}</span>{/if}
         {#if detail.ccAddresses}<span class="cc">{$t('detail.header.cc')} {detail.ccAddresses}</span>{/if}
@@ -299,6 +285,22 @@
     {/if}
     <slot name="actions" />
   </div>
+
+  {#if compact && (below || recipients || readingTime)}
+    <div class="sub-line">
+      {#if below}
+        <button type="button" class="from-addr addr-below" use:tip={{ text: $t('detail.header.copyAddress') }} on:click={copyAddress}
+          >{shownAddress}</button
+        >
+      {/if}
+      {#if recipients}
+        <span class="to-line" use:tip={{ text: recipients }}>{$t('detail.header.to')} {recipients}</span>
+      {/if}
+      {#if readingTime}
+        <span class="reading-time">{readingTime}</span>
+      {/if}
+    </div>
+  {/if}
 
   <div class="badges-row">
     <TechBadges
@@ -335,6 +337,7 @@
         {/if}
       </button>
     {/if}
+    {#if compact}<span class="head-end" data-head-end></span>{/if}
   </div>
 </header>
 
@@ -525,22 +528,29 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .sub-line > * + *::before {
-    content: '·';
-    margin-inline-end: var(--space-2);
-  }
-
   /* the conversation card's head: the sender's name with the date and the
-     card's actions after it, and on a quieter line below the whole address,
-     who it went to and the reading time. That line wraps before it cuts. */
+     card's actions after it, and on a quieter line across the card below
+     the whole address, who it went to and the reading time. That line wraps
+     before it cuts. */
   .sub-line {
     display: flex;
     flex-wrap: wrap;
     align-items: baseline;
-    gap: 0 var(--space-2);
+    gap: 0 var(--space-3);
     min-width: 0;
+    margin-top: calc(var(--space-1) * -1);
     font-size: var(--fz-meta);
     color: var(--text-tertiary);
+  }
+
+  /* what the mail's body adds to the head, at the end of the badges. */
+  .head-end {
+    display: inline-flex;
+    margin-inline-start: auto;
+  }
+
+  .head-end:empty {
+    display: none;
   }
 
   .addr-below {
