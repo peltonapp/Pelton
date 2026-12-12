@@ -90,7 +90,7 @@ export const stringAreas: Record<StringArea, string[]> = {
     'wizard.testing',
   ],
   settings: [
-    'about', 'addressBook', 'applock.settings', 'autoEncrypt', 'calendarSettings', 'chat.setup',
+    'about', 'accountsHub', 'addressBook', 'applock.settings', 'autoEncrypt', 'calendarSettings', 'chat.setup',
     'chat.unlock', 'chatSettings', 'cli', 'composing', 'encryption', 'external', 'feedSettings',
     'iconPicker', 'imageAllowlist', 'import.tb.title', 'inboxRun.settings', 'insights', 'language', 'list', 'mailboxes',
     'mcp', 'nightly.appName', 'notesSettings', 'notify', 'onboarding.accentTitle',
