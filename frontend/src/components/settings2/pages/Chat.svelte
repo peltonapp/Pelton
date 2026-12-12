@@ -8,19 +8,12 @@
   import Segmented from '../ui/Segmented.svelte'
   import ToggleSwitch from '../../common/ToggleSwitch.svelte'
   import Ph from '../../common/Ph.svelte'
-  import ChatSignIn from '../../chat/ChatSignIn.svelte'
+  import AccountsLink from '../ui/AccountsLink.svelte'
   import ChatUnlockDialog from '../../chat/ChatUnlockDialog.svelte'
   import ChatSetupDialog from '../../chat/ChatSetupDialog.svelte'
   import warningIcon from '@phosphor-icons/core/assets/duotone/warning-duotone.svg?raw'
-  import {
-    chatDevices,
-    chatRefreshEncryption,
-    chatSignOut,
-    chatSignOutDevice,
-    chatStartVerification,
-  } from '../../../lib/api'
+  import { chatDevices, chatRefreshEncryption, chatSignOutDevice, chatStartVerification } from '../../../lib/api'
   import { chatError, chatSignedIn, chatStatus, refreshStatus } from '../../../stores/chat'
-  import { askConfirm } from '../../../stores/confirm'
   import { toastError, toastInfo } from '../../../stores/toast'
   import {
     prefs,
@@ -83,25 +76,6 @@
     }
   }
 
-  async function signOut(): Promise<void> {
-    const ok = await askConfirm({
-      title: $t('chatSettings.signOut.title'),
-      body: $t('chatSettings.signOut.body'),
-      confirmLabel: $t('chatSettings.signOut'),
-      danger: true,
-    })
-    if (!ok) {
-      return
-    }
-    try {
-      await chatSignOut()
-      await refreshStatus()
-      devices = []
-    } catch (err) {
-      toastError(chatError(err))
-    }
-  }
-
   async function verify(): Promise<void> {
     try {
       await chatStartVerification('')
@@ -153,7 +127,6 @@
     { key: 'off', label: $t('chatSettings.notify.off') },
   ]
 
-  $: initial = (s.displayName || s.userId.replace(/^@/, '')).charAt(0).toUpperCase()
 </script>
 
 <Card title={$t('chatSettings.title')}>
@@ -164,19 +137,12 @@
 
 {#if enabled}
   <Card title={$t('chatSettings.account')}>
-    {#if !signedIn}
-      <div class="block" data-setting="chat-account">
-        <ChatSignIn on:signedin={() => void refreshStatus()} />
-      </div>
-    {:else}
-      <div class="block who" data-setting="chat-account">
-        <span class="avatar" aria-hidden="true">{initial}</span>
-        <span class="who-text">
-          <span class="who-name">{s.displayName || s.userId}</span>
-          <span class="mono">{s.userId}</span>
-        </span>
-        <button type="button" class="action" on:click={signOut}>{$t('chatSettings.signOut')}</button>
-      </div>
+    <AccountsLink
+      id="chat-account"
+      label={signedIn ? s.displayName || s.userId : $t('accountsHub.chat.signedOut')}
+      hint={signedIn ? s.userId : $t('accountsHub.chat.moved')}
+    />
+    {#if signedIn}
       <Row id="chat-homeserver" label={$t('chatSettings.homeserver')}>
         <span class="mono value">{s.homeserver}</span>
       </Row>
@@ -327,39 +293,6 @@
   .value {
     text-align: end;
     max-width: 40ch;
-  }
-
-  .who {
-    display: flex;
-    align-items: center;
-    gap: var(--space-3);
-  }
-
-  .avatar {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: calc(var(--control-height) + var(--space-2));
-    height: calc(var(--control-height) + var(--space-2));
-    border-radius: 50%;
-    background: var(--surface-sunken);
-    border: var(--hairline) solid var(--border-default);
-    font-size: var(--fz-list);
-    font-weight: var(--fw-semibold);
-    color: var(--text-secondary);
-    flex-shrink: 0;
-  }
-
-  .who-text {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-  }
-
-  .who-name {
-    font-size: var(--fz-list);
-    color: var(--text-primary);
   }
 
   .tag {

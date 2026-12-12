@@ -6,10 +6,10 @@
 // configure: discovery only ever asks the domain of an address the user typed,
 // and every request goes through the app's proxy-aware http client.
 //
-// Discovery, the sync-collection report and multiget come from
-// github.com/emersion/go-webdav; the conditional PUT and DELETE come from
-// internal/dav because that library's client sends neither If-Match nor
-// If-None-Match, and without those a save would silently overwrite whatever
+// Discovery and single reads come from github.com/emersion/go-webdav. The
+// sync (a PROPFIND listing, then batched multiget) and the conditional PUT and
+// DELETE go through internal/dav: that library's client sends neither If-Match
+// nor If-None-Match, and without those a save would silently overwrite whatever
 // another device wrote in the meantime.
 package carddav
 
@@ -18,7 +18,6 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
-	"strings"
 
 	"github.com/emersion/go-vcard"
 	"github.com/emersion/go-webdav"
@@ -66,19 +65,6 @@ type Book struct {
 	// MaxResourceSize is the server's cap on one vCard in bytes, 0 when it did
 	// not say.
 	MaxResourceSize int64
-}
-
-// Changes is one sync round: what to write locally and what to drop.
-type Changes struct {
-	// Token is the sync token to hand back next time. An empty token from the
-	// server means it does not support them and the next sync is a full one.
-	Token   string
-	Updated []Contact
-	// Deleted are server paths that are gone.
-	Deleted []string
-	// Present is every contact path the server named. After a sync without a
-	// token that is the whole book, including cards that could not be read.
-	Present []string
 }
 
 // Connect opens a client and confirms the endpoint really speaks CardDAV, so a
@@ -139,78 +125,6 @@ func (c *Client) Books(ctx context.Context) ([]Book, error) {
 		})
 	}
 	return books, nil
-}
-
-// Sync returns everything that changed in a book since token. An empty token
-// asks for the whole book, which is also what a server that has forgotten a
-// token makes the caller do.
-func (c *Client) Sync(ctx context.Context, bookPath, token string) (Changes, error) {
-	res, err := c.dav.SyncCollection(ctx, bookPath, &carddav.SyncQuery{
-		SyncToken: token,
-		Limit:     0,
-	})
-	if err != nil {
-		return Changes{}, fmt.Errorf("carddav: sync %s: %w", bookPath, err)
-	}
-	out := Changes{Token: res.SyncToken, Deleted: res.Deleted}
-	// the report names what changed without the cards themselves, so those are
-	// fetched by path.
-	paths := make([]string, 0, len(res.Updated))
-	for _, obj := range res.Updated {
-		if !strings.HasSuffix(obj.Path, "/") {
-			paths = append(paths, obj.Path)
-		}
-	}
-	out.Present = append(out.Present, paths...)
-	for len(paths) > 0 {
-		n := min(len(paths), multigetBatch)
-		contacts, err := c.cards(ctx, bookPath, paths[:n])
-		if err != nil {
-			return Changes{}, fmt.Errorf("carddav: sync %s: %w", bookPath, err)
-		}
-		out.Updated = append(out.Updated, contacts...)
-		paths = paths[n:]
-	}
-	return out, nil
-}
-
-// multigetBatch is how many cards one multiget asks for. Servers cap the size
-// of a request and of its answer, and a batch this size stays under both.
-const multigetBatch = 50
-
-// cards fetches the contacts at the given paths. The whole batch is asked for
-// at once; when the server's answer cannot be read, each card is fetched on
-// its own and the unreadable ones are left out, because one bad card must not
-// cost the whole sync. An error means nothing in the batch could be fetched.
-func (c *Client) cards(ctx context.Context, bookPath string, paths []string) ([]Contact, error) {
-	objs, batchErr := c.dav.MultiGetAddressBook(ctx, bookPath, &carddav.AddressBookMultiGet{Paths: paths})
-	if batchErr == nil {
-		out := make([]Contact, 0, len(objs))
-		for _, obj := range objs {
-			if contact, err := fromAddressObject(obj); err == nil {
-				out = append(out, contact)
-			}
-		}
-		return out, nil
-	}
-	if err := ctx.Err(); err != nil {
-		return nil, err
-	}
-	var out []Contact
-	for _, p := range paths {
-		contact, err := c.Get(ctx, p)
-		if err != nil {
-			if ctxErr := ctx.Err(); ctxErr != nil {
-				return nil, ctxErr
-			}
-			continue
-		}
-		out = append(out, contact)
-	}
-	if len(out) == 0 {
-		return nil, batchErr
-	}
-	return out, nil
 }
 
 // Get fetches one contact by its server path.
