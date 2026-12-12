@@ -1470,6 +1470,8 @@ const de: Record<string, string> = {
   'settingsPanel.label.closeAction': 'Schließen-Schaltfläche',
   'settingsPanel.closeAction.background': 'Weiterlaufen',
   'settingsPanel.closeAction.quit': 'Pelton beenden',
+  'settingsPanel.toggle.trackpadHaptics': 'Trackpad-Haptik',
+  'settingsPanel.hint.trackpadHaptics': 'Ein leichtes Tippen im Trackpad, wenn ein Wischen seine Marke überschreitet oder gezogene Mails über einem Ordner ankommen. Braucht ein Force-Touch-Trackpad.',
   'settingsPanel.toggle.startHidden': 'Im Hintergrund starten',
   'settingsPanel.hint.startHidden': 'Pelton startet ohne Fenster und synchronisiert weiter. Ein Klick auf das Tray-Symbol zeigt es an. Ein Start mit --start-hidden macht das nur für diesen einen Start.',
   'settingsPanel.hint.startHiddenMac': 'Pelton startet ohne Fenster und synchronisiert weiter. Ein Klick auf das Dock-Symbol zeigt es an. Ein Start mit --start-hidden macht das nur für diesen einen Start.',

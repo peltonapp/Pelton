@@ -940,6 +940,9 @@ export interface UIPrefs {
   // showShortcutHints toggles the keyboard shortcut shown beside a context-menu
   // entry that has one. On by default.
   showShortcutHints: boolean
+  // trackpadHaptics gives a tap on a Mac's trackpad when a swipe passes a mark
+  // or carried mail comes over a place that takes it. On by default.
+  trackpadHaptics: boolean
   // coachHints shows a short hint naming the key after an action done by
   // mouse, in the new design. On by default.
   coachHints: boolean

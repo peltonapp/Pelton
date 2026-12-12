@@ -1477,6 +1477,8 @@ const en: Record<string, string> = {
   'settingsPanel.label.closeAction': 'Close button',
   'settingsPanel.closeAction.background': 'Keep running',
   'settingsPanel.closeAction.quit': 'Quit Pelton',
+  'settingsPanel.toggle.trackpadHaptics': 'Trackpad haptics',
+  'settingsPanel.hint.trackpadHaptics': 'A small tap on the trackpad when a swipe passes its mark or mail you carry comes over a folder. Needs a Force Touch trackpad.',
   'settingsPanel.toggle.startHidden': 'Start in the background',
   'settingsPanel.hint.startHidden': 'Pelton opens without its window and keeps syncing. Click the tray icon to show it. Launching with --start-hidden does the same for that one start.',
   'settingsPanel.hint.startHiddenMac': 'Pelton opens without its window and keeps syncing. Click the Dock icon to show it. Launching with --start-hidden does the same for that one start.',

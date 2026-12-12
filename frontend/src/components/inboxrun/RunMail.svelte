@@ -22,6 +22,7 @@
   import { errorMessage } from '../../stores/toast'
   import { idleSwipe, swipeOutcome, swipeTuning, swipeWheel, swiping, type SwipeState } from '../../lib/swipe'
   import { runSwipeActions, swipeDecision, type RunDecision, type RunItem, type RunItemStatus } from '../../lib/inboxrun'
+  import { trackpadHaptic } from '../../lib/trackpadhaptic'
   import type { MessageDetail, ThreadMessage } from '../../lib/types'
 
   /** The mail to show. */
@@ -152,6 +153,15 @@
   $: shown = (pending ?? outcome?.action ?? 'none') as RunDecision | 'none'
   $: transform = still || offset === 0 ? '' : `translateX(${offset}px) rotate(${(offset / Math.max(width, 1)) * tiltDegrees}deg)`
 
+  // moves the card with the fingers, with a tap when it passes the mark in
+  // either direction.
+  function moveTo(next: number): void {
+    if (width > 0 && swipeDecision(offset, width, rtl) !== swipeDecision(next, width, rtl)) {
+      trackpadHaptic('alignment')
+    }
+    offset = next
+  }
+
   const verdictIcon: Record<RunDecision, string> = { done: doneIcon, keep: keepIcon, delete: deleteIcon, read: readIcon }
   const verdictKey: Record<RunDecision, string> = { done: 'inboxRun.done', keep: 'inboxRun.keep', delete: 'inboxRun.delete', read: 'inboxRun.read' }
 
@@ -193,7 +203,7 @@
       card.setPointerCapture(event.pointerId)
       window.getSelection()?.removeAllRanges()
     }
-    offset = dx
+    moveTo(dx)
   }
 
   function onPointerUp(event: PointerEvent): void {
@@ -218,7 +228,7 @@
     }
     event.preventDefault()
     dragging = swiping(wheel)
-    offset = wheel.offset
+    moveTo(wheel.offset)
     clearTimeout(wheelTimer)
     wheelTimer = setTimeout(() => {
       wheel = idleSwipe

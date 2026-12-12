@@ -2056,6 +2056,12 @@ export function titleBarDoubleClick(): void {
   void App.TitleBarDoubleClick()
 }
 
+// trackpadHaptic gives a tap on a Mac's Force Touch trackpad: generic,
+// alignment or level. It does nothing anywhere else.
+export function trackpadHaptic(kind: string): void {
+  void App.TrackpadHaptic(kind).catch(() => {})
+}
+
 // trafficLights is where the macOS window buttons sit, in points: `center` is
 // their centre line below the window's top edge, `end` where the last one ends
 // from the leading edge. Both are 0 when unknown or not on macOS. Without a
@@ -2269,6 +2275,7 @@ export const SettingKeys = {
   sendDelay: 'send_delay_seconds',
   flagHighlight: 'flag_highlight',
   shortcutHints: 'show_shortcut_hints',
+  trackpadHaptics: 'trackpad_haptics',
   coachHints: 'coach_hints',
   coachHold: 'coach_hold',
   // the shortcut coach's counters: hints shown and keys used, per action.

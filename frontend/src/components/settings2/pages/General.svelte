@@ -23,6 +23,7 @@
     setRestoreTabs,
     setCloseAction,
     setStartHidden,
+    setTrackpadHaptics,
   } from '../../../stores/prefs'
   import { sidebar } from '../../../stores/accounts'
   import { openLocalesFolder, saveLocaleTemplate } from '../../../lib/api'
@@ -171,6 +172,15 @@
       on:change={(e) => setCloseAction(e.detail as CloseAction)}
     />
   </Row>
+  {#if isMac}
+    <Row id="trackpad-haptics" label={$t('settingsPanel.toggle.trackpadHaptics')} hint={$t('settingsPanel.hint.trackpadHaptics')}>
+      <ToggleSwitch
+        checked={$prefs.trackpadHaptics}
+        label={$t('settingsPanel.toggle.trackpadHaptics')}
+        on:change={(e) => setTrackpadHaptics(e.detail)}
+      />
+    </Row>
+  {/if}
 </Card>
 
 

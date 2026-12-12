@@ -40,6 +40,7 @@ const (
 	settingSendDelay          = "send_delay_seconds"
 	settingFlagHighlight      = "flag_highlight"
 	settingShortcutHints      = "show_shortcut_hints"
+	settingTrackpadHaptics    = "trackpad_haptics"
 	settingAccountEmail       = "show_account_email"
 	settingRemoteAlways       = "remote_images_always"
 	// settingBlockTrackers keeps images that look like tracking pixels blocked
@@ -383,6 +384,9 @@ type UIPrefsDTO struct {
 	// ShowShortcutHints shows inline keyboard shortcut chips in the ui. Off by
 	// default to keep the interface clean.
 	ShowShortcutHints bool `json:"showShortcutHints"`
+	// TrackpadHaptics gives a tap on a Mac's trackpad when a swipe passes a
+	// mark or carried mail comes over a place that takes it. On by default.
+	TrackpadHaptics bool `json:"trackpadHaptics"`
 	// CoachHints shows a short hint naming the key after an action done by
 	// mouse, in the new design.
 	CoachHints bool `json:"coachHints"`
@@ -799,6 +803,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		SendDelaySeconds:    a.intSetting(settingSendDelay, 0),
 		FlagHighlight:       a.stringSetting(settingFlagHighlight, defaultFlagHighlight),
 		ShowShortcutHints:   a.boolSetting(settingShortcutHints, true),
+		TrackpadHaptics:     a.boolSetting(settingTrackpadHaptics, true),
 		CoachHints:          a.boolSetting(settingCoachHints, true),
 		CoachHold:           a.boolSetting(settingCoachHold, true),
 		ShowTips:            a.boolSetting(settingShowTips, true),

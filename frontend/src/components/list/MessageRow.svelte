@@ -48,6 +48,7 @@
   import { projectColor } from '../../lib/projectlogic'
   import { highlightTerms } from '../../stores/search'
   import { idleSwipe, swipeWheel, swipeOutcome, swiping, anySwipe, swipeTuning, type SwipeState } from '../../lib/swipe'
+  import { swipeStageHaptic, trackpadHaptic } from '../../lib/trackpadhaptic'
   import { isRowAction, placedRowActions, placedSwipeAction, rowActionApplies, rowActionView, type RowActionId, type RowActionView } from '../../lib/rowactions'
   import { placed } from '../../lib/scriptplacements'
   import { scriptEntryName } from '../../lib/scriptmark'
@@ -239,6 +240,15 @@
     }
     event.preventDefault()
     settling = false
+    if (gesture.phase === 'horizontal') {
+      const tap = swipeStageHaptic(
+        swipeOutcome(offset, wrapWidth, swipeActions, rtl, tuning).stage,
+        swipeOutcome(gesture.offset, wrapWidth, swipeActions, rtl, tuning).stage,
+      )
+      if (tap) {
+        trackpadHaptic(tap)
+      }
+    }
     offset = gesture.offset
     clearTimeout(releaseTimer)
     releaseTimer = setTimeout(release, tuning.gapMs)

@@ -31,6 +31,7 @@ const defaults: UIPrefs = {
   sendDelaySeconds: 0,
   flagHighlight: 'flag',
   showShortcutHints: true,
+  trackpadHaptics: true,
   coachHints: true,
   coachHold: true,
   showTips: true,
@@ -1120,6 +1121,12 @@ export function setFlagHighlight(style: string): void {
 export function setShortcutHints(value: boolean): void {
   prefs.update((p) => ({ ...p, showShortcutHints: value }))
   void setSetting(SettingKeys.shortcutHints, String(value))
+}
+
+// setTrackpadHaptics turns the Mac trackpad taps on or off.
+export function setTrackpadHaptics(value: boolean): void {
+  prefs.update((p) => ({ ...p, trackpadHaptics: value }))
+  void setSetting(SettingKeys.trackpadHaptics, String(value))
 }
 
 /** Turns the hint that names the key after a mouse action on or off. */
