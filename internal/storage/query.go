@@ -27,6 +27,12 @@ type MessageQuery struct {
 	// starred inbox message is in INBOX, All Mail, Starred and Important. The
 	// first stored copy is the one listed.
 	OneCopy bool
+	// AcrossAccounts lists a message once when its Message-ID sits in the
+	// folders of several accounts, which is what an address forwarded into
+	// another mailbox looks like in a unified view. The first stored copy is
+	// the one listed. Unlike OneCopy it also holds for conversations, which
+	// never span accounts.
+	AcrossAccounts bool
 	// HideMuted leaves out the mail of muted conversations, which is what the
 	// inbox views ask for.
 	HideMuted bool
@@ -285,9 +291,15 @@ func folderWhere(q MessageQuery, folderIDs []int64) (string, []any) {
 		where += " AND " + clause
 		args = append(args, splitArgs...)
 	}
-	if q.OneCopy {
+	if q.OneCopy || q.AcrossAccounts {
 		all, allArgs := inClause(q.FolderIDs)
 		other := "o.pending_delete = 0 AND o.snooze_hidden = 0 AND o.folder_id IN (" + all + ")"
+		switch {
+		case !q.AcrossAccounts:
+			other = "o.account_id = messages.account_id AND " + other
+		case !q.OneCopy:
+			other = "o.account_id != messages.account_id AND " + other
+		}
 		if q.RequireFlags != 0 {
 			other += " AND (o.flags & ?) = ?"
 			allArgs = append(allArgs, uint8(q.RequireFlags), uint8(q.RequireFlags))
@@ -297,8 +309,8 @@ func folderWhere(q MessageQuery, folderIDs []int64) (string, []any) {
 			allArgs = append(allArgs, uint8(q.ExcludeFlags))
 		}
 		where += ` AND (message_id = '' OR NOT EXISTS (
-SELECT 1 FROM messages o WHERE o.account_id = messages.account_id
-AND o.message_id = messages.message_id AND o.id < messages.id AND ` + other + `))`
+SELECT 1 FROM messages o WHERE o.message_id = messages.message_id
+AND o.id < messages.id AND ` + other + `))`
 		args = append(args, allArgs...)
 	}
 	return where, args

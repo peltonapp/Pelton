@@ -220,11 +220,13 @@ func (a *App) viewQuery(ctx context.Context, key string) (storage.MessageQuery, 
 	case viewUnread:
 		exclude = storage.FlagSeen
 	}
-	// the two flag views list a message once however many folders carry it
+	// the two flag views list a message once however many folders carry it,
+	// and every unified view once however many accounts received it
 	return storage.MessageQuery{
-		FolderIDs:    folderIDs,
-		RequireFlags: require,
-		ExcludeFlags: exclude,
-		OneCopy:      key == viewFlagged || key == viewUnread,
+		FolderIDs:      folderIDs,
+		RequireFlags:   require,
+		ExcludeFlags:   exclude,
+		OneCopy:        key == viewFlagged || key == viewUnread,
+		AcrossAccounts: true,
 	}, nil
 }
