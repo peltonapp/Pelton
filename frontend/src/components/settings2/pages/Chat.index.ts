@@ -2,7 +2,6 @@ import type { SettingsIndexEntry } from '../../../lib/settings2'
 
 const entries: SettingsIndexEntry[] = [
   { page: 'chat', id: 'chat-enabled', labelKey: 'chatSettings.enabled', keywords: 'chat matrix messaging enable turn on off' },
-  { page: 'chat', id: 'chat-account', labelKey: 'chatSettings.account', keywords: 'chat matrix account sign in sign out login homeserver server sso' },
   { page: 'chat', id: 'chat-homeserver', labelKey: 'chatSettings.homeserver', keywords: 'chat matrix homeserver server' },
   { page: 'chat', id: 'chat-session', labelKey: 'chatSettings.session', keywords: 'chat matrix session device id' },
   { page: 'chat', id: 'chat-connection', labelKey: 'chatSettings.connection', keywords: 'chat matrix connection online offline syncing status' },
