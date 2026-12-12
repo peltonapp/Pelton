@@ -1404,6 +1404,8 @@ const en: Record<string, string> = {
   'settingsPanel.toggle.showMessagePreview': 'Show message preview',
   'settingsPanel.label.previewLines': 'Preview lines',
   'settingsPanel.label.flaggedHighlight': 'Flagged highlight',
+  'settingsPanel.toggle.unreadEmphasis': 'Make unread mail stand out',
+  'settingsPanel.hint.unreadEmphasis': 'Tints unread rows in the list and sets their subject in bold.',
   'settingsPanel.hint.barIconFlag': '"Bar + icon" shows a left edge bar together with the flag icon.',
   'settingsPanel.toggle.showMailboxEmail': 'Show mailbox email instead of name',
   'settingsPanel.hint.multiSelect': 'Cmd/Ctrl-click or Shift-click rows to select several at once. From the keyboard, Shift+Up/Down extends the selection and Space adds or removes the highlighted row.',

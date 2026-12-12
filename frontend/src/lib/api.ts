@@ -2390,6 +2390,7 @@ export const SettingKeys = {
   listWidth: 'list_width',
   sendDelay: 'send_delay_seconds',
   flagHighlight: 'flag_highlight',
+  unreadEmphasis: 'unread_emphasis',
   shortcutHints: 'show_shortcut_hints',
   coachHints: 'coach_hints',
   coachHold: 'coach_hold',
