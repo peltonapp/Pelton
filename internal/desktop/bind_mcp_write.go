@@ -127,7 +127,13 @@ type AgentProposalDTO struct {
 	Bcc       string `json:"bcc"`
 	Subject   string `json:"subject"`
 	Body      string `json:"body"`
-	When      string `json:"when"`
+	InReplyTo string `json:"inReplyTo"`
+	// ReplyToSubject is the subject of the message this proposal answers, so the
+	// approval view can name it instead of showing a bare message id. Empty when
+	// the proposal is not a reply or that message is no longer there.
+	ReplyToSubject string `json:"replyToSubject"`
+	ReplyToID      int64  `json:"replyToId"`
+	When           string `json:"when"`
 }
 
 // AgentProposals returns every proposed message awaiting approval.
@@ -138,7 +144,7 @@ func (a *App) AgentProposals() ([]AgentProposalDTO, error) {
 	}
 	out := make([]AgentProposalDTO, 0, len(rows))
 	for _, r := range rows {
-		out = append(out, AgentProposalDTO{
+		dto := AgentProposalDTO{
 			ID:        r.ID,
 			AccountID: r.AccountID,
 			To:        r.To,
@@ -146,8 +152,16 @@ func (a *App) AgentProposals() ([]AgentProposalDTO, error) {
 			Bcc:       r.Bcc,
 			Subject:   r.Subject,
 			Body:      r.Body,
+			InReplyTo: r.InReplyTo,
+			ReplyToID: r.ReplyToID,
 			When:      formatDate(r.CreatedAt),
-		})
+		}
+		if r.ReplyToID != 0 {
+			if replied, err := a.store.GetMessage(a.ctx, r.ReplyToID); err == nil && replied != nil {
+				dto.ReplyToSubject = replied.Subject
+			}
+		}
+		out = append(out, dto)
 	}
 	return out, nil
 }
@@ -161,12 +175,14 @@ func (a *App) ApproveAgentProposal(id int64) error {
 		return err
 	}
 	if _, err := a.SendMessage(ComposeRequest{
-		AccountID: p.AccountID,
-		To:        proposalAddresses(p.To),
-		Cc:        proposalAddresses(p.Cc),
-		Bcc:       proposalAddresses(p.Bcc),
-		Subject:   p.Subject,
-		Text:      p.Body,
+		AccountID:  p.AccountID,
+		To:         proposalAddresses(p.To),
+		Cc:         proposalAddresses(p.Cc),
+		Bcc:        proposalAddresses(p.Bcc),
+		Subject:    p.Subject,
+		Text:       p.Body,
+		InReplyTo:  p.InReplyTo,
+		References: p.References,
 	}); err != nil {
 		return err
 	}

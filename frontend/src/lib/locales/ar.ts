@@ -1090,6 +1090,7 @@ const ar: Record<string, string> = {
   'agent.discard': 'تجاهل',
   'agent.sent': 'أُرسلت.',
   'agent.discarded': 'أُهملت.',
+  'agent.inReplyTo': 'رداً على',
   'mcp.tokenHint': 'يجب أن يرسل الوكيل هذا الرمز للاتصال. حافظ على سريته؛ أعد توليده لإلغاء الوصول.',
   'mcp.save': 'حفظ',
   'mcp.saved': 'تم حفظ المنفذ.',
