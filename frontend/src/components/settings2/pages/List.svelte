@@ -22,6 +22,7 @@
     setRowShowSnippet,
     setPreviewLines,
     setFlagHighlight,
+    setUnreadEmphasis,
     setToggle,
     setMultiSelectEnabled,
     setShowSelectedCount,
@@ -246,6 +247,13 @@
     >
       <FlagSkeleton mode={option.key as 'flag' | 'left' | 'both' | 'off'} />
     </ChoiceCards>
+  </Row>
+  <Row id="unread-emphasis" label={$t('settingsPanel.toggle.unreadEmphasis')} hint={$t('settingsPanel.hint.unreadEmphasis')}>
+    <ToggleSwitch
+      checked={$prefs.unreadEmphasis}
+      label={$t('settingsPanel.toggle.unreadEmphasis')}
+      on:change={(e) => setUnreadEmphasis(e.detail)}
+    />
   </Row>
 </Card>
 
