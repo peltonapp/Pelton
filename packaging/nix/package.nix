@@ -26,7 +26,7 @@ buildGoModule (finalAttrs: {
 
   proxyVendor = true;
 
-  vendorHash = "sha256-4qzutXdn9R4V0eLxFuMZLVA1RJ201WFyVgWd7IV04JY=";
+  vendorHash = "sha256-Six/ngg3hMjDELjf8eaSTYYEMN1TdoN/TOut/kOwHik=";
 
   nativeBuildInputs = [
     pkg-config
