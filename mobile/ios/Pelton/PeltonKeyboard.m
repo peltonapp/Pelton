@@ -7,6 +7,41 @@
 // itself only reports the new size once the keyboard has arrived, and scrolls
 // the page under it meanwhile; that scroll is undone here.
 
+// The page fills the web view and never scrolls as a whole, so any offset the
+// web view takes on is WebKit moving it for the keyboard. PeltonScrollPin
+// puts it back the moment it changes, for as long as the web view lives.
+@interface PeltonScrollPin : NSObject
+@end
+
+@implementation PeltonScrollPin
+
+- (void)observeValueForKeyPath:(NSString *)keyPath
+                      ofObject:(id)object
+                        change:(NSDictionary<NSKeyValueChangeKey, id> *)change
+                       context:(void *)context {
+    UIScrollView *scroll = object;
+    if (!CGPointEqualToPoint(scroll.contentOffset, CGPointZero)) {
+        scroll.contentOffset = CGPointZero;
+    }
+}
+
+@end
+
+static PeltonScrollPin *scrollPin;
+static __weak UIScrollView *pinned;
+
+static void pinScroll(UIScrollView *scroll) {
+    if (scroll == nil || pinned == scroll) {
+        return;
+    }
+    if (scrollPin == nil) {
+        scrollPin = [[PeltonScrollPin alloc] init];
+    }
+    pinned = scroll;
+    scroll.bounces = NO;
+    [scroll addObserver:scrollPin forKeyPath:@"contentOffset" options:NSKeyValueObservingOptionNew context:NULL];
+}
+
 static WKWebView *findWebView(UIView *view) {
     if ([view isKindOfClass:[WKWebView class]]) {
         return (WKWebView *)view;
@@ -55,18 +90,32 @@ static void keyboardChanged(NSNotification *note) {
         (int)lround(height), (int)lround(seconds * 1000)];
     [web evaluateJavaScript:script completionHandler:nil];
 
-    UIScrollView *scroll = web.scrollView;
-    void (^pin)(void) = ^{
-        if (!CGPointEqualToPoint(scroll.contentOffset, CGPointZero)) {
-            scroll.contentOffset = CGPointZero;
-        }
-    };
-    pin();
-    dispatch_async(dispatch_get_main_queue(), pin);
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((seconds + 0.05) * NSEC_PER_SEC)), dispatch_get_main_queue(), pin);
+    pinScroll(web.scrollView);
+    if (!CGPointEqualToPoint(web.scrollView.contentOffset, CGPointZero)) {
+        web.scrollView.contentOffset = CGPointZero;
+    }
+}
+
+// the web view is pinned as soon as it exists, not only once a keyboard has
+// come up, so the first keyboard is already held.
+static void pinWhenReady(int triesLeft) {
+    UIWindow *window = appWindow();
+    WKWebView *web = window != nil ? findWebView(window) : nil;
+    if (web != nil) {
+        pinScroll(web.scrollView);
+        return;
+    }
+    if (triesLeft > 0) {
+        dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+            pinWhenReady(triesLeft - 1);
+        });
+    }
 }
 
 void PeltonKeyboardInstall(void) {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        pinWhenReady(40);
+    });
     NSNotificationCenter *center = NSNotificationCenter.defaultCenter;
     for (NSNotificationName name in @[UIKeyboardWillChangeFrameNotification, UIKeyboardWillHideNotification]) {
         [center addObserverForName:name

@@ -26,6 +26,7 @@
   import { archive, markFlagged, markSeen, trashMessage } from '../lib/messageactions'
   import { openMove } from '../stores/move'
   import MobileSheet, { type SheetAction } from './MobileSheet.svelte'
+  import MobileHoldMenu from './MobileHoldMenu.svelte'
   import { buildFilter } from '../lib/searchquery'
   import { openDraft, triggerSync } from '../lib/api'
   import { openAndMark } from './open'
@@ -161,6 +162,8 @@
 
   // the actions a held row offers, in a sheet.
   let actionsFor: MessageSummary | null = null
+  // where the held row is on screen, for the menu that opens at it.
+  let actionsAt: DOMRect | null = null
 
   function rowActions(item: MessageSummary): SheetAction[] {
     return [
@@ -581,7 +584,7 @@
           <span class="pull-detail">{shownDetail || ' '}</span>
         </span>
       {:else if pull > 0}
-        <PieProgress value={pullShown} size={22} />
+        <PieProgress value={pullShown} size={22} instant />
         <span class="pull-sync">
           <span>{pull >= pullCommit ? $t('mobile.release') : $t('mobile.pull')}</span>
           <span class="pull-detail">&nbsp;</span>
@@ -650,6 +653,10 @@
               on:toggleRead={(e) => void markSeen(e.detail, !e.detail.seen)}
               on:more={(e) => {
                 haptic('medium')
+                // the menu opens at the row; the list must not be pulled by the finger that picks from it.
+                actionsAt = document.querySelector(`[data-row-id="${e.detail.id}"]`)?.getBoundingClientRect() ?? null
+                pullStart = null
+                pull = 0
                 actionsFor = e.detail
               }}
             />
@@ -736,7 +743,11 @@
 {/if}
 
 {#if actionsFor}
-  <MobileSheet label={actionsFor.subject || $t('messageList.noSubject')} actions={rowActions(actionsFor)} on:close={() => (actionsFor = null)} />
+  {#if actionsAt}
+    <MobileHoldMenu label={actionsFor.subject || $t('messageList.noSubject')} actions={rowActions(actionsFor)} anchor={actionsAt} on:close={() => (actionsFor = null)} />
+  {:else}
+    <MobileSheet label={actionsFor.subject || $t('messageList.noSubject')} actions={rowActions(actionsFor)} on:close={() => (actionsFor = null)} />
+  {/if}
 {/if}
 
 <style>

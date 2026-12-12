@@ -66,7 +66,9 @@ export function watchViewport(el: HTMLElement): () => void {
       return
     }
     keys = Math.max(0, detail.height)
-    el.style.transition = detail.duration > 0 ? `height ${detail.duration}ms ${keyboardEase}` : ''
+    // the interface is back a little before the keys are gone, not after.
+    const ms = Math.round(keys === 0 ? detail.duration * 0.7 : detail.duration)
+    el.style.transition = ms > 0 ? `height ${ms}ms ${keyboardEase}` : ''
     apply()
   }
   window.addEventListener('pelton-keyboard', onKeyboard)
