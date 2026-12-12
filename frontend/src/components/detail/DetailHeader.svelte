@@ -38,6 +38,9 @@
   $: hasName = sender.name !== sender.address
   $: addressText = hasName ? `<${shownAddress}>` : shownAddress
   let wholeAddress = false
+  // a conversation card names the sender on its first line and puts the
+  // whole address on the line under it, where it has the room.
+  $: below = compact && newDesign && hasName
   $: recipients = [detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')
 
   async function copyAddress(): Promise<void> {
@@ -240,7 +243,9 @@
           {#if hasName}
             <span dir="auto" class="from-name">{plainText(sender.name)}</span>
           {/if}
-          {#if wholeAddress}
+          {#if below}
+            <!-- the address is on the line under the name -->
+          {:else if wholeAddress}
             <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
             <span class="from-addr whole" class:solo={!hasName} on:click|stopPropagation>{addressText}</span>
             <button
@@ -270,6 +275,11 @@
       </div>
       {#if compact}
         <div class="sub-line">
+          {#if below}
+            <button type="button" class="from-addr addr-below" use:tip={{ text: $t('detail.header.copyAddress') }} on:click={copyAddress}
+              >{shownAddress}</button
+            >
+          {/if}
           {#if recipients}
             <span class="to-line" use:tip={{ text: recipients }}>{$t('detail.header.to')} {recipients}</span>
           {/if}
@@ -515,21 +525,45 @@
     font-variant-numeric: tabular-nums;
   }
 
-  .to-line + .reading-time::before {
+  .sub-line > * + *::before {
     content: '·';
     margin-inline-end: var(--space-2);
   }
 
-  /* the conversation card's head: sender and address on one line that
-     truncates, with the date and the card's actions after it, and who it
-     went to with the reading time on a quieter line below. */
+  /* the conversation card's head: the sender's name with the date and the
+     card's actions after it, and on a quieter line below the whole address,
+     who it went to and the reading time. That line wraps before it cuts. */
   .sub-line {
     display: flex;
+    flex-wrap: wrap;
     align-items: baseline;
-    gap: var(--space-2);
+    gap: 0 var(--space-2);
     min-width: 0;
     font-size: var(--fz-meta);
     color: var(--text-tertiary);
+  }
+
+  .addr-below {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: var(--cursor-action);
+  }
+
+  .addr-below:hover {
+    color: var(--text-secondary);
+  }
+
+  .addr-below:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
   }
   .head.compact {
     gap: var(--space-2);
@@ -562,6 +596,16 @@
   .compact .from-name {
     flex-shrink: 0;
     max-width: 50%;
+  }
+
+  .compact .from-name:last-child {
+    flex-shrink: 1;
+    max-width: 100%;
+  }
+
+  .compact .addr-below {
+    white-space: normal;
+    overflow: visible;
   }
 
   .compact .from-line.expanded {
