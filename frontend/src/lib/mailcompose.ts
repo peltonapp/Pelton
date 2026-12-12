@@ -129,6 +129,24 @@ export function renderBody(mode: EditorMode, body: string): RenderedBody {
   return { text: body, html: '' }
 }
 
+const fontWrap = /^<div style="font-family: [^"<>]*">([\s\S]*)<\/div>$/
+
+/**
+ * withFont puts an html part in a font, for the recipient to read it in. The
+ * stack's own quotes become single ones so it fits the attribute.
+ */
+export function withFont(html: string, stack: string | null): string {
+  if (!stack || html.trim() === '') {
+    return html
+  }
+  return `<div style="font-family: ${stack.replace(/"/g, "'").replace(/[<>]/g, '')}">${html}</div>`
+}
+
+/** withoutFont takes withFont's wrapper off again, for mail opened back up for editing. */
+export function withoutFont(html: string): string {
+  return fontWrap.exec(html)?.[1] ?? html
+}
+
 // buildRequest assembles the full compose request from a session. the result is
 // a plain object matching the generated ComposeRequest shape, which the bindings
 // serialize as-is.

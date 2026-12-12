@@ -142,6 +142,9 @@ const (
 	// reader fallback font for mail bodies (a key from the frontend's curated
 	// list; mail that declares its own fonts keeps them).
 	settingBodyFont = "body_font"
+	// the font new mail is written and sent in: "" for none of its own, a key
+	// from the frontend's list or "sys:<family>".
+	settingComposeFont = "compose_font"
 	// interface and monospace fonts (#58): keys from the frontend's curated
 	// lists or "sys:<family>" for an installed font, overriding the --font-ui
 	// and --font-mono tokens.
@@ -649,6 +652,8 @@ type UIPrefsDTO struct {
 	ThemeDarkEnd   string `json:"themeDarkEnd"`
 	// BodyFont is the reader fallback font for mail bodies.
 	BodyFont string `json:"bodyFont"`
+	// ComposeFont is the font new mail is written and sent in, "" for none.
+	ComposeFont string `json:"composeFont"`
 	// UIFont and MonoFont override the interface and monospace font tokens.
 	UIFont   string `json:"uiFont"`
 	MonoFont string `json:"monoFont"`
@@ -902,6 +907,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		ThemeDarkStart:             a.stringSetting(settingThemeDarkStart, "19:00"),
 		ThemeDarkEnd:               a.stringSetting(settingThemeDarkEnd, "07:00"),
 		BodyFont:                   a.stringSetting(settingBodyFont, "system"),
+		ComposeFont:                a.stringSetting(settingComposeFont, ""),
 		UIFont:                     a.stringSetting(settingUIFont, "default"),
 		MonoFont:                   a.stringSetting(settingMonoFont, "default"),
 		SenderFonts:                a.senderFonts(),

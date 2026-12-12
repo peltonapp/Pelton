@@ -11,7 +11,7 @@ import { errorMessage, toastError } from './toast'
 import { noteAction } from '../lib/coach'
 import { guarded, replyCheck } from './trust'
 import { sidebar } from './accounts'
-import { formatAddress, formatAddressList, parseAddressList, renderBody } from '../lib/mailcompose'
+import { formatAddress, formatAddressList, parseAddressList, renderBody, withoutFont } from '../lib/mailcompose'
 import { formatFullDate } from '../lib/format'
 import { escapeHtml, textToHtml } from '../lib/richtext'
 
@@ -575,7 +575,8 @@ export function openRequestSession(req: ComposeRequest): number {
 // requestSession builds a session from a stored compose request. The editor
 // mode is read back from the parts: no html is plaintext, html that the text
 // renders to is markdown, anything else is rich text.
-function requestSession(accountId: number, req: ComposeRequest): ComposeSession {
+function requestSession(accountId: number, stored: ComposeRequest): ComposeSession {
+  const req = { ...stored, html: withoutFont(stored.html) }
   let mode: EditorMode = 'wysiwyg'
   if (!req.html) {
     mode = 'plaintext'

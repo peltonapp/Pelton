@@ -7,7 +7,8 @@ import { get } from 'svelte/store'
 import { attachmentsRead, closeCompose, composeInWindow, getSession, restoreSession, updateCompose, type ComposeSession } from '../stores/compose'
 import { emitArchiveAfterSend, emitUndoSend } from './events'
 import { composeProtectionStatus, deleteDraft, removeServerDraft, saveDraft, sendMessage, uploadDraft } from './api'
-import { buildRequest, hasRecipients, parseAddressList } from './mailcompose'
+import { buildRequest, hasRecipients, parseAddressList, withFont } from './mailcompose'
+import { composeFontStack } from './fonts'
 import type { FollowUpInterval, ProtectionStatus } from './types'
 import { loadOutbox } from '../stores/outbox'
 import { scheduleUndo } from '../stores/undosend'
@@ -153,6 +154,7 @@ export async function sendSession(id: number, fallback: ComposeSession, options:
     const current = await settled(id, fallback)
     const snapshot: ComposeSession = { ...current }
     const req = buildRequest(current)
+    req.html = withFont(req.html, composeFontStack(get(prefs).composeFont))
     if (scheduledAt) {
       req.sendAt = scheduledAt.toISOString()
     }
