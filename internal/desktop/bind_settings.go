@@ -88,11 +88,9 @@ const (
 	settingSwipeEnabled       = "swipe_enabled"
 	settingSwipeLeft          = "swipe_left_action"
 	settingSwipeRight         = "swipe_right_action"
-	// the new design's swipes: a short and a long one in each direction.
+	// the new design's swipes: one action in each direction.
 	settingSwipeLeftShort  = "swipe_left_short"
-	settingSwipeLeftLong   = "swipe_left_long"
 	settingSwipeRightShort = "swipe_right_short"
-	settingSwipeRightLong  = "swipe_right_long"
 	// the quick buttons over a hovered row in the new design, and which ones
 	// in what order, comma separated.
 	settingRowActions    = "row_actions"
@@ -483,12 +481,10 @@ type UIPrefsDTO struct {
 	SwipeEnabled     bool   `json:"swipeEnabled"`
 	SwipeLeftAction  string `json:"swipeLeftAction"`
 	SwipeRightAction string `json:"swipeRightAction"`
-	// The new design's swipes act by distance: a short swipe and a long one in
-	// each direction, each an action id or "none".
+	// The new design's swipes: one action in each direction, an action id or
+	// "none".
 	SwipeLeftShort  string `json:"swipeLeftShort"`
-	SwipeLeftLong   string `json:"swipeLeftLong"`
 	SwipeRightShort string `json:"swipeRightShort"`
-	SwipeRightLong  string `json:"swipeRightLong"`
 	// RowActions shows quick buttons over a hovered row in the new design;
 	// RowActionList names them in order, comma separated, five at most.
 	RowActions    bool   `json:"rowActions"`
@@ -847,9 +843,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		SwipeLeftAction:            a.stringSetting(settingSwipeLeft, "delete"),
 		SwipeRightAction:           a.stringSetting(settingSwipeRight, "unread"),
 		SwipeLeftShort:             a.stringSetting(settingSwipeLeftShort, "archive"),
-		SwipeLeftLong:              a.stringSetting(settingSwipeLeftLong, "delete"),
 		SwipeRightShort:            a.stringSetting(settingSwipeRightShort, "read"),
-		SwipeRightLong:             a.stringSetting(settingSwipeRightLong, "snooze"),
 		RowActions:                 a.boolSetting(settingRowActions, true),
 		RowActionList:              a.stringSetting(settingRowActionList, "archive,delete,done,snooze,pin"),
 		HTMLColors:                 a.stringSetting(settingHTMLColors, "auto"),
