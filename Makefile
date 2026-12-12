@@ -1,6 +1,6 @@
 # Pelton - email client (Wails v3 + Svelte)
 
-.PHONY: build cli build-mac build-win build-linux build-nix dmg run nice-potatoes run-nightly app-dev dev bindings clean tidy deps licenses icon disclaimer sync-docs e2e e2e-manual e2e-app e2e-channel e2e-unported
+.PHONY: build cli build-mac build-win build-linux build-nix dmg run nice-potatoes run-nightly app-dev dev bindings clean tidy deps licenses icon disclaimer sync-docs e2e e2e-manual e2e-app e2e-channel e2e-unported ios-sim ios-device ios-archive android-emulator android-device android-release
 
 # version string injected into the binary. it prefers the latest git tag (with a
 # short commit suffix on untagged commits) and falls back to "dev". it is wired
@@ -173,6 +173,73 @@ licenses:
 clean:
 	go clean
 	rm -rf build/bin frontend/dist
+
+# the phone apps, from the projects in mobile/. Both build the frontend when
+# frontend/dist is missing or stale and the Go side with GOTOOLCHAIN and
+# GOCACHE as set. iOS needs Xcode; signing for a device reads the team from
+# mobile/ios/Local.xcconfig (copy Local.xcconfig.example). Android needs
+# JAVA_HOME and ANDROID_HOME (or ANDROID_SDK_ROOT) with an NDK, or
+# ANDROID_NDK_HOME.
+MOBILE_BUILD ?= build/mobile
+IOS_PROJECT := mobile/ios/Pelton.xcodeproj
+IOS_DERIVED ?= $(MOBILE_BUILD)/ios
+IOS_BUNDLE_ID := app.pelton.mobile
+# the simulator to install on (a UDID, or the booted one) and the device to
+# install on (a UDID from `xcrun devicectl list devices`; empty takes the
+# first one connected).
+IOS_SIM ?= booted
+IOS_DEVICE ?=
+# the simulator runs the host's architecture; building only that one halves
+# the Go build.
+IOS_SIM_ARCH ?= $(shell uname -m)
+IOS_BUILD = xcodebuild -project $(IOS_PROJECT) -scheme Pelton -derivedDataPath $(IOS_DERIVED)
+
+ANDROID_ID := app.pelton.mobile
+# the emulator runs the host's architecture; phones are arm64.
+ANDROID_EMULATOR_ABI ?= $(if $(filter x86_64,$(shell uname -m)),x86_64,arm64-v8a)
+GRADLE = cd mobile/android && ./gradlew
+
+# debug build, installed and started on the simulator (boot one first:
+# xcrun simctl boot <udid>).
+ios-sim:
+	$(IOS_BUILD) -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' ARCHS=$(IOS_SIM_ARCH) build
+	xcrun simctl install $(IOS_SIM) $(IOS_DERIVED)/Build/Products/Debug-iphonesimulator/Pelton.app
+	xcrun simctl launch $(IOS_SIM) $(IOS_BUNDLE_ID)
+
+# debug build signed with the team in Local.xcconfig, installed and started on
+# a connected iPhone.
+ios-device:
+	$(IOS_BUILD) -configuration Debug -sdk iphoneos -destination 'generic/platform=iOS' -allowProvisioningUpdates build
+	@device='$(IOS_DEVICE)'; \
+	if [ -z "$$device" ]; then device=$$(xcrun devicectl list devices --hide-headers 2>/dev/null | awk '/connected/ { print $$3; exit }'); fi; \
+	if [ -z "$$device" ]; then echo "no connected iPhone found; pass IOS_DEVICE=<udid>" >&2; exit 1; fi; \
+	xcrun devicectl device install app --device "$$device" $(IOS_DERIVED)/Build/Products/Debug-iphoneos/Pelton.app && \
+	xcrun devicectl device process launch --device "$$device" $(IOS_BUNDLE_ID)
+
+# release archive for App Store Connect, in $(MOBILE_BUILD)/Pelton.xcarchive.
+ios-archive:
+	$(IOS_BUILD) -configuration Release -destination 'generic/platform=iOS' -allowProvisioningUpdates archive -archivePath $(MOBILE_BUILD)/Pelton.xcarchive
+
+# debug build for the emulator's architecture, installed and started on the
+# running emulator.
+android-emulator:
+	$(GRADLE) assembleDebug -Ppelton.abis=$(ANDROID_EMULATOR_ABI)
+	adb -e install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
+	adb -e shell am start -n $(ANDROID_ID)/.PeltonActivity
+
+# debug build for arm64, installed and started on the connected phone.
+android-device:
+	$(GRADLE) assembleDebug -Ppelton.abis=arm64-v8a
+	adb -d install -r mobile/android/app/build/outputs/apk/debug/app-debug.apk
+	adb -d shell am start -n $(ANDROID_ID)/.PeltonActivity
+
+# release APK (GitHub releases) and AAB (Google Play) for arm64 and x86_64,
+# both signed with the keystore named by PELTON_ANDROID_KEYSTORE,
+# PELTON_ANDROID_KEYSTORE_PASSWORD, PELTON_ANDROID_KEY_ALIAS and
+# PELTON_ANDROID_KEY_PASSWORD. Without them both are left unsigned.
+android-release:
+	$(GRADLE) assembleRelease bundleRelease
+	@ls mobile/android/app/build/outputs/apk/release/*.apk mobile/android/app/build/outputs/bundle/release/*.aab
 
 # regenerate docs/contributing/{guidelines,code-of-conduct,dco}.md from the
 # canonical CONTRIBUTING.md, CODE_OF_CONDUCT.md and DCO.md at the repo root.

@@ -8,6 +8,7 @@
   import { Editor, createDocument, getHTMLFromFragment } from '@tiptap/core'
   import StarterKit from '@tiptap/starter-kit'
   import Link from '@tiptap/extension-link'
+  import { FontFamily, TextStyle } from '@tiptap/extension-text-style'
   import {
     IconBold,
     IconItalic,
@@ -64,6 +65,8 @@
       extensions: [
         StarterKit.configure({ heading: { levels: [1, 2, 3] } }),
         Link.configure({ openOnClick: false, autolink: true }),
+        TextStyle,
+        FontFamily,
         ComposeImage.configure({
           showImages: () => get(prefs).alwaysLoadImages,
           showLabel: get(t)('compose.image.show'),
@@ -185,6 +188,23 @@
   /** isActive reports whether a mark or node is on at the caret. */
   export function isActive(name: string): boolean {
     return editor ? editor.isActive(name) : false
+  }
+
+  /** fontFamily is the font set on the text at the caret, as a css stack, or ''. */
+  export function fontFamily(): string {
+    return editor ? ((editor.getAttributes('textStyle').fontFamily as string | undefined) ?? '') : ''
+  }
+
+  /** setFontFamily sets the font of the selection, or of what is typed next. '' takes it off. */
+  export function setFontFamily(stack: string): void {
+    if (!editor) {
+      return
+    }
+    if (stack === '') {
+      editor.chain().focus().unsetFontFamily().run()
+      return
+    }
+    editor.chain().focus().setFontFamily(stack).run()
   }
 
   /** linkHref is the address of the link at the caret, or ''. */

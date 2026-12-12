@@ -28,7 +28,9 @@ const (
 	// EnableAppLock and DisableAppLock, which authenticate first.
 	settingAppLock = "app_lock"
 	// settingAppLockIdle is the idle time in minutes after which the app
-	// locks by itself; 0 locks only on demand and at launch.
+	// locks by itself; 0 locks only on demand and at launch. On a phone it
+	// also counts from when the app went to the background, and 0 locks as
+	// soon as it does.
 	settingAppLockIdle = "app_lock_idle_minutes"
 	// settingAppLockOnLaunch starts the app locked.
 	settingAppLockOnLaunch = "app_lock_on_launch"
@@ -152,6 +154,9 @@ func (a *App) applyLockSettings() {
 	enabled := a.boolSetting(settingAppLock, false) && a.lockMethod() != ""
 	idle := max(a.intSetting(settingAppLockIdle, defaultAppLockIdle), 0)
 	a.lock.Configure(enabled, time.Duration(idle)*time.Minute)
+	// on a phone the app switcher shows no picture of the app while the lock
+	// is on.
+	setPhonePrivacyCover(enabled)
 }
 
 // lockMethod returns the stored unlock method, or "" when none is usable.

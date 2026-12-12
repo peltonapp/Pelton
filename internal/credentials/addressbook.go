@@ -20,7 +20,7 @@ func StoreAddressBookPassword(bookID int64, password string) error {
 		return DeleteAddressBookPassword(bookID)
 	}
 	remember(password)
-	if err := keyring.Set(service, addressBookKey(bookID), password); err != nil {
+	if err := backend.Set(service, addressBookKey(bookID), password); err != nil {
 		return fmt.Errorf("credentials: store address book %d password: %w", bookID, err)
 	}
 	return nil
@@ -30,7 +30,7 @@ func StoreAddressBookPassword(bookID int64, password string) error {
 // none is set. A book with no password is one that has not finished setup, not
 // an error.
 func LoadAddressBookPassword(bookID int64) (string, error) {
-	raw, err := keyring.Get(service, addressBookKey(bookID))
+	raw, err := backend.Get(service, addressBookKey(bookID))
 	if errors.Is(err, keyring.ErrNotFound) {
 		return "", nil
 	}
@@ -44,7 +44,7 @@ func LoadAddressBookPassword(bookID int64) (string, error) {
 // DeleteAddressBookPassword removes an address book's password. A missing entry
 // is not an error, so removing a book that never authenticated still cleans up.
 func DeleteAddressBookPassword(bookID int64) error {
-	err := keyring.Delete(service, addressBookKey(bookID))
+	err := backend.Delete(service, addressBookKey(bookID))
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete address book %d password: %w", bookID, err)
 	}

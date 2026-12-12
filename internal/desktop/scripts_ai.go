@@ -225,6 +225,9 @@ func inputProvider(in AIProviderInput) (ai.Provider, ai.Kind, error) {
 // The first provider becomes the default. A new key goes to the credential
 // store, never to the settings.
 func (a *App) SaveAIProvider(in AIProviderInput) (AIProviderDTO, error) {
+	if onMobile {
+		return AIProviderDTO{}, errNotOnPhone
+	}
 	if err := a.ready(); err != nil {
 		return AIProviderDTO{}, err
 	}
@@ -342,6 +345,9 @@ func (a *App) aiKey(in AIProviderInput) (string, error) {
 
 // openAI resolves an input's provider and connects to it for a test.
 func (a *App) openAI(ctx context.Context, in AIProviderInput) (*ai.Endpoint, ai.Target, ai.Kind, error) {
+	if onMobile {
+		return nil, ai.Target{}, ai.Kind{}, errNotOnPhone
+	}
 	p, kind, err := inputProvider(in)
 	if err != nil {
 		return nil, ai.Target{}, ai.Kind{}, err

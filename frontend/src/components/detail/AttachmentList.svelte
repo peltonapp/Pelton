@@ -12,6 +12,8 @@
   import { plainText } from '../../lib/hiddentext'
   import { fileIcon, previewKind } from '../../lib/filetype'
   import { openPreview } from '../../stores/preview'
+  import { isMobile } from '../../lib/platform'
+  import { systemViewable, viewInSystem } from '../../lib/systemviewer'
   import { openContextMenu } from '../../stores/contextmenu'
   import { virusTotal, attachmentVerdicts, putAttachmentVerdict, scanEnabled } from '../../stores/virustotal'
   import VerdictBadge from '../common/VerdictBadge.svelte'
@@ -51,6 +53,13 @@
   function activate(att: Attachment): void {
     if (canPreview(att)) {
       openPreview(messageId, att)
+    } else if (isMobile() && systemViewable(att)) {
+      // an office document has no built-in preview, so saving is the fallback.
+      void viewInSystem(messageId, att).then((opened) => {
+        if (!opened) {
+          void download(att)
+        }
+      })
     } else {
       void download(att)
     }

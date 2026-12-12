@@ -201,7 +201,9 @@ func (a *App) DownloadRange(startDateRFC3339 string, includeAttachments bool) er
 			return fmt.Errorf("pelton: invalid start date %q: %w", startDateRFC3339, err)
 		}
 	}
-	if a.lowPowerMode() {
+	// the setting only: the system's energy saving never refuses what the
+	// user asked for.
+	if a.boolSetting(settingLowPower, false) {
 		return errors.New("pelton: low power mode is on; turn it off to start a bulk download")
 	}
 	if !downloadActive.CompareAndSwap(false, true) {

@@ -11,7 +11,7 @@ import { errorMessage, toastError } from './toast'
 import { noteAction } from '../lib/coach'
 import { guarded, replyCheck } from './trust'
 import { sidebar } from './accounts'
-import { formatAddress, formatAddressList, parseAddressList, renderBody } from '../lib/mailcompose'
+import { formatAddress, formatAddressList, parseAddressList, renderBody, withoutFont } from '../lib/mailcompose'
 import { formatFullDate } from '../lib/format'
 import { escapeHtml, textToHtml } from '../lib/richtext'
 
@@ -246,18 +246,23 @@ export interface ReplyRecipients {
 /**
  * replyRecipients addresses a reply to the sender. Reply all adds the original
  * To and Cc recipients, leaving out the account's own address and anyone
- * already listed. Reply all to a message in Sent (fromSent) writes to the
- * people it went to, not back to yourself (#485). A message that names
+ * already listed. A reply or reply all to a message you sent, in Sent
+ * (fromSent) or anywhere else, writes to the people it went to, not back to
+ * yourself (#485). A message that names
  * Reply-To addresses is answered to those in place of its sender.
  */
 export function replyRecipients(source: Pick<MessageDetail, 'fromName' | 'fromAddress' | 'toAddresses' | 'ccAddresses' | 'accountEmail' | 'replyTo'>, replyAll: boolean, fromSent = false): ReplyRecipients {
   const sender: Address = { name: source.fromName, email: source.fromAddress }
   const asked = parseAddressList(source.replyTo ?? '').filter((a) => a.email.trim() !== '')
   const answerTo = asked.length > 0 ? asked : [sender]
+  const account = (source.accountEmail ?? '').trim().toLowerCase()
+  const mine = fromSent || (account !== '' && source.fromAddress.trim().toLowerCase() === account)
   if (!replyAll) {
-    return { to: formatAddressList(answerTo), cc: '' }
+    // a reply to a message you sent goes to the people it went to.
+    const went = mine && asked.length === 0 ? parseAddressList(source.toAddresses ?? '').filter((a) => a.email.trim() !== '') : []
+    return { to: formatAddressList(went.length > 0 ? went : answerTo), cc: '' }
   }
-  if (fromSent) {
+  if (mine) {
     const recipients = parseAddressList(source.toAddresses ?? '')
     if (recipients.length > 0) {
       return { to: formatAddressList(recipients), cc: formatAddressList(parseAddressList(source.ccAddresses ?? '')) }
@@ -570,7 +575,8 @@ export function openRequestSession(req: ComposeRequest): number {
 // requestSession builds a session from a stored compose request. The editor
 // mode is read back from the parts: no html is plaintext, html that the text
 // renders to is markdown, anything else is rich text.
-function requestSession(accountId: number, req: ComposeRequest): ComposeSession {
+function requestSession(accountId: number, stored: ComposeRequest): ComposeSession {
+  const req = { ...stored, html: withoutFont(stored.html) }
   let mode: EditorMode = 'wysiwyg'
   if (!req.html) {
     mode = 'plaintext'

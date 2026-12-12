@@ -20,6 +20,8 @@
   export let hint = ''
   /** Width preset: small 420px, medium 560px, large 820px. */
   export let size: 'small' | 'medium' | 'large' = 'medium'
+  /** Set for a plain question with answers only; a phone keeps it centred instead of making it a sheet. */
+  export let question = false
   /**
    * True while the form holds edits that closing would throw away. Escape, the
    * backdrop and the close button then ask before they discard.
@@ -152,6 +154,7 @@
 
 <div
   class="dialog {size}"
+  class:question
   style="z-index: {layer + 1}"
   role="dialog"
   aria-modal="true"

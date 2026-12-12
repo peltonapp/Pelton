@@ -212,6 +212,12 @@
     overflow: hidden;
   }
 
+  /* a pinch on the phone zooms the page, not the app around it; the viewer has
+     its own zoom buttons. */
+  :global(html.mobile) .viewer {
+    touch-action: pan-x pan-y;
+  }
+
   header {
     display: flex;
     align-items: center;

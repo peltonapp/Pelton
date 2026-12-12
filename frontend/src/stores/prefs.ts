@@ -135,6 +135,7 @@ const defaults: UIPrefs = {
   themeDarkStart: '19:00',
   themeDarkEnd: '07:00',
   bodyFont: 'system',
+  composeFont: '',
   senderFonts: true,
   uiFont: 'default',
   monoFont: 'default',
@@ -816,6 +817,12 @@ export function setAccent(accent: string): void {
 export function setBodyFont(value: string): void {
   prefs.update((p) => ({ ...p, bodyFont: value }))
   void setSetting(SettingKeys.bodyFont, value)
+}
+
+// setComposeFont picks the font new mail is written and sent in.
+export function setComposeFont(value: string): void {
+  prefs.update((p) => ({ ...p, composeFont: value }))
+  void setSetting(SettingKeys.composeFont, value)
 }
 
 // setSenderFonts decides whether a message may use the fonts it asks for. Off,

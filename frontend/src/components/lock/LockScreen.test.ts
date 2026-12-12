@@ -31,6 +31,7 @@ vi.mock('../../lib/events', async (importOriginal) => ({
 }))
 
 import LockScreen from './LockScreen.svelte'
+import { setLockAutoPrompt } from '../../lib/lockprompt'
 import LockGate from './LockGate.svelte'
 
 function lockState(patch: Partial<LockState> = {}): LockState {
@@ -141,6 +142,34 @@ describe('LockScreen with the system prompt', () => {
     await userEvent.click(screen.getByRole('button', { name: 'Unlock' }))
     expect(api.unlockWithSystem).toHaveBeenCalledTimes(2)
     expect(unlocked).toHaveBeenCalledTimes(1)
+  })
+
+  it('waits for the button when asking right away is turned off', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+    setLockAutoPrompt(false)
+    try {
+      render(LockScreen, { props: { state: lockState({ method: 'system', systemAvailable: true }) } })
+      window.dispatchEvent(new Event('focus'))
+      await tick()
+      expect(api.unlockWithSystem).not.toHaveBeenCalled()
+    } finally {
+      setLockAutoPrompt(true)
+    }
+  })
+
+  it('asks again each time the app comes back to the front', async () => {
+    vi.spyOn(document, 'hasFocus').mockReturnValue(true)
+    api.unlockWithSystem.mockResolvedValue({ ok: false, reason: 'cancelled' })
+    const visibility = vi.spyOn(document, 'visibilityState', 'get')
+    render(LockScreen, { props: { state: lockState({ method: 'system', systemAvailable: true }) } })
+    await waitFor(() => expect(api.unlockWithSystem).toHaveBeenCalledTimes(1))
+    await screen.findByRole('alert')
+
+    visibility.mockReturnValue('hidden')
+    document.dispatchEvent(new Event('visibilitychange'))
+    visibility.mockReturnValue('visible')
+    document.dispatchEvent(new Event('visibilitychange'))
+    await waitFor(() => expect(api.unlockWithSystem).toHaveBeenCalledTimes(2))
   })
 
   it('waits for focus before asking', async () => {

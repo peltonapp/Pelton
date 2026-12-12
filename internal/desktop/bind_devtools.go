@@ -139,10 +139,10 @@ func (a *App) DevProcessStats() (DevProcessDTO, error) {
 	}
 	if a.store != nil {
 		out.DatabaseBytes = databaseSize(a.store.Path())
-		out.AttachmentsBytes = a.cachedDirSize(a.store.AttachmentsDir())
+		out.AttachmentsBytes = a.cachedDirSize(a.store.AttachmentsDir(), devDirSizeTTL)
 	}
 	if a.dataDir != "" {
-		out.DataDirBytes = a.cachedDirSize(a.dataDir)
+		out.DataDirBytes = a.cachedDirSize(a.dataDir, devDirSizeTTL)
 	}
 	return out, nil
 }
@@ -154,13 +154,13 @@ type measuredDir struct {
 }
 
 // cachedDirSize returns the size of dir, remeasuring only once the last figure
-// has gone stale. A directory that cannot be read reports 0 rather than failing
-// the whole overlay.
-func (a *App) cachedDirSize(dir string) int64 {
+// is older than ttl. A directory that cannot be read reports 0 rather than
+// failing the whole overlay.
+func (a *App) cachedDirSize(dir string, ttl time.Duration) int64 {
 	a.dirSizesMu.Lock()
 	defer a.dirSizesMu.Unlock()
 
-	if cached, ok := a.dirSizes[dir]; ok && time.Since(cached.at) < devDirSizeTTL {
+	if cached, ok := a.dirSizes[dir]; ok && time.Since(cached.at) < ttl {
 		return cached.bytes
 	}
 	size := treeSize(dir)
