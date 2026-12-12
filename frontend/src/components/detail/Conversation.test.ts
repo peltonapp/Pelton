@@ -353,7 +353,8 @@ describe('html mail in a dark theme', () => {
     const designed = '<table width="600" bgcolor="#eeeeee"><tr><td><table bgcolor="#0a3d62"><tr><td style="color:#fff">News</td></tr></table></td></tr></table>'
     render(Conversation, { props: { detail: html(designed) } })
     const adapt = await screen.findByRole('button', { name: 'Adapt to theme' })
-    expect(adapt).toHaveAccessibleDescription('Applies to all mail from Ada')
+    expect(adapt).toHaveAccessibleDescription(/Applies to all mail from Ada/)
+    expect(adapt.closest('[data-head-end]')).not.toBeNull()
     await user.click(adapt)
     expect(api.setSenderColors).toHaveBeenLastCalledWith('ada@example.com', 'adapt')
     expect(get(senderReading).get('ada@example.com')?.colors).toBe('adapt')

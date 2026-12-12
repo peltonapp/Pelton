@@ -375,6 +375,24 @@
     void tick().then(() => noteTipContext('dark-mail'))
   }
 
+  // with nothing else to say above the body, the colour toggle sits at the
+  // end of the card head's badges instead of on a line of its own.
+  // There the toggle is its icon alone, so the row keeps its length
+  // whichever way it is set.
+  let inHead = false
+
+  function intoHead(node: HTMLElement): { destroy: () => void } {
+    const end = node.closest('.card')?.querySelector('[data-head-end]')
+    end?.appendChild(node)
+    inHead = Boolean(end)
+    return {
+      destroy: () => {
+        node.remove()
+        inHead = false
+      },
+    }
+  }
+
   // the toggle is the sender's: adapting is remembered for every mail from
   // them, and turning it off forgets that, or remembers the original colours
   // where this mail would adapt without a choice.
@@ -1228,7 +1246,36 @@
 {/if}
 
 {#if adaptive}
-  {#if pixelLine || pixelsKept || offerColors}
+  {#if offerColors && !pixelLine && !pixelsKept}
+    <div class="reader-line" use:intoHead>
+      {#if inHead}
+        <button
+          type="button"
+          class="colors-btn mark"
+          data-tip-anchor="mail-colors"
+          aria-label={adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
+          aria-pressed={adapted}
+          use:tip={{
+            text: `${adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}. ${$t('reader.colors.forSender').replace('{who}', senderLabel)}`,
+          }}
+          on:click={flipColors}
+        >
+          <Ph svg={paletteIcon} size={14} />
+        </button>
+      {:else}
+        <button
+          type="button"
+          class="colors-btn end"
+          data-tip-anchor="mail-colors"
+          use:tip={{ text: $t('reader.colors.forSender').replace('{who}', senderLabel) }}
+          on:click={flipColors}
+        >
+          <Ph svg={paletteIcon} size={13} />
+          {adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
+        </button>
+      {/if}
+    </div>
+  {:else if pixelLine || pixelsKept}
     <div class="reader-line">
       {#if pixelLine}
         <button type="button" class="pixel-summary" aria-expanded={pixelDetails} on:click={() => (pixelDetails = !pixelDetails)}>
@@ -1784,6 +1831,18 @@
 
   .colors-btn:hover {
     background: var(--surface-hover);
+    color: var(--text-primary);
+  }
+
+  .colors-btn.mark {
+    justify-content: center;
+    width: var(--chip-height);
+    padding: 0;
+    border-color: transparent;
+  }
+
+  .colors-btn.mark[aria-pressed='true'] {
+    background: var(--selection-bg);
     color: var(--text-primary);
   }
 

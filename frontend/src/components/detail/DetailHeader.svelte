@@ -38,6 +38,10 @@
   $: hasName = sender.name !== sender.address
   $: addressText = hasName ? `<${shownAddress}>` : shownAddress
   let wholeAddress = false
+  // a conversation card names the sender on its first line and puts the
+  // whole address on the line under it, where it has the room.
+  $: below = compact && newDesign && hasName
+  $: recipients = [detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')
 
   async function copyAddress(): Promise<void> {
     try {
@@ -239,7 +243,10 @@
           {#if hasName}
             <span dir="auto" class="from-name">{plainText(sender.name)}</span>
           {/if}
-          {#if wholeAddress}
+          {#if compact}<span class="name-end" data-name-end></span>{/if}
+          {#if below}
+            <!-- the address is on the line under the name -->
+          {:else if wholeAddress}
             <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
             <span class="from-addr whole" class:solo={!hasName} on:click|stopPropagation>{addressText}</span>
             <button
@@ -266,11 +273,6 @@
             <span class="from-addr">&lt;{detail.fromAddress}&gt;</span>
           {/if}
         {/if}
-        {#if compact}
-          <span class="to-line" title={[detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')}>
-            {$t('detail.header.to')} {[detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')}
-          </span>
-        {/if}
       </div>
       {#if !compact}
       <div class="recipients">
@@ -279,14 +281,27 @@
       </div>
       {/if}
     </div>
-    {#if readingTime}
-      <span class="reading-time">{readingTime}</span>
-    {/if}
     {#if $prefs.showDateTime}
       <time class="date">{formatFullDate(detail.date, $prefs.timeFormat as TimeFormat)}</time>
     {/if}
     <slot name="actions" />
   </div>
+
+  {#if compact && (below || recipients || readingTime)}
+    <div class="sub-line">
+      {#if below}
+        <button type="button" class="from-addr addr-below" use:tip={{ text: $t('detail.header.copyAddress') }} on:click={copyAddress}
+          >{shownAddress}</button
+        >
+      {/if}
+      {#if recipients}
+        <span class="to-line" use:tip={{ text: recipients }}>{$t('detail.header.to')} {recipients}</span>
+      {/if}
+      {#if readingTime}
+        <span class="reading-time">{readingTime}</span>
+      {/if}
+    </div>
+  {/if}
 
   <div class="badges-row">
     <TechBadges
@@ -323,6 +338,7 @@
         {/if}
       </button>
     {/if}
+    {#if compact}<span class="head-end" data-head-end></span>{/if}
   </div>
 </header>
 
@@ -509,18 +525,57 @@
 
   .reading-time {
     flex-shrink: 0;
-    padding: 0 var(--space-2);
-    border: var(--hairline) solid var(--border-subtle);
-    border-radius: var(--radius-control);
-    font-size: var(--fz-meta);
-    line-height: 1.6;
-    color: var(--text-tertiary);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
-  /* the conversation card's address line: sender, address and recipients on
-     one line that truncates, with the date and the card's actions after it. */
+  /* the conversation card's head: the sender's name with the date and the
+     card's actions after it, and on a quieter line across the card below
+     the whole address, who it went to and the reading time. That line wraps
+     before it cuts. */
+  .sub-line {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-3);
+    min-width: 0;
+    margin-top: calc(var(--space-1) * -1);
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
+  }
+
+  /* what the mail's body adds to the head, at the end of the badges. */
+  .head-end {
+    display: inline-flex;
+    margin-inline-start: auto;
+  }
+
+  .head-end:empty {
+    display: none;
+  }
+
+  .addr-below {
+    min-width: 0;
+    padding: 0;
+    border: none;
+    border-radius: var(--radius-control);
+    background: none;
+    font-family: inherit;
+    font-size: inherit;
+    line-height: inherit;
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: var(--cursor-action);
+  }
+
+  .addr-below:hover {
+    color: var(--text-secondary);
+  }
+
+  .addr-below:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 1px;
+  }
   .head.compact {
     gap: var(--space-2);
     padding-bottom: 0;
@@ -554,6 +609,25 @@
     max-width: 50%;
   }
 
+  .compact .from-name:has(+ .name-end) {
+    flex-shrink: 1;
+    max-width: 100%;
+  }
+
+  .name-end {
+    display: inline-flex;
+    flex-shrink: 0;
+  }
+
+  .name-end:empty {
+    display: none;
+  }
+
+  .compact .addr-below {
+    white-space: normal;
+    overflow: visible;
+  }
+
   .compact .from-line.expanded {
     flex-wrap: wrap;
   }
@@ -563,18 +637,11 @@
     overflow: visible;
   }
 
-  .compact .from-line.expanded .to-line {
-    flex-basis: 100%;
-  }
-
   .to-line {
     min-width: 0;
-    flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--fz-label);
-    color: var(--text-tertiary);
   }
 
   .compact .vip-toggle.pop :global(svg) {

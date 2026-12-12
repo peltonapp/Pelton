@@ -100,14 +100,24 @@ describe('DetailHeader sender', () => {
 
     expect(container.querySelector('.from-name')?.textContent).toBe('Replit')
     expect(container.querySelector('.from-line')?.textContent).not.toContain('<Replit')
-    expect(screen.getByRole('button', { name: `<${relay}>` })).toBeInTheDocument()
+    expect(container.querySelector('.sub-line')?.textContent).toContain(relay)
+  })
+
+  it('copies the whole address from the line under the name in a conversation card', async () => {
+    const user = userEvent.setup()
+    const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
+    prefs.update((p) => ({ ...p, design: 'new' }))
+    render(DetailHeader, { props: { detail: messageDetail({ id: 815, ...appleRelay }), compact: true } })
+
+    await user.click(screen.getByRole('button', { name: relay }))
+    expect(writeText).toHaveBeenCalledWith(relay)
   })
 
   it('opens the whole address in place with a copy action', async () => {
     const user = userEvent.setup()
     const writeText = vi.spyOn(navigator.clipboard, 'writeText').mockResolvedValue()
     prefs.update((p) => ({ ...p, design: 'new' }))
-    render(DetailHeader, { props: { detail: messageDetail({ id: 812, ...appleRelay }), compact: true } })
+    render(DetailHeader, { props: { detail: messageDetail({ id: 812, ...appleRelay }) } })
 
     await user.click(screen.getByRole('button', { name: `<${relay}>` }))
     expect(screen.getByText(`<${relay}>`)).toBeInTheDocument()

@@ -33,7 +33,7 @@
   $: line = passport ? passportLine(passport, $t) : ''
   $: chip = shield ? shieldLabel(shield, $t) : ''
   $: still = shield?.unsub?.stillSending ? shield.unsub : null
-  $: mark = tone === 'good'
+  $: mark = tone === 'good' || tone === 'neutral'
 
   // which part of the panel is open, null while it is closed.
   let open: 'passport' | 'shield' | null = null
@@ -54,6 +54,13 @@
     }
   }
 
+  // a conversation card keeps a place for the mark right after the sender's
+  // name, which is what it vouches for.
+  function besideName(node: HTMLElement): { destroy: () => void } {
+    node.closest('header')?.querySelector('[data-name-end]')?.appendChild(node)
+    return { destroy: () => node.remove() }
+  }
+
   $: checking = ($replyCheck !== null && $replyCheck.detail.id === detail.id) || ($linkCheck !== null && $linkCheck.messageId === detail.id)
 </script>
 
@@ -67,10 +74,11 @@
         aria-haspopup="dialog"
         aria-expanded={inPopover}
         bind:this={markButton}
+        use:besideName
         use:tip={{ text: line }}
         on:click={() => toggle('passport')}
       >
-        <Ph svg={shieldCheckIcon} size={14} />
+        <Ph svg={tone === 'good' ? shieldCheckIcon : shieldIcon} size={14} />
       </button>
     {:else if passport}
       <button
@@ -81,7 +89,7 @@
         title={$t('passport.panel')}
         on:click={() => toggle('passport')}
       >
-        <Ph svg={tone === 'neutral' ? shieldIcon : shieldWarningIcon} size={14} />
+        <Ph svg={shieldWarningIcon} size={14} />
         <span class="text">{line}</span>
       </button>
     {/if}
