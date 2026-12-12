@@ -103,7 +103,7 @@
 <div class="layer" bind:this={layer}>
   <button type="button" class="scrim" aria-label={$t('action.close')} transition:fade={{ duration: phoneDuration(150) }} on:click={() => dispatch('close')}></button>
   <span class="ring" aria-hidden="true" style={`top:${ring.top}px;left:${ring.left}px;width:${ring.width}px;height:${ring.height}px`}></span>
-  <div class="menu" class:placed class:above role="menu" aria-label={label} bind:this={menu} style={`top:${top}px`} out:fade={{ duration: phoneDuration(110) }}>
+  <div class="held" class:placed class:above role="menu" aria-label={label} bind:this={menu} style={`top:${top}px`} out:fade={{ duration: phoneDuration(110) }}>
     {#each actions as action, i (action.label)}
       <button type="button" class="choice" class:danger={action.danger} class:active={active === i} role="menuitem" data-hold-choice={i} on:click={() => choose(action)}>
         <span>{action.label}</span>
@@ -136,7 +136,7 @@
     pointer-events: none;
   }
 
-  .menu {
+  .held {
     position: absolute;
     inset-inline-end: var(--space-4);
     display: flex;
@@ -152,11 +152,11 @@
     transform-origin: top right;
   }
 
-  .menu.above {
+  .held.above {
     transform-origin: bottom right;
   }
 
-  .menu.placed {
+  .held.placed {
     opacity: 1;
     transform: none;
     transition:
@@ -164,12 +164,8 @@
       transform 200ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
   }
 
-  :global(:root[data-reduce-motion='true']) .menu.placed {
-    transition: none;
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .menu.placed {
+    .held.placed {
       transition: none;
     }
   }

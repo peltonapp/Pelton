@@ -31,8 +31,20 @@ export function stopPinchZoom(doc: Document = document): () => void {
   }
 }
 
-// close to the curve the iOS keyboard itself moves on.
-const keyboardEase = 'cubic-bezier(0.17, 0.59, 0.4, 0.77)'
+// close to the curve the iOS keyboard itself moves on, and the longest the
+// interface takes to follow it.
+const keyboardEase = 'cubic-bezier(0.2, 0.8, 0.2, 1)'
+const keyboardMs = 190
+
+// safeBottom is the room the screen keeps free at its bottom edge, in px.
+function safeBottom(): number {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;visibility:hidden;padding-bottom:env(safe-area-inset-bottom)'
+  document.body.appendChild(probe)
+  const room = parseFloat(getComputedStyle(probe).paddingBottom) || 0
+  probe.remove()
+  return room
+}
 
 /**
  * watchViewport sizes and places an element to the visual viewport as the
@@ -45,7 +57,10 @@ export function watchViewport(el: HTMLElement): () => void {
   let keys: number | null = null
   const apply = (): void => {
     if (keys !== null) {
-      el.style.height = `${Math.max(0, window.innerHeight - keys)}px`
+      // the bars keep room for the home indicator at the bottom edge; with
+      // the keys up there is none, so that room goes behind them.
+      const under = keys > 0 ? safeBottom() : 0
+      el.style.height = `${Math.max(0, window.innerHeight - keys + under)}px`
       el.style.top = '0px'
       return
     }
@@ -66,8 +81,9 @@ export function watchViewport(el: HTMLElement): () => void {
       return
     }
     keys = Math.max(0, detail.height)
-    // the interface is back a little before the keys are gone, not after.
-    const ms = Math.round(keys === 0 ? detail.duration * 0.7 : detail.duration)
+    // the keys start fast and settle slowly; the interface is in place a
+    // little before them, either way, and never trails behind.
+    const ms = Math.round(Math.min(detail.duration * 0.7, keyboardMs))
     el.style.transition = ms > 0 ? `height ${ms}ms ${keyboardEase}` : ''
     apply()
   }

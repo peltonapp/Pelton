@@ -33,7 +33,7 @@ describe('watchViewport', () => {
     window.dispatchEvent(new CustomEvent('pelton-keyboard', { detail: { height: 300, duration: 250 } }))
     expect(el.style.height).toBe(`${window.innerHeight - 300}px`)
     expect(el.style.top).toBe('0px')
-    expect(el.style.transition).toContain('250ms')
+    expect(el.style.transition).toContain('175ms')
     window.dispatchEvent(new CustomEvent('pelton-keyboard', { detail: { height: 0, duration: 250 } }))
     expect(el.style.height).toBe(`${window.innerHeight}px`)
     stop()
