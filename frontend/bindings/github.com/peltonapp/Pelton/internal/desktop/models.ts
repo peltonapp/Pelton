@@ -15227,6 +15227,18 @@ export class UIPrefsDTO {
     "showShortcutHints": boolean;
 
     /**
+     * TrackpadHaptics gives a tap on a Mac's trackpad when a swipe passes a
+     * mark or carried mail comes over a place that takes it. On by default.
+     */
+    "trackpadHaptics": boolean;
+
+    /**
+     * TrackpadHapticsHover also taps when the pointer comes onto a button, a
+     * row or a menu entry. Off by default.
+     */
+    "trackpadHapticsHover": boolean;
+
+    /**
      * CoachHints shows a short hint naming the key after an action done by
      * mouse, in the new design.
      */
@@ -16003,6 +16015,12 @@ export class UIPrefsDTO {
         }
         if (!("showShortcutHints" in $$source)) {
             this["showShortcutHints"] = false;
+        }
+        if (!("trackpadHaptics" in $$source)) {
+            this["trackpadHaptics"] = false;
+        }
+        if (!("trackpadHapticsHover" in $$source)) {
+            this["trackpadHapticsHover"] = false;
         }
         if (!("coachHints" in $$source)) {
             this["coachHints"] = false;
