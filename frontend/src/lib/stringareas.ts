@@ -56,7 +56,7 @@ export const stringAreas: Record<StringArea, string[]> = {
     'nav', 'navHistory', 'network', 'newsletters.freq', 'newsletters.keywords', 'newsletters.title',
     'note', 'notes', 'onboarding.avatar', 'onboarding.continue', 'onboarding.density',
     'onboarding.row', 'onboarding.theme', 'outbox', 'palette', 'panes', 'passport', 'phishing',
-    'pin', 'prep.button', 'prep.next', 'privacy', 'profiles', 'projects.addTo',
+    'phoneTransfer', 'pin', 'prep.button', 'prep.next', 'privacy', 'profiles', 'projects.addTo',
     'projects.addToCount', 'projects.archived', 'projects.card.removed', 'projects.chip',
     'projects.compose', 'projects.drop', 'projects.hint', 'projects.mail.addedMany',
     'projects.mail.addedOne', 'projects.new', 'projects.noMatches', 'projects.open',

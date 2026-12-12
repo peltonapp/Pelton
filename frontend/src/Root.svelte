@@ -64,7 +64,7 @@
   const loadComposeWindow = withStrings(['composer'], () => import('./ComposeWindow.svelte'))
   const loadOutboxWindow = withStrings(['outbox'], () => import('./OutboxWindow.svelte'))
   const loadQuickComposeWindow = withStrings(['composer'], () => import('./QuickComposeWindow.svelte'))
-  const loadMobileApp = withStrings(['composer'], () => import('./mobile/MobileApp.svelte'))
+  const loadMobileApp = withStrings(['composer', 'passport'], () => import('./mobile/MobileApp.svelte'))
 </script>
 
 <script lang="ts">
