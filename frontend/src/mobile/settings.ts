@@ -77,6 +77,7 @@ export const phoneHiddenSettings: ReadonlySet<string> = new Set([
   'quick-compose-shortcut',
   'toast-position',
   'app-lock-now',
+  'privacy-report',
   'unread-badge',
   'log-folder',
   'about-updates',

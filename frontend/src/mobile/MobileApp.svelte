@@ -62,6 +62,8 @@
   import { icons } from './icons'
   import { loadRunButton } from './runbutton'
   import { loadComposeFormat } from './composeformat'
+  import { vaultDialog } from '../stores/vaultdialog'
+  import { loadVaultDialogs } from '../lib/lazyload'
   import { beginLaunch, endLaunch } from './launch'
 
   const loadSettings = withStrings(['settings', 'wizard'],() => import('./MobileSettings.svelte'))
@@ -467,6 +469,12 @@
 {/if}
 
 <Toasts />
+
+{#if $vaultDialog}
+  {#await loadVaultDialogs() then m}
+    <svelte:component this={m.default} />
+  {/await}
+{/if}
 <ContextMenu />
 <ConfirmDialog />
 {#await import('../components/detail/MoveDialog.svelte') then m}
