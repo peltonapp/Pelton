@@ -38,6 +38,7 @@
   $: hasName = sender.name !== sender.address
   $: addressText = hasName ? `<${shownAddress}>` : shownAddress
   let wholeAddress = false
+  $: recipients = [detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')
 
   async function copyAddress(): Promise<void> {
     try {
@@ -266,22 +267,23 @@
             <span class="from-addr">&lt;{detail.fromAddress}&gt;</span>
           {/if}
         {/if}
-        {#if compact}
-          <span class="to-line" title={[detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')}>
-            {$t('detail.header.to')} {[detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')}
-          </span>
-        {/if}
       </div>
-      {#if !compact}
+      {#if compact}
+        <div class="sub-line">
+          {#if recipients}
+            <span class="to-line" use:tip={{ text: recipients }}>{$t('detail.header.to')} {recipients}</span>
+          {/if}
+          {#if readingTime}
+            <span class="reading-time">{readingTime}</span>
+          {/if}
+        </div>
+      {:else}
       <div class="recipients">
         {#if detail.toAddresses}<span>{$t('detail.header.to')} {detail.toAddresses}</span>{/if}
         {#if detail.ccAddresses}<span class="cc">{$t('detail.header.cc')} {detail.ccAddresses}</span>{/if}
       </div>
       {/if}
     </div>
-    {#if readingTime}
-      <span class="reading-time">{readingTime}</span>
-    {/if}
     {#if $prefs.showDateTime}
       <time class="date">{formatFullDate(detail.date, $prefs.timeFormat as TimeFormat)}</time>
     {/if}
@@ -509,18 +511,26 @@
 
   .reading-time {
     flex-shrink: 0;
-    padding: 0 var(--space-2);
-    border: var(--hairline) solid var(--border-subtle);
-    border-radius: var(--radius-control);
-    font-size: var(--fz-meta);
-    line-height: 1.6;
-    color: var(--text-tertiary);
     white-space: nowrap;
     font-variant-numeric: tabular-nums;
   }
 
-  /* the conversation card's address line: sender, address and recipients on
-     one line that truncates, with the date and the card's actions after it. */
+  .to-line + .reading-time::before {
+    content: '·';
+    margin-inline-end: var(--space-2);
+  }
+
+  /* the conversation card's head: sender and address on one line that
+     truncates, with the date and the card's actions after it, and who it
+     went to with the reading time on a quieter line below. */
+  .sub-line {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    min-width: 0;
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
+  }
   .head.compact {
     gap: var(--space-2);
     padding-bottom: 0;
@@ -563,18 +573,11 @@
     overflow: visible;
   }
 
-  .compact .from-line.expanded .to-line {
-    flex-basis: 100%;
-  }
-
   .to-line {
     min-width: 0;
-    flex: 1;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-    font-size: var(--fz-label);
-    color: var(--text-tertiary);
   }
 
   .compact .vip-toggle.pop :global(svg) {

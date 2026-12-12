@@ -33,7 +33,7 @@
   $: line = passport ? passportLine(passport, $t) : ''
   $: chip = shield ? shieldLabel(shield, $t) : ''
   $: still = shield?.unsub?.stillSending ? shield.unsub : null
-  $: mark = tone === 'good'
+  $: mark = tone === 'good' || tone === 'neutral'
 
   // which part of the panel is open, null while it is closed.
   let open: 'passport' | 'shield' | null = null
@@ -70,7 +70,7 @@
         use:tip={{ text: line }}
         on:click={() => toggle('passport')}
       >
-        <Ph svg={shieldCheckIcon} size={14} />
+        <Ph svg={tone === 'good' ? shieldCheckIcon : shieldIcon} size={14} />
       </button>
     {:else if passport}
       <button
@@ -81,7 +81,7 @@
         title={$t('passport.panel')}
         on:click={() => toggle('passport')}
       >
-        <Ph svg={tone === 'neutral' ? shieldIcon : shieldWarningIcon} size={14} />
+        <Ph svg={shieldWarningIcon} size={14} />
         <span class="text">{line}</span>
       </button>
     {/if}
