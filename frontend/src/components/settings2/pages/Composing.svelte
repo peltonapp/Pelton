@@ -28,6 +28,7 @@
     setWarnMissingAttachment,
     setWarnEmptySubject,
     setAfterReplySend,
+    setReplyQuoteHtml,
     setSendRemindAfter,
     setComposeFont,
   } from '../../../stores/prefs'
@@ -146,6 +147,9 @@
       items={sendDelays}
       on:change={(e) => setSendDelay(Number(e.detail))}
     />
+  </Row>
+  <Row id="reply-quote-html" label={$t('composing.quoteHtml')} hint={$t('composing.quoteHtml.hint')}>
+    <ToggleSwitch checked={$prefs.replyQuoteHtml} label={$t('composing.quoteHtml')} on:change={(e) => setReplyQuoteHtml(e.detail)} />
   </Row>
   <Row id="after-reply-send" label={$t('sendVariant.setting.afterReply')} hint={$t('sendVariant.setting.afterReplyHint')}>
     <Select

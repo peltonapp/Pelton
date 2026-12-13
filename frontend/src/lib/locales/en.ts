@@ -6367,6 +6367,8 @@ const en: Record<string, string> = {
   'calendarSettings.sync.every': 'Every {n} minutes',
   'messageList.noText': 'No text',
   'composing.smoothCaret': 'Smooth typing',
+  'composing.quoteHtml': 'Quote with formatting',
+  'composing.quoteHtml.hint': 'A reply or forward keeps the bold text, links and lists of the mail it quotes. Off quotes it as plain text. Plain text and Markdown messages always quote as text.',
   'composing.smoothCaret.hint': 'The text cursor glides to its next position as you type, instead of jumping. Applies to every text field in Pelton.',
   'compose.font': 'Font',
   'compose.font.default': 'Default font',

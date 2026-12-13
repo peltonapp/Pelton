@@ -57,6 +57,36 @@ function inertContent(html: string): DocumentFragment {
   return template.content
 }
 
+// an embedded picture larger than this is left out of a quote, so a reply
+// does not carry the original's photos back.
+const quoteImageLimit = 200_000
+
+/**
+ * An html mail as markup a reply can quote: scripts, styles and embedded
+ * documents are gone, and so are form controls and anything hidden, which a
+ * mail uses for preheader text nobody is meant to read. Empty when nothing
+ * readable is left.
+ */
+export function htmlForQuote(html: string): string {
+  const content = inertContent(html)
+  content.querySelectorAll('head, title, meta, link, form, input, button, select, textarea, [hidden]').forEach((node) => node.remove())
+  content.querySelectorAll<HTMLElement>('[style]').forEach((node) => {
+    const style = node.getAttribute('style')?.replace(/\s+/g, '').toLowerCase() ?? ''
+    if (style.includes('display:none') || style.includes('visibility:hidden')) {
+      node.remove()
+    }
+  })
+  content.querySelectorAll('img').forEach((img) => {
+    const src = img.getAttribute('src') ?? ''
+    if (src.startsWith('data:') && src.length > quoteImageLimit) {
+      img.remove()
+    }
+  })
+  const holder = document.createElement('div')
+  holder.append(content)
+  return (holder.textContent ?? '').trim() === '' && !holder.querySelector('img') ? '' : holder.innerHTML
+}
+
 const markdown = new TurndownService({ headingStyle: 'atx', bulletListMarker: '-', codeBlockStyle: 'fenced' })
 const plain = new TurndownService({ bulletListMarker: '-' })
 // Plain text keeps literal punctuation and structural quote/list markers,
