@@ -87,11 +87,45 @@ export function openInTab(id: number, label: string): void {
 export function closeTab(id: number): void {
   const compose = get(tabs).find((tab) => tab.id === id)?.compose
   if (compose !== undefined) {
-    // the composer asks about unsaved text first; its tab goes with it.
+    // the composer asks about unsaved text first; its tab goes with it. A
+    // composer only exists while its tab shows, so the tab comes forward to
+    // ask, and the view goes back where it was once the tab has closed.
+    const before = get(activeTabId)
+    activeTabId.set(id)
     requestComposeClose(compose)
+    if (before !== id) {
+      returnAfterClose(id, before)
+    }
     return
   }
   removeTab(id)
+}
+
+// returnAfterClose shows the tab that was showing before again once tab id has
+// closed. Keeping the tab after all, or going somewhere else meanwhile, calls
+// it off.
+function returnAfterClose(id: number, before: number | null): void {
+  let stop = (): void => {}
+  const stopTabs = tabs.subscribe((open) => {
+    if (open.some((tab) => tab.id === id)) {
+      return
+    }
+    queueMicrotask(() => {
+      stop()
+      if (before === null || get(tabs).some((tab) => tab.id === before)) {
+        activeTabId.set(before)
+      }
+    })
+  })
+  const stopActive = activeTabId.subscribe((active) => {
+    if (active !== id && get(tabs).some((tab) => tab.id === id)) {
+      queueMicrotask(() => stop())
+    }
+  })
+  stop = () => {
+    stopTabs()
+    stopActive()
+  }
 }
 
 // removeTab takes a tab out of the bar, handing the pane to its left
