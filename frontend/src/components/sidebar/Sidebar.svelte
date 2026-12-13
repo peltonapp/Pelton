@@ -16,7 +16,7 @@
   import mailboxIcon from '@phosphor-icons/core/assets/duotone/tray-duotone.svg?raw'
   import { sidebar, loadSidebar } from '../../stores/accounts'
   import { views, openViewEditor, editViewInEditor } from '../../stores/views'
-  import { syncing } from '../../stores/outbox'
+  import { syncing, syncCounts } from '../../stores/outbox'
   import { prefs, setPaneLocked } from '../../stores/prefs'
   import { openContextMenu } from '../../stores/contextmenu'
   import { openSettingsAt } from '../../stores/settingsnav'
@@ -95,12 +95,16 @@
     <button
       type="button"
       class="sync-btn"
-      class:spinning={$syncing}
+      class:spinning={$syncing && $prefs.design === 'classic'}
       aria-label={$t('shortcut.sync')}
       title={$t('shortcut.sync')}
       on:click={() => dispatch('sync')}
     >
-      <IconRefresh size={16} stroke={1.8} />
+      {#if $syncing && $prefs.design !== 'classic'}
+        <PieProgress value={$syncCounts.total > 0 ? Math.min(1, $syncCounts.done / $syncCounts.total) : null} busy={$syncCounts.total > 0} size={16} />
+      {:else}
+        <IconRefresh size={16} stroke={1.8} />
+      {/if}
     </button>
     {#if $prefs.design !== 'classic'}
       <button
