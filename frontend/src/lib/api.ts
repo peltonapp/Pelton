@@ -1120,6 +1120,16 @@ export function saveAttachment(messageId: number, attachmentId: number): Promise
   return App.SaveAttachment(messageId, attachmentId)
 }
 
+// openAttachmentInSystemViewer shows an attachment in the phone's own document
+// viewer. It resolves false when there is none (always, on a desktop), so the
+// caller can fall back to the built-in preview.
+export function openAttachmentInSystemViewer(messageId: number, attachmentId: number): Promise<boolean> {
+  if (isDemoActive()) {
+    return Promise.resolve(false)
+  }
+  return App.OpenAttachmentInSystemViewer(messageId, attachmentId)
+}
+
 // sendMessage enqueues a message in the durable outbox. the plain request is
 // wrapped back into the generated class the binding expects.
 export function sendMessage(req: ComposeRequest): Promise<number> {
@@ -1195,6 +1205,118 @@ export function accountSyncStates(): Promise<AccountSyncState[]> {
     return Promise.resolve([])
   }
   return App.AccountSyncStates().then((list) => (list ?? []) as unknown as AccountSyncState[])
+}
+
+/**
+ * openExternalURL opens a link outside the app through the backend, which is
+ * the only way that works on a phone.
+ */
+export function openExternalURL(url: string): Promise<void> {
+  return App.OpenExternalURL(url)
+}
+
+/**
+ * setMobileChrome paints the strips a phone keeps around the page (behind the
+ * status bar and the home indicator) in the given colour and picks status bar
+ * text to match. dark says the page is dark. It does nothing on a desktop.
+ */
+export function setMobileChrome(red: number, green: number, blue: number, dark: boolean): Promise<void> {
+  return App.SetMobileChrome(red, green, blue, dark)
+}
+
+/**
+ * unlockWithBiometrics shows the phone's Face ID, Touch ID or fingerprint
+ * prompt (falling back to the passcode) and resolves to whether the app lock
+ * opened.
+ */
+export async function unlockWithBiometrics(reason = ''): Promise<boolean> {
+  const res = await unlockWithSystem(reason)
+  return res.ok
+}
+
+/**
+ * requestNotificationPermission asks the phone, once, to allow notifications
+ * and resolves to whether they are allowed. Later calls only report.
+ */
+export function requestNotificationPermission(): Promise<boolean> {
+  return App.RequestNotificationPermission()
+}
+
+/**
+ * notificationPermission reports "granted", "denied", "undetermined" (not
+ * asked yet) or "unsupported" (a desktop).
+ */
+export function notificationPermission(): Promise<string> {
+  return App.NotificationPermission()
+}
+
+/**
+ * hapticFeedback plays a short haptic on a phone: selection, light, medium,
+ * success, warning or error. Elsewhere it does nothing.
+ */
+export function hapticFeedback(kind: string): Promise<void> {
+  return App.HapticFeedback(kind)
+}
+
+/**
+ * energySaving reports whether the phone saves energy (Low Power Mode or
+ * Battery Saver, while not charging); mail is then not checked in the
+ * background. The "energy:saving" event ({active}) reports changes.
+ */
+export function energySaving(): Promise<boolean> {
+  return App.EnergySaving()
+}
+
+/** backgroundMail returns how the phone looks for mail in the background. */
+export function backgroundMail(): Promise<desktop.BackgroundMailDTO> {
+  return App.BackgroundMail()
+}
+
+/** setBackgroundCheck turns the periodic background check on or off. */
+export function setBackgroundCheck(on: boolean): Promise<void> {
+  return App.SetBackgroundCheck(on)
+}
+
+/** setInstantNotifications turns Android's always open connection on or off. */
+export function setInstantNotifications(on: boolean): Promise<void> {
+  return App.SetInstantNotifications(on)
+}
+
+/** AccountTransferRequest is what the desktop's "Set up on your phone" dialog sends. */
+export type AccountTransferRequest = desktop.AccountTransferRequest
+/** AccountTransfer is a transfer ready to show: QR images, the one time code and the expiry. */
+export type AccountTransfer = desktop.AccountTransferDTO
+
+/**
+ * createAccountTransfer seals the chosen mailboxes into QR codes for the phone
+ * app. With the app lock on, auth.ok false says the check did not pass.
+ */
+export function createAccountTransfer(req: AccountTransferRequest): Promise<AccountTransfer> {
+  return App.CreateAccountTransfer(req) as Promise<AccountTransfer>
+}
+
+/** accountTransferAvailable says whether this build can scan a desktop's codes (the phone apps). */
+export function accountTransferAvailable(): Promise<boolean> {
+  return App.AccountTransferAvailable()
+}
+
+/**
+ * startAccountTransferScan opens the camera to scan a desktop's codes, asks for
+ * the one time code in a system prompt and adds the mailboxes. True once a
+ * mailbox was added, false when cancelled; rejects with a readable error.
+ */
+export function startAccountTransferScan(): Promise<boolean> {
+  return App.StartAccountTransferScan()
+}
+
+/** storageUsage reports the bytes Pelton's data takes and the free space left on its volume (-1 when unknown). */
+export function storageUsage(): Promise<{ mailBytes: number; freeBytes: number }> {
+  return App.StorageUsage()
+}
+
+/** openBatterySettings opens Android's battery optimisation settings. */
+export function openBatterySettings(): Promise<void> {
+  return App.OpenBatterySettings()
 }
 
 // syncAccountNow syncs one account, for the retry on a failed mailbox. It
@@ -2385,6 +2507,7 @@ export const SettingKeys = {
   themeDarkStart: 'theme_dark_start',
   themeDarkEnd: 'theme_dark_end',
   bodyFont: 'body_font',
+  composeFont: 'compose_font',
   senderFonts: 'sender_fonts',
   uiFont: 'ui_font',
   monoFont: 'mono_font',
@@ -2713,6 +2836,12 @@ export function dismissCrashReport(): Promise<void> {
 // copies to the clipboard. It never contains mail or addresses.
 export function getDiagnostics(): Promise<string> {
   return App.GetDiagnostics()
+}
+
+// recentLogs returns the newest log lines kept in memory, redacted, for the
+// phone's launch screen to copy to the clipboard.
+export function recentLogs(): Promise<string> {
+  return App.RecentLogs()
 }
 
 // devToolsEnabled reports whether the developer overlays are available (#188).

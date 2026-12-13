@@ -12,6 +12,7 @@ const entries: SettingsIndexEntry[] = [
   { page: 'privacy', id: 'app-lock',labelKey: 'applock.settings.toggle', keywords: 'lock app lock screen touch id password passphrase security idle away' },
   { page: 'privacy', id: 'app-lock-idle', labelKey: 'applock.settings.idle', keywords: 'lock idle minutes away timeout automatic' },
   { page: 'privacy', id: 'app-lock-launch', labelKey: 'applock.settings.onLaunch', keywords: 'lock start launch open' },
+  { page: 'privacy', id: 'app-lock-auto-prompt', labelKey: 'applock.settings.autoPrompt', keywords: 'lock unlock face id touch id fingerprint biometric prompt automatic' },
   { page: 'privacy', id: 'app-lock-notifications', labelKey: 'applock.settings.hideNotifications', keywords: 'lock notifications hide sender subject private' },
   { page: 'privacy', id: 'app-lock-now', labelKey: 'applock.settings.lockNow', keywords: 'lock now passphrase change' },
   { page: 'privacy', id: 'mail-vault', labelKey: 'mailvault.settings.title', keywords: 'vault encrypt encryption folder account passphrase recovery code lock sealed private' },

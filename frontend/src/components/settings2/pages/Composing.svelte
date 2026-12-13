@@ -29,10 +29,13 @@
     setWarnEmptySubject,
     setAfterReplySend,
     setSendRemindAfter,
+    setComposeFont,
   } from '../../../stores/prefs'
+  import ComposeFontSelect from '../../compose/ComposeFontSelect.svelte'
   import SendCheckSkeleton from '../skeletons/SendCheckSkeleton.svelte'
   import QuickComposeRows from '../QuickComposeRows.svelte'
   import { t } from '../../../lib/i18n'
+  import { isMobile } from '../../../lib/platform'
   import type { AfterReplySend, ComposeOpenIn, FollowUpInterval } from '../../../lib/types'
 
   $: openInOptions = [
@@ -82,7 +85,10 @@
     <MarkdownPreview slot="preview" on={$prefs.composeMarkdown} />
     <ToggleSwitch checked={$prefs.composeMarkdown} label={$t('composing.markdown')} on:change={(e) => setComposeMarkdown(e.detail)} />
   </Row>
-  <Row id="smooth-caret" label={$t('composing.smoothCaret')} hint={$t('composing.smoothCaret.hint')}>
+  <Row id="compose-font" label={$t('compose.font.setting')} hint={$t('compose.font.setting.hint')}>
+    <ComposeFontSelect value={$prefs.composeFont} ariaLabel={$t('compose.font.setting')} on:change={(e) => setComposeFont(e.detail)} />
+  </Row>
+  <Row id="smooth-caret"label={$t('composing.smoothCaret')} hint={$t('composing.smoothCaret.hint')}>
     <CaretPreview slot="preview" smooth={$prefs.smoothCaret} />
     <ToggleSwitch checked={$prefs.smoothCaret} label={$t('composing.smoothCaret')} on:change={(e) => setSmoothCaret(e.detail)} />
   </Row>
@@ -132,7 +138,7 @@
 </Card>
 
 <Card title={$t('settingsPanel.category.sending')}>
-  <Row id="undo-send" label={$t('settingsPanel.label.undoSendWindow')} hint={$t('settingsPanel.hint.undoSend')}>
+  <Row id="undo-send" label={$t('settingsPanel.label.undoSendWindow')} hint={$t(isMobile() ? 'mobile.undoSendHint' : 'settingsPanel.hint.undoSend')}>
     <SendDelayPreview slot="preview" seconds={$prefs.sendDelaySeconds} />
     <Select
       value={String($prefs.sendDelaySeconds)}

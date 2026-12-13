@@ -57,6 +57,9 @@ func (a *App) cliPaths() (cliproto.Paths, error) {
 // startCLI opens the socket once the store is up. A failure is logged: the
 // command then reports the app as not running, which is the truth for it.
 func (a *App) startCLI() {
+	if onMobile {
+		return
+	}
 	paths, err := a.cliPaths()
 	if err != nil {
 		a.log.Error("command line access", "err", err)

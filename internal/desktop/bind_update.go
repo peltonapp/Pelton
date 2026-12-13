@@ -63,7 +63,7 @@ func (a *App) CheckForUpdates() (UpdateCheckResult, error) {
 // network never delays app startup.
 func (a *App) maybeAutoCheckForUpdates(ctx context.Context) {
 	freq := a.stringSetting(settingUpdateCheckFreq, defaultUpdateCheckFrequency)
-	if freq == defaultUpdateCheckFrequency {
+	if freq == defaultUpdateCheckFrequency || a.energySaving() {
 		return
 	}
 	if !a.updateCheckDue(freq) {

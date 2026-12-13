@@ -696,6 +696,9 @@ func (a *App) promiseWeekStart() time.Weekday {
 // checkPromisesWithAI asks the account's provider. It returns nil without an
 // error when the day's checks are used up.
 func (a *App) checkPromisesWithAI(ctx context.Context, providerID string, in promises.Input) ([]promises.Candidate, error) {
+	if onMobile {
+		return nil, errNotOnPhone
+	}
 	promiseAI.mu.Lock()
 	today := time.Now().Format(dateLayout)
 	if promiseAI.day != today {

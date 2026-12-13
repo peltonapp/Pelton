@@ -91,8 +91,12 @@ type runJournal struct {
 }
 
 // startScripts builds the scripting service on the open store and starts it.
-// A failure leaves automations off and the rest of the app running.
+// A failure leaves automations off and the rest of the app running. The
+// phone apps never start it, so every script binding refuses there.
 func (a *App) startScripts() {
+	if onMobile {
+		return
+	}
 	svc, err := scripting.NewService(scripting.Config{
 		DB: a.store.Handle(),
 		Hosts: &scripting.Hosts{

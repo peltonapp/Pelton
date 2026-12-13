@@ -11,6 +11,18 @@
   background: var(--surface-raised);
 }
 
+/* sections stacked in one card join into one shape. */
+:root[data-design="new"] .screen .s2-section:has(+ .s2-section) {
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+
+:root[data-design="new"] .screen .s2-section + .s2-section {
+  margin-top: calc(-1 * var(--hairline));
+  border-start-start-radius: 0;
+  border-start-end-radius: 0;
+}
+
 /* the page card already carries the section's title. */
 :root[data-design="new"] .screen .s2-section :is(h3) {
   display: none;

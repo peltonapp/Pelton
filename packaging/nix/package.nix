@@ -26,7 +26,7 @@ buildGoModule (finalAttrs: {
 
   proxyVendor = true;
 
-  vendorHash = "sha256-4qzutXdn9R4V0eLxFuMZLVA1RJ201WFyVgWd7IV04JY=";
+  vendorHash = "sha256-Six/ngg3hMjDELjf8eaSTYYEMN1TdoN/TOut/kOwHik=";
 
   nativeBuildInputs = [
     pkg-config
@@ -53,7 +53,7 @@ buildGoModule (finalAttrs: {
       src = "${finalAttrs.src}/frontend";
       pnpm = pnpm_10;
       fetcherVersion = 3;
-      hash = "sha256-jA2jMjOc2O7/ydIOcCBg0IAibtcZvtkE3r7RqX16lt8=";
+      hash = "sha256-cU0DkUhOXaEjl6mztlX0OEMde5mZIhGHjo2rNcZFLQk=";
     };
     pnpmRoot = "frontend";
   };

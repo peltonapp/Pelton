@@ -479,5 +479,6 @@ func (a *App) DeleteAccount(id int64) error {
 	if err := a.store.DeleteAttachmentFilesForAccount(id); err != nil {
 		a.log.Error("delete attachment files", "account", id, "err", err)
 	}
+	a.applyBackgroundCheck()
 	return nil
 }

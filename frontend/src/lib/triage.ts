@@ -122,6 +122,10 @@ export async function markDone(items: MessageSummary[], conversations?: Record<n
         undone.push(entry)
       }
     } catch (err) {
+      // already moved or deleted from somewhere else: nothing is left to do.
+      if (errorMessage(err).includes('message not found')) {
+        continue
+      }
       failure = errorMessage(err)
       if (items.some((i) => i.id === target.id)) {
         restoreToList(target)
