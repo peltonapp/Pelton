@@ -19,7 +19,8 @@
   import { t } from '../../lib/i18n'
   import { loadTrustLine } from '../../lib/lazyload'
   import { vipSenders, bareAddress, addVIP, removeVIP } from '../../stores/vip'
-  import type { MessageDetail, UnsubscribeInfo, SMIMERevocation } from '../../lib/types'
+  import { openComposeWith } from '../../stores/compose'
+  import type { EditorMode, MessageDetail, UnsubscribeInfo, SMIMERevocation } from '../../lib/types'
 
   export let detail: MessageDetail
   /** Drops the subject and sets sender, recipients and date on one address line, for a conversation card. */
@@ -42,6 +43,12 @@
   // whole address on the line under it, where it has the room.
   $: below = compact && newDesign && hasName
   $: recipients = [detail.toAddresses, detail.ccAddresses].filter(Boolean).join(', ')
+
+  function writeTo(event: MouseEvent): void {
+    event.preventDefault()
+    event.stopPropagation()
+    openComposeWith(detail.accountId, $prefs.defaultEditorMode as EditorMode, { to: sender.address, cc: '', bcc: '', subject: '', body: '' })
+  }
 
   async function copyAddress(): Promise<void> {
     try {
@@ -248,13 +255,14 @@
             <!-- the address is on the line under the name -->
           {:else if wholeAddress}
             <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-            <span class="from-addr whole" class:solo={!hasName} on:click|stopPropagation>{addressText}</span>
+            <span class="from-addr whole" class:solo={!hasName} on:click|stopPropagation on:contextmenu={writeTo}>{addressText}</span>
             <button
               type="button"
               class="addr-copy"
               aria-label={$t('detail.header.copyAddress')}
-              use:tip={{ text: $t('detail.header.copyAddress') }}
+              use:tip={{ text: $t('detail.header.copyOrWrite') }}
               on:click={copyAddress}
+              on:contextmenu={writeTo}
             >
               <Ph svg={copyIcon} size={13} />
             </button>
@@ -264,6 +272,7 @@
               class="from-addr addr-toggle"
               class:solo={!hasName}
               use:tip={{ text: shownAddress }}
+              on:contextmenu={writeTo}
               on:click={() => (wholeAddress = true)}>{addressText}</button
             >
           {/if}
@@ -290,8 +299,12 @@
   {#if compact && (below || recipients || readingTime)}
     <div class="sub-line">
       {#if below}
-        <button type="button" class="from-addr addr-below" use:tip={{ text: $t('detail.header.copyAddress') }} on:click={copyAddress}
-          >{shownAddress}</button
+        <button
+          type="button"
+          class="from-addr addr-below"
+          use:tip={{ text: $t('detail.header.copyOrWrite') }}
+          on:click={copyAddress}
+          on:contextmenu={writeTo}>{shownAddress}</button
         >
       {/if}
       {#if recipients}

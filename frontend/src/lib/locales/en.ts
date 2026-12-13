@@ -718,6 +718,7 @@ const en: Record<string, string> = {
   'detail.header.to': 'to',
   'detail.header.cc': 'cc',
   'detail.header.copyAddress': 'Copy address',
+  'detail.header.copyOrWrite': 'Click to copy the address, right-click to write to it',
   'detail.header.addressCopied': 'Address copied',
   'detail.infoModal.pgp.none': 'No PGP markers',
   'detail.infoModal.pgp.signed': 'PGP signed',
