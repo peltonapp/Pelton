@@ -714,6 +714,8 @@ const de: Record<string, string> = {
   'detail.header.to': 'an',
   'detail.header.cc': 'cc',
   'detail.header.copyAddress': 'Adresse kopieren',
+  'composing.quoteHtml': 'Mit Formatierung zitieren',
+  'composing.quoteHtml.hint': 'Antworten und Weiterleitungen behalten Fettschrift, Links und Listen der zitierten Mail. Aus zitiert sie als reinen Text. Nur-Text- und Markdown-Nachrichten zitieren immer als Text.',
   'detail.header.addressCopied': 'Adresse kopiert',
   'detail.infoModal.pgp.none': 'Keine PGP-Kennzeichnung',
   'detail.infoModal.pgp.signed': 'PGP-signiert',

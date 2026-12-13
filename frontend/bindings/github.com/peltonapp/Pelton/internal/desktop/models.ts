@@ -15592,6 +15592,12 @@ export class UIPrefsDTO {
     "afterReplySend": string;
 
     /**
+     * ReplyQuoteHTML quotes an html mail with its formatting in a reply or
+     * forward written in the rich editor; off quotes it as plain text.
+     */
+    "replyQuoteHtml": boolean;
+
+    /**
      * SendRemindAfter is when Send and remind sets its reminder: tomorrow,
      * threeDays or week.
      */
@@ -16219,6 +16225,9 @@ export class UIPrefsDTO {
         }
         if (!("afterReplySend" in $$source)) {
             this["afterReplySend"] = "";
+        }
+        if (!("replyQuoteHtml" in $$source)) {
+            this["replyQuoteHtml"] = false;
         }
         if (!("sendRemindAfter" in $$source)) {
             this["sendRemindAfter"] = "";

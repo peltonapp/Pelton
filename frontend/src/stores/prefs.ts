@@ -103,6 +103,7 @@ const defaults: UIPrefs = {
   threadedList: true,
   afterMove: 'older',
   afterReplySend: 'nothing',
+  replyQuoteHtml: true,
   sendRemindAfter: 'threeDays',
   warnMissingAttachment: true,
   warnEmptySubject: true,
@@ -434,6 +435,12 @@ export function setAfterMove(afterMove: AfterMove): void {
 export function setAfterReplySend(afterReplySend: AfterReplySend): void {
   prefs.update((p) => ({ ...p, afterReplySend }))
   void setSetting(SettingKeys.afterReplySend, afterReplySend)
+}
+
+/** Picks whether a reply quotes an html mail with its formatting. */
+export function setReplyQuoteHtml(value: boolean): void {
+  prefs.update((p) => ({ ...p, replyQuoteHtml: value }))
+  void setSetting(SettingKeys.replyQuoteHtml, String(value))
 }
 
 /** Picks when Send and remind sets its reminder. */

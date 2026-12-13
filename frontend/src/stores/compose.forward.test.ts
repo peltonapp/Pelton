@@ -2,7 +2,8 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
 
 const readAttachment = vi.hoisted(() => vi.fn())
-vi.mock('../lib/api', () => ({
+vi.mock('../lib/api', async (original) => ({
+  ...(await original<typeof import('../lib/api')>()),
   getSetting: vi.fn(async () => ({ value: '', found: false })),
   setSetting: vi.fn(),
   readAttachment,
