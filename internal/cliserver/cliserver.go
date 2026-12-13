@@ -76,6 +76,7 @@ type Server struct {
 
 	mu    sync.Mutex
 	srv   *http.Server
+	ln    net.Listener
 	token string
 }
 
@@ -113,6 +114,7 @@ func (s *Server) Start() error {
 	}
 	srv := &http.Server{Handler: s, ReadHeaderTimeout: 10 * time.Second}
 	s.srv = srv
+	s.ln = ln
 	go func() {
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			s.log.Error("command line socket", "err", err)
@@ -124,8 +126,8 @@ func (s *Server) Start() error {
 // Stop closes the socket and removes its file and the token file.
 func (s *Server) Stop(ctx context.Context) error {
 	s.mu.Lock()
-	srv := s.srv
-	s.srv = nil
+	srv, ln := s.srv, s.ln
+	s.srv, s.ln = nil, nil
 	s.token = ""
 	s.mu.Unlock()
 	_ = os.Remove(s.paths.Token)
@@ -133,6 +135,10 @@ func (s *Server) Stop(ctx context.Context) error {
 		return nil
 	}
 	err := srv.Shutdown(ctx)
+	// a server stopped before it began to serve has not closed its listener
+	// yet. Closing it here keeps that from happening later, when it would
+	// take the socket file of whatever has started since.
+	_ = ln.Close()
 	_ = os.Remove(s.paths.Socket)
 	return err
 }

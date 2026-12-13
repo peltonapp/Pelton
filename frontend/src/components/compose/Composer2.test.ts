@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
   composeProtectionStatus: vi.fn(),
   showMessageInMainWindow: vi.fn(),
   listOccurrences: vi.fn(),
+  readAttachment: vi.fn(),
 }))
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -30,7 +31,7 @@ vi.mock('../../stores/signatures', async (importOriginal) => ({
 
 import Composer2 from './Composer2.svelte'
 import { expectAxeClean } from '../../test/axe'
-import { availabilityRequest, composeSessions, getSession, openCompose, openReply, updateCompose, type ComposeSession } from '../../stores/compose'
+import { availabilityRequest, composeSessions, getSession, openCompose, openForward, openReply, updateCompose, type ComposeSession } from '../../stores/compose'
 import { prefs } from '../../stores/prefs'
 import { calendars, calendarSettingsLoaded } from '../../stores/calendar'
 import type { MessageDetail } from '../../lib/types'
@@ -99,6 +100,52 @@ describe('Composer2', () => {
     await vi.waitFor(() => expect(getSession(id)).toBeUndefined())
   })
 
+  it('takes the window layout in a window of its own', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id, 'window')
+
+    const composer = screen.getByRole('dialog', { name: 'Compose message' })
+    expect(composer).toHaveClass('composer', 'window')
+  })
+
+  it('stays out of the window layout when docked', () => {
+    const docked = openCompose(1, 'wysiwyg')
+    mount(docked, 'docked')
+    expect(screen.getByRole('dialog', { name: 'Compose message' })).not.toHaveClass('window')
+  })
+
+  it('waits for the forwarded files before sending', async () => {
+    let release: (value: unknown) => void = () => {}
+    api.readAttachment.mockImplementation(() => new Promise((resolve) => (release = resolve)))
+    const plan = { id: 1, filename: 'plan.pdf', contentType: 'application/pdf', sizeBytes: 4, inline: false }
+    const id = openForward({ ...original(), attachments: [plan] } as MessageDetail, 'plaintext')
+    updateCompose(id, { to: 'ann@example.com' })
+    mount(id)
+
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(api.sendMessage).not.toHaveBeenCalled()
+
+    release({ filename: '', contentType: '', sizeBytes: 4, data: 'cGxhbg==', tooLarge: false })
+    await vi.waitFor(() => expect(api.sendMessage).toHaveBeenCalledOnce())
+    expect(api.sendMessage.mock.calls[0][0].attachments.map((a: { filename: string }) => a.filename)).toEqual(['plan.pdf'])
+  })
+
+  it('sends to an address still being typed when Send is clicked', async () => {
+    prefs.update((p) => ({ ...p, composeChips: true, composeAutocomplete: false }))
+    const id = openCompose(1, 'wysiwyg')
+    updateCompose(id, { subject: 'Hi' })
+    mount(id)
+    const to = screen.getByRole('textbox', { name: 'To' })
+    await vi.waitFor(() => expect(to).toHaveFocus())
+
+    await userEvent.type(to, 'bob@example.com')
+    await userEvent.click(screen.getByRole('button', { name: 'Send' }))
+
+    await vi.waitFor(() => expect(api.sendMessage).toHaveBeenCalledOnce())
+    expect(api.sendMessage.mock.calls[0][0].to.map((a: { email: string }) => a.email)).toEqual(['bob@example.com'])
+  })
+
   it('refuses to send with no recipient and stays open', async () => {
     const id = openCompose(1, 'wysiwyg')
     mount(id)
@@ -108,6 +155,19 @@ describe('Composer2', () => {
     expect(api.sendMessage).not.toHaveBeenCalled()
     expect(getSession(id)).toBeDefined()
     expect(screen.getByRole('button', { name: 'Send' })).toBeEnabled()
+  })
+
+  it('keeps the window layout class in a compose window', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id)
+    expect(screen.getByRole('dialog')).toHaveClass('composer', 'window')
+  })
+
+  it('has no window layout class in a tab', () => {
+    const id = openCompose(1, 'wysiwyg')
+    mount(id, 'tab')
+    expect(screen.getByRole('dialog')).toHaveClass('tab')
+    expect(screen.getByRole('dialog')).not.toHaveClass('window')
   })
 
   it('has no editor mode switch', async () => {

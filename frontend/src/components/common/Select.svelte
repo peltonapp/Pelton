@@ -14,11 +14,13 @@
   // opened. It is also moved to the end of <body>, because a fixed position is
   // only measured against the viewport while no ancestor carries a transform:
   // see lib/portal.ts.
-  import { createEventDispatcher, onDestroy, tick } from 'svelte'
-  import { IconChevronDown, IconCheck } from '@tabler/icons-svelte'
+  import { createEventDispatcher, getContext, onDestroy, tick } from 'svelte'
+  import { openPick, pickContext, searchableFrom } from '../../mobile/pick'
+  import { IconChevronDown, IconChevronRight, IconCheck } from '@tabler/icons-svelte'
   import { currentUIScale } from '../../theme/theme'
-  import { placeBelow } from '../../lib/popupplace'
+  import { placeBelow, popupMaxWidth, shiftInline } from '../../lib/popupplace'
   import { portal } from '../../lib/portal'
+  import { prefs } from '../../stores/prefs'
   import { popPopup, pushPopup } from '../../lib/popups'
   import {
     flatten,
@@ -46,6 +48,26 @@
   export { extraClass as class }
 
   const dispatch = createEventDispatcher<{ change: string }>()
+
+  // the phone's settings screen sets this context: the list then opens as a
+  // page of its own instead of a popup.
+  const phone = getContext(pickContext) === true
+
+  function openPage(): void {
+    if (disabled) {
+      return
+    }
+    openPick({
+      title: ariaLabel ?? '',
+      items,
+      value,
+      searchable: options.length > searchableFrom,
+      onPick: (next) => {
+        value = next
+        dispatch('change', next)
+      },
+    })
+  }
 
   let open = false
   let buttonEl: HTMLButtonElement
@@ -75,6 +97,9 @@
   // option, so a stale setting reads as unset instead of silently looking like
   // a choice nobody made.
   $: label = selected?.label ?? ''
+  // the classic design keeps its single-line options.
+  $: showDetail = $prefs.design !== 'classic'
+  $: selectedDetail = showDetail ? (selected?.detail ?? '') : ''
 
   const listId = `select-list-${Math.random().toString(36).slice(2, 9)}`
 
@@ -84,12 +109,31 @@
   // what `start` is measured against.
   function place(): void {
     const rect = buttonEl.getBoundingClientRect()
+    const scale = currentUIScale()
     box = placeBelow(
       rect,
       { width: window.innerWidth, height: window.innerHeight },
-      currentUIScale(),
+      scale,
       document.documentElement.dir === 'rtl',
     )
+    // the new design keeps the list inside the window: no wider than it, and
+    // moved toward the start edge when it would run past the end.
+    maxWidth = document.documentElement.dataset.design === 'classic' ? null : popupMaxWidth(layoutWidth(scale))
+    if (open) {
+      void tick().then(shift)
+    }
+  }
+
+  let maxWidth: number | null = null
+
+  function layoutWidth(scale = currentUIScale()): number {
+    return window.innerWidth / (scale > 0 ? scale : 1)
+  }
+
+  function shift(): void {
+    if (listEl && maxWidth !== null) {
+      box = { ...box, start: shiftInline(box, listEl.offsetWidth, layoutWidth()) }
+    }
   }
 
   async function openList(startAt = indexOfValue(options, value)): Promise<void> {
@@ -101,6 +145,7 @@
     open = true
     pushPopup()
     await tick()
+    shift()
     // focused here rather than by an action on the list, so it happens after
     // the portal has moved the list: focus does not survive being reparented.
     listEl?.focus()
@@ -218,6 +263,12 @@
   on:scroll|capture={() => open && place()}
 />
 
+{#if phone}
+  <button type="button" {id} class="select phone {extraClass}" {disabled} aria-label={ariaLabel} on:click={openPage}>
+    <span class="label">{label}</span>
+    <IconChevronRight size={16} stroke={1.8} class="chevron" />
+  </button>
+{:else}
 <button
   type="button"
   bind:this={buttonEl}
@@ -234,9 +285,11 @@
   on:keydown={onButtonKeydown}
 >
   {#if selected?.color}<span class="dot" style:--dot={selected.color} aria-hidden="true"></span>{/if}
-  <span class="label">{label}</span>
+  <span class="label" class:has-detail={selectedDetail !== ''}>{label}</span>
+  {#if selectedDetail}<span class="detail">{selectedDetail}</span>{/if}
   <IconChevronDown size={14} stroke={1.8} class="chevron" />
 </button>
+{/if}
 
 {#if open}
   <div class="popup" use:portal>
@@ -249,10 +302,12 @@
       id={listId}
       class="list"
       class:above={!box.below}
+      class:fitted={maxWidth !== null}
       role="listbox"
       aria-label={ariaLabel}
       tabindex="-1"
       style="top: {box.top}px; inset-inline-start: {box.start}px; min-width: {box.width}px;"
+      style:max-width={maxWidth === null ? null : `${maxWidth}px`}
       on:keydown={onListKeydown}
     >
       <!-- svelte-ignore a11y_click_events_have_key_events -->
@@ -277,7 +332,14 @@
               {#if row.option.value === value}<IconCheck size={13} stroke={2} />{/if}
             </span>
             {#if row.option.color}<span class="dot" style:--dot={row.option.color} aria-hidden="true"></span>{/if}
-            <span class="opt-label">{row.option.label}</span>
+            {#if showDetail && row.option.detail}
+              <span class="opt-text">
+                <span class="opt-label">{row.option.label}</span>
+                <span class="opt-detail">{row.option.detail}</span>
+              </span>
+            {:else}
+              <span class="opt-label">{row.option.label}</span>
+            {/if}
           </li>
         {/if}
       {/each}
@@ -299,6 +361,32 @@
     font: inherit;
     text-align: start;
     cursor: var(--cursor-action);
+  }
+
+  /* the row's value and a chevron, no box; an overlay makes the whole row the
+     tap target (the row is the positioned ancestor). */
+  .select.phone {
+    min-height: var(--target-min);
+    padding: 0;
+    border: none;
+    background: transparent;
+    color: var(--text-secondary);
+    max-width: 100%;
+  }
+
+  .select.phone::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+  }
+
+  .select.phone .label {
+    text-align: end;
+  }
+
+  .select.phone :global(.chevron) {
+    flex-shrink: 0;
+    color: var(--text-tertiary);
   }
 
   .select:disabled {
@@ -329,6 +417,20 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .label.has-detail {
+    flex: 0 1 auto;
+  }
+
+  .detail {
+    flex: 1 1 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: var(--text-tertiary);
+    font-size: var(--fz-meta);
   }
 
   /* 320 is the popup band Modal reserves above the overlays it stacks from
@@ -400,5 +502,34 @@
   .opt-label {
     flex: 1;
     white-space: nowrap;
+  }
+
+  .opt-text {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .opt-text .opt-label {
+    flex: none;
+  }
+
+  .opt-detail {
+    color: var(--text-tertiary);
+    font-size: var(--fz-meta);
+    white-space: nowrap;
+  }
+
+  /* a list held inside the window takes its natural width up to that limit,
+     and a label longer than the window wraps instead of running off it. */
+  .list.fitted {
+    width: max-content;
+  }
+
+  .list.fitted .opt-label {
+    min-width: 0;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 </style>

@@ -14,6 +14,8 @@
   import clearIcon from '@phosphor-icons/core/assets/duotone/eraser-duotone.svg?raw'
   import { tick } from 'svelte'
   import Ph from '../../common/Ph.svelte'
+  import ComposeFontSelect from '../ComposeFontSelect.svelte'
+  import { composeFontKey, composeFontStack } from '../../../lib/fonts'
   import { tip } from '../../../lib/tip'
   import { shortcutLabel, t } from '../../../lib/i18n'
   import type RichEditor from '../RichEditor.svelte'
@@ -54,6 +56,10 @@
 
   function on(mark: string, _revision: number): boolean {
     return mark !== '' && editor !== null && editor.isActive(mark)
+  }
+
+  function font(_revision: number): string {
+    return editor ? composeFontKey(editor.fontFamily()) : ''
   }
 
   function apply(item: Item): void {
@@ -189,6 +195,13 @@
   </div>
 {:else}
 <div class="formatbar" role="toolbar" aria-label={$t('compose.toolbar.ariaLabel')} bind:this={barEl}>
+  <ComposeFontSelect
+    class="font"
+    value={font(revision)}
+    ariaLabel={$t('compose.font')}
+    on:change={(e) => editor?.setFontFamily(composeFontStack(e.detail) ?? '')}
+  />
+  <span class="sep" aria-hidden="true"></span>
   {#each groups as group, g (g)}
     {#if g > 0}<span class="sep" aria-hidden="true"></span>{/if}
     {#each group as item (item.command)}
@@ -353,6 +366,13 @@
     border-bottom: var(--hairline) solid var(--border-subtle);
     overflow-x: auto;
     scrollbar-width: none;
+  }
+
+  .formatbar :global(.font) {
+    flex-shrink: 0;
+    width: 9.5rem;
+    height: calc(var(--control-height) - var(--space-2));
+    font-size: var(--fz-label);
   }
 
   .sep {

@@ -43,8 +43,9 @@
   import type { DateMention } from '../../lib/eventphrase'
   import type { TimeFormat } from '../../lib/format'
   import { adaptHtml, colorMode, defaultMode, mailStyle, type ColorMode, type MailStyle } from '../../lib/mailcolors'
-  import { choiceFor, darkTheme, messageColors, rememberColors, senderReading, setMessageColors } from '../../stores/senderreading'
+  import { choiceFor, darkTheme, rememberColors, senderReading } from '../../stores/senderreading'
   import { noteTipContext } from '../../stores/firsttips'
+  import { tip } from '../../lib/tip'
   import paletteIcon from '@phosphor-icons/core/assets/duotone/circle-half-duotone.svg?raw'
 
   export let detail: BodyDetail
@@ -59,18 +60,23 @@
   export let remote: RemoteSource | null = null
   /**
    * Lets html mail follow a dark theme (lib/mailcolors.ts decides how), with
-   * a toggle for the message and a choice remembered for the sender. Off,
-   * html mail always renders as sent on a light page.
+   * a toggle remembered for the sender, and sets the tracking pixel line and
+   * that toggle on one line. Off, html mail always renders as sent on a light
+   * page.
    */
   export let adaptive: boolean = false
   /** The text size in px, or 0 for the reader's global size. */
   export let fontSize: number = 0
   /** Sets the text with the reading view's roomier line height. */
   export let roomy: boolean = false
+  /** Shrinks html mail laid out wider than the room it has, as a phone's mail app does, instead of cutting it off. */
+  export let fit: boolean = false
+  /** Shortens the adaptive line to the tracker count and the colors button, and asks for http images over https; the tracker list is the holder's to show on the `trackers` event. */
+  export let phone: boolean = false
 
   // html tells a holder of its own copy of the message, such as the Feeds
   // reader, that the body was rendered again with remote content.
-  const dispatch = createEventDispatcher<{ html: { id: number; html: string } }>()
+  const dispatch = createEventDispatcher<{ html: { id: number; html: string }; trackers: void }>()
 
   $: canScan = scanEnabled($virusTotal)
   // the link menu offers copy and open original as well as the scan. The
@@ -203,7 +209,10 @@
     // The sanitizer has already removed remote media before that point, so this
     // is the second of the two locks rather than the only one.
     const mediaSrc = allowRemote ? 'data: https: http:' : 'data:'
-    const csp = `default-src 'none'; img-src ${imgSrc}; media-src ${mediaSrc}; style-src 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'`
+    // the phone apps refuse plain http from an https page, so an http image
+    // is asked for over https there.
+    const upgrade = phone ? '; upgrade-insecure-requests' : ''
+    const csp = `default-src 'none'; img-src ${imgSrc}; media-src ${mediaSrc}; style-src 'unsafe-inline'; font-src data:; script-src 'nonce-${nonce}'${upgrade}`
     const cspMeta = `<meta http-equiv="Content-Security-Policy" content="${csp}">`
     const open = '<sty' + 'le>'
     const close = '</sty' + 'le>'
@@ -353,12 +362,10 @@
 
   let htmlStyle: MailStyle = 'plain'
   let senderColors: '' | ColorMode = ''
-  let messageColor: '' | ColorMode = ''
   $: htmlStyle = adaptive && detail.isHtml ? mailStyle(detail.bodyHtmlSafe) : 'plain'
   $: senderColors = adaptive ? choiceFor($senderReading, detail.fromAddress).colors : ''
-  $: messageColor = adaptive ? ($messageColors.get(detail.id) ?? '') : ''
   $: colorBase = { dark: $darkTheme, style: htmlStyle, pref: $prefs.htmlColors }
-  $: mode = adaptive && detail.isHtml ? colorMode({ ...colorBase, sender: senderColors, message: messageColor }) : 'original'
+  $: mode = adaptive && detail.isHtml ? colorMode({ ...colorBase, sender: senderColors }) : 'original'
   $: adapted = mode === 'adapt'
   // a dark theme showing mail as sent puts it on a light sheet of its own.
   $: sheet = adaptive && detail.isHtml && $darkTheme && !adapted
@@ -367,12 +374,7 @@
   $: textSize = fontSize || $prefs.messageFontSize
   $: leading = roomy ? readVar('--reading-leading') || '1.7' : '1.5'
 
-  // the toggle flips this message; a flip that differs from what the sender
-  // would get otherwise can then be kept for the sender, and a kept choice
-  // forgotten again.
-  $: senderOrDefault = senderColors || defaultMode(colorBase)
-  $: canKeep = messageColor !== '' && messageColor !== senderOrDefault
-  $: canForget = !canKeep && messageColor === '' && senderColors !== ''
+  $: offerColors = adaptive && detail.isHtml && $darkTheme
 
   // a long html mail in a dark theme is where the colors button matters most.
   const longMail = 6000
@@ -380,21 +382,33 @@
     void tick().then(() => noteTipContext('dark-mail'))
   }
 
-  function flipColors(): void {
-    setMessageColors(detail.id, adapted ? 'original' : 'adapt')
-  }
+  // with nothing else to say above the body, the colour toggle sits at the
+  // end of the card head's badges instead of on a line of its own.
+  // There the toggle is its icon alone, so the row keeps its length
+  // whichever way it is set.
+  let inHead = false
 
-  function keepForSender(): void {
-    const keep = messageColor
-    if (keep === '') {
-      return
+  function intoHead(node: HTMLElement): { destroy: () => void } {
+    const end = node.closest('.card')?.querySelector('[data-head-end]')
+    end?.appendChild(node)
+    inHead = Boolean(end)
+    return {
+      destroy: () => {
+        node.remove()
+        inHead = false
+      },
     }
-    void rememberColors(detail.fromAddress, keep === defaultMode(colorBase) ? '' : keep)
-    setMessageColors(detail.id, '')
   }
 
-  function forgetForSender(): void {
-    void rememberColors(detail.fromAddress, '')
+  // the toggle is the sender's: adapting is remembered for every mail from
+  // them, and turning it off forgets that, or remembers the original colours
+  // where this mail would adapt without a choice.
+  function flipColors(): void {
+    if (!adapted) {
+      void rememberColors(detail.fromAddress, 'adapt')
+    } else {
+      void rememberColors(detail.fromAddress, defaultMode(colorBase) === 'original' ? '' : 'original')
+    }
   }
 
   $: srcdoc = buildSrcdoc(frameHtml, remoteLoaded, textSize, $prefs.bodyFont, currentNonce, offerMenu, $prefs.reduceMotion, framePalette, leading)
@@ -429,6 +443,7 @@
     if (!body) {
       return
     }
+    fitToRoom()
     const h = Math.max(40, Math.ceil(body.getBoundingClientRect().height))
     // hysteresis: on fractional display scaling (125%/150%, common on Fedora's
     // WebKitGTK) the applied iframe height rounds to a device pixel differently
@@ -442,6 +457,232 @@
     }
     frameHeight = h
   }
+
+  // the width the mail is laid out at when that is wider than its room, and
+  // the room. The frame is then that wide and zoomed out, so the whole mail
+  // is in view and takes only the space it is drawn in.
+  let fitWidth = 0
+  let fitRoom = 0
+  let fitFor = -1
+  // how far two fingers have zoomed a fitted mail in, on top of the fit.
+  const pinchMax = 4
+  let pinch = 1
+  $: if (detail.id !== fitFor) {
+    fitFor = detail.id
+    fitWidth = 0
+    pinch = 1
+  }
+
+  let pinchFrom: { gap: number; zoom: number } | null = null
+  // two fingers are zooming right now.
+  let pinching = false
+
+  function touchGap(event: TouchEvent): number {
+    const a = event.touches[0]
+    const b = event.touches[1]
+    return Math.hypot(a.screenX - b.screenX, a.screenY - b.screenY)
+  }
+
+  // where between the two fingers the mail is held, as a share of its width
+  // and height.
+  function touchMiddle(event: TouchEvent): { x: number; y: number } {
+    const a = event.touches[0]
+    const b = event.touches[1]
+    const width = frame?.contentDocument?.documentElement.clientWidth || 1
+    return { x: (a.clientX + b.clientX) / 2 / width, y: (a.clientY + b.clientY) / 2 / Math.max(frameHeight, 1) }
+  }
+
+  function pageScroller(from: HTMLElement): HTMLElement | null {
+    for (let node = from.parentElement; node; node = node.parentElement) {
+      const flow = getComputedStyle(node).overflowY
+      if ((flow === 'auto' || flow === 'scroll') && node.scrollHeight > node.clientHeight) {
+        return node
+      }
+    }
+    return null
+  }
+
+  // where the scrolling is headed while zoom steps are still being laid out.
+  let panTo: { left: number; top: number; run: number } | null = null
+  let panRun = 0
+
+  // the zoomed mail scrolls sideways in its holder and up and down with the
+  // page; the place under the fingers stays under them.
+  function setPinch(next: number, at: { x: number; y: number } = { x: 0.5, y: 0.5 }): void {
+    const zoom = Math.min(pinchMax, Math.max(1, next))
+    const pan = frame?.parentElement
+    if (zoom === pinch || !pan) {
+      return
+    }
+    const page = pageScroller(pan)
+    const grown = zoom - pinch
+    const run = ++panRun
+    panTo = {
+      left: (panTo?.left ?? pan.scrollLeft) + at.x * fitRoom * grown,
+      top: (panTo?.top ?? page?.scrollTop ?? 0) + (at.y * frameHeight * fitScale * grown) / currentUIScale(),
+      run,
+    }
+    pinch = zoom
+    void tick().then(() => {
+      if (!panTo) {
+        return
+      }
+      pan.scrollLeft = panTo.left
+      if (page) {
+        page.scrollTop = panTo.top
+      }
+      if (panTo.run === run) {
+        panTo = null
+      }
+    })
+  }
+
+  function attachPinch(): void {
+    const doc = frame?.contentDocument
+    if (!fit || !doc || doc.documentElement.dataset.peltonPinch) {
+      return
+    }
+    doc.documentElement.dataset.peltonPinch = '1'
+    // one zoom step per frame, the newest: every step lays the mail out again.
+    let next: { zoom: number; at: { x: number; y: number } } | null = null
+    const zoomTo = (zoom: number, at: { x: number; y: number }): void => {
+      const waiting = next !== null
+      next = { zoom, at }
+      if (waiting) {
+        return
+      }
+      requestAnimationFrame(() => {
+        const step = next
+        next = null
+        if (step && pinching) {
+          setPinch(step.zoom, step.at)
+        }
+      })
+    }
+    const end = (): void => {
+      pinchFrom = null
+      pinching = false
+      next = null
+      if (pinch < 1.05) {
+        setPinch(1)
+      }
+    }
+
+    // WebKit says how far the fingers have spread; where it does, the touch
+    // positions, which move with the zoom they cause, are left alone.
+    let gestures = false
+    let gestureFrom = 1
+    doc.addEventListener(
+      'gesturestart',
+      (event) => {
+        event.preventDefault()
+        gestures = true
+        pinching = true
+        gestureFrom = pinch
+      },
+      { passive: false },
+    )
+    doc.addEventListener(
+      'gesturechange',
+      (event) => {
+        event.preventDefault()
+        const gesture = event as Event & { scale?: number; clientX?: number; clientY?: number }
+        if (!pinching || !gesture.scale) {
+          return
+        }
+        const width = doc.documentElement.clientWidth || 1
+        zoomTo(gestureFrom * gesture.scale, {
+          x: Math.min(1, Math.max(0, (gesture.clientX ?? width / 2) / width)),
+          y: Math.min(1, Math.max(0, (gesture.clientY ?? frameHeight / 2) / Math.max(frameHeight, 1))),
+        })
+      },
+      { passive: false },
+    )
+    doc.addEventListener('gestureend', end)
+
+    doc.addEventListener(
+      'touchstart',
+      (event) => {
+        pinchFrom = event.touches.length === 2 ? { gap: touchGap(event), zoom: pinch } : null
+      },
+      { passive: true },
+    )
+    doc.addEventListener(
+      'touchmove',
+      (event) => {
+        if (gestures || !pinchFrom || event.touches.length !== 2 || pinchFrom.gap <= 0) {
+          return
+        }
+        event.preventDefault()
+        pinching = true
+        zoomTo((pinchFrom.zoom * touchGap(event)) / pinchFrom.gap, touchMiddle(event))
+      },
+      { passive: false },
+    )
+    doc.addEventListener('touchend', end)
+    doc.addEventListener('touchcancel', end)
+  }
+
+  // the width a mail needs is only read while its frame is as wide as the
+  // room. Read from a frame that is already widened and zoomed it can only
+  // grow, and the mail shrinks to nothing.
+  const fitWidest = 6
+  let fitRegrown = 0
+  let fitWaits = 0
+
+  function fitAgain(room: number): void {
+    fitRoom = room
+    fitWidth = 0
+    fitWaits = 0
+    requestAnimationFrame(measure)
+  }
+
+  function fitToRoom(): void {
+    const root = frame?.contentDocument?.documentElement
+    const room = frame?.parentElement?.clientWidth ?? 0
+    if (!fit || !root || room <= 0) {
+      return
+    }
+    // another document in the same frame (its colors were switched) starts over.
+    if (!root.dataset.peltonFit) {
+      root.dataset.peltonFit = '1'
+      fitRegrown = 0
+      pinching = false
+      pinch = 1
+      if (fitWidth > 0) {
+        fitAgain(room)
+        return
+      }
+    }
+    if (pinching || pinch > 1) {
+      return
+    }
+    if (fitWidth > 0) {
+      const moved = Math.abs(room - fitRoom) > 1
+      // late pictures can widen a mail; it is fitted again, a few times at most.
+      const grew = fitRegrown < 2 && root.scrollWidth > fitWidth + 8
+      if (moved || grew) {
+        fitRegrown += moved ? 0 : 1
+        fitAgain(room)
+      }
+      return
+    }
+    fitRoom = room
+    if (frame.offsetWidth > room * currentUIScale() + 2 && fitWaits < 10) {
+      fitWaits += 1
+      requestAnimationFrame(measure)
+      return
+    }
+    if (root.scrollWidth > room + 1) {
+      fitWidth = Math.min(root.scrollWidth, room * fitWidest)
+    }
+  }
+
+  $: fitScale = fitWidth > 0 && fitRoom > 0 ? fitRoom / fitWidth : 1
+  $: frameStyle =
+    fitScale < 1 || pinch > 1
+      ? `height:${frameHeight}px;width:${fitWidth || fitRoom}px;zoom:calc(${fitScale * pinch} / var(--ui-scale, 1))`
+      : `height:${frameHeight}px`
 
   // readyBody returns the iframe's body only once it's our own rendered
   // srcdoc, not the iframe's transient initial blank document.
@@ -473,6 +714,9 @@
     measure()
     resizeObserver = new ResizeObserver(() => measure())
     resizeObserver.observe(body)
+    if (fit && frame.parentElement) {
+      resizeObserver.observe(frame.parentElement)
+    }
     // a fresh srcdoc replaces the document, so any badges from the previous
     // render are gone and have to be put back.
     decorateLinks(get(linkVerdicts), suspectLinks)
@@ -763,6 +1007,7 @@
     frameDidLoad()
     hoverUrl = ''
     attachInteractivity()
+    attachPinch()
   }
 
   // scheduleAttach polls (briefly, via rAF) until the iframe's document has a
@@ -776,6 +1021,7 @@
     const tick = (): void => {
       if (readyBody()) {
         attachInteractivity()
+        attachPinch()
         return
       }
       attempts += 1
@@ -1055,6 +1301,8 @@
 
   // trackerHosts is the deduplicated list of who the pixels would report to.
   $: trackerHosts = [...new Set(trackers.map((p) => p.host))]
+  $: pixelLine = detail.hasRemoteContent && !remoteLoaded && trackers.length > 0
+  $: pixelsKept = remoteLoaded && pixelsBlocked
 
   // reasonText turns the backend's signal names into the sentence shown under
   // a pixel. An unknown signal falls back to its raw name rather than vanishing.
@@ -1196,7 +1444,7 @@
 </script>
 
 {#if detail.hasRemoteContent && !remoteLoaded}
-  <div class="remote-bar">
+  <div class="remote-bar" class:tight={adaptive}>
     <div class="remote-info">
       <span class="remote-text">{$t('detail.mailBody.remoteBlocked')}</span>
       {#if detail.remoteHosts && detail.remoteHosts.length > 0}
@@ -1236,7 +1484,96 @@
   </div>
 {/if}
 
-{#if detail.hasRemoteContent && !remoteLoaded && trackers.length > 0}
+{#if adaptive}
+  {#if offerColors && !pixelLine && !pixelsKept}
+    <div class="reader-line" use:intoHead>
+      {#if inHead}
+        <button
+          type="button"
+          class="colors-btn mark"
+          data-tip-anchor="mail-colors"
+          aria-label={adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
+          aria-pressed={adapted}
+          use:tip={{
+            text: `${adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}. ${$t('reader.colors.forSender').replace('{who}', senderLabel)}`,
+          }}
+          on:click={flipColors}
+        >
+          <Ph svg={paletteIcon} size={14} />
+        </button>
+      {:else}
+        <button
+          type="button"
+          class="colors-btn end"
+          data-tip-anchor="mail-colors"
+          use:tip={{ text: $t('reader.colors.forSender').replace('{who}', senderLabel) }}
+          on:click={flipColors}
+        >
+          <Ph svg={paletteIcon} size={13} />
+          {adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
+        </button>
+      {/if}
+    </div>
+  {:else if pixelLine || pixelsKept}
+    <div class="reader-line">
+      {#if pixelLine && phone}
+        <button type="button" class="pixel-summary touch" aria-haspopup="dialog" aria-label={$t('detail.mailBody.pixelSummary').replace('{count}', String(trackers.length))} on:click={() => dispatch('trackers')}>
+          <IconEyeOff size={16} stroke={1.6} />
+          {trackers.length}
+        </button>
+      {:else if pixelLine}
+        <button type="button" class="pixel-summary" aria-expanded={pixelDetails} on:click={() => (pixelDetails = !pixelDetails)}>
+          <IconEyeOff size={14} stroke={1.6} />
+          {$t('detail.mailBody.pixelSummary').replace('{count}', String(trackers.length))}
+          <IconChevronDown size={12} stroke={2} class={pixelDetails ? 'flip' : ''} />
+        </button>
+      {:else if pixelsKept && phone}
+        <button type="button" class="pixel-summary touch" aria-haspopup="dialog" aria-label={$t('detail.mailBody.pixelsKeptBlocked').replace('{count}', String(trackers.length))} on:click={() => dispatch('trackers')}>
+          <IconEyeOff size={16} stroke={1.6} />
+          {trackers.length}
+        </button>
+        <button type="button" class="colors-btn touch" on:click={() => loadRemote(true)}>
+          {$t('detail.mailBody.loadWithPixels')}
+        </button>
+      {:else if pixelsKept}
+        <span class="pixel-done-text">
+          <IconEyeOff size={14} stroke={1.6} />
+          {$t('detail.mailBody.pixelsKeptBlocked').replace('{count}', String(trackers.length))}
+          <span class="pixel-hosts" title={trackerHosts.join(', ')}>{trackerHosts.slice(0, 2).join(', ')}</span>
+        </span>
+        <button type="button" class="colors-btn" on:click={() => loadRemote(true)}>
+          {$t('detail.mailBody.loadWithPixels')}
+        </button>
+      {/if}
+      {#if offerColors}
+        <button
+          type="button"
+          class="colors-btn end"
+          class:touch={phone}
+          data-tip-anchor="mail-colors"
+          use:tip={{ text: $t('reader.colors.forSender').replace('{who}', senderLabel) }}
+          on:click={flipColors}
+        >
+          <Ph svg={paletteIcon} size={13} />
+          {adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
+        </button>
+      {/if}
+    </div>
+    {#if pixelLine && pixelDetails && !phone}
+      <div class="pixel-more">
+        <ul class="pixel-list">
+          {#each trackers as pixel (pixel.url)}
+            <li>
+              <span class="pixel-host">{pixel.host}</span>
+              <span class="pixel-why">{pixel.reasons.map((r) => reasonText(r, $t)).join(', ')}</span>
+            </li>
+          {/each}
+        </ul>
+        <p class="pixel-note">{$t('detail.mailBody.pixelNote')}</p>
+      </div>
+    {/if}
+  {/if}
+{:else if pixelLine}
   <div class="pixel-bar">
     <button type="button" class="pixel-summary" aria-expanded={pixelDetails} on:click={() => (pixelDetails = !pixelDetails)}>
       <IconEyeOff size={14} stroke={1.6} />
@@ -1257,7 +1594,7 @@
   </div>
 {/if}
 
-{#if remoteLoaded && pixelsBlocked}
+{#if !adaptive && pixelsKept}
   <div class="pixel-bar done">
     <span class="pixel-done-text">
       <IconEyeOff size={14} stroke={1.6} />
@@ -1267,24 +1604,6 @@
     <button type="button" class="remote-btn" on:click={() => loadRemote(true)}>
       {$t('detail.mailBody.loadWithPixels')}
     </button>
-  </div>
-{/if}
-
-{#if adaptive && detail.isHtml && $darkTheme}
-  <div class="colors-bar">
-    <button type="button" class="colors-btn" data-tip-anchor="mail-colors" on:click={flipColors}>
-      <Ph svg={paletteIcon} size={13} />
-      {adapted ? $t('reader.colors.original') : $t('reader.colors.adapt')}
-    </button>
-    {#if canKeep}
-      <button type="button" class="colors-link" on:click={keepForSender}>
-        {$t('reader.colors.keep').replace('{who}', senderLabel)}
-      </button>
-    {:else if canForget}
-      <button type="button" class="colors-link" on:click={forgetForSender}>
-        {$t('reader.colors.forget').replace('{who}', senderLabel)}
-      </button>
-    {/if}
   </div>
 {/if}
 
@@ -1304,7 +1623,7 @@
       sandbox="allow-same-origin allow-scripts allow-popups allow-top-navigation-by-user-activation"
       bind:this={frame}
       on:load={onFrameLoad}
-      style={`height:${frameHeight}px`}
+      style={frameStyle}
       {srcdoc}
     ></iframe>
   {/key}
@@ -1703,17 +2022,49 @@
     line-height: var(--reading-leading);
   }
 
-  .colors-bar {
+  /* the new design's card spaces the parts of the body itself. */
+  .remote-bar.tight {
+    gap: var(--space-2);
+    margin-bottom: 0;
+    padding: var(--space-1) var(--space-2);
+  }
+
+  .tight .remote-info {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--space-2);
+  }
+
+  .tight .remote-btn {
+    height: var(--chip-height);
+    padding: 0 var(--space-2);
+    font-size: var(--fz-meta);
+  }
+
+  /* the tracking pixel line and the colours toggle share one line in the
+     new design; the pixel breakdown opens under it. */
+  .reader-line {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: flex-end;
     gap: var(--space-2);
-    margin-bottom: var(--space-2);
   }
 
-  .colors-btn,
-  .colors-link {
+  .reader-line .end {
+    margin-inline-start: auto;
+  }
+
+  .pixel-more {
+    display: flex;
+    flex-direction: column;
+    gap: var(--space-1);
+    padding: var(--space-2);
+    border: var(--hairline) solid var(--border-subtle);
+    border-radius: var(--radius-control);
+  }
+
+  .colors-btn {
     display: inline-flex;
     align-items: center;
     gap: var(--space-1);
@@ -1726,9 +2077,6 @@
     transition:
       background-color var(--motion-fast) var(--ease-out),
       color var(--motion-fast) var(--ease-out);
-  }
-
-  .colors-btn {
     border: var(--hairline) solid var(--border-default);
     background: transparent;
     color: var(--text-secondary);
@@ -1739,15 +2087,15 @@
     color: var(--text-primary);
   }
 
-  .colors-link {
-    border: none;
-    background: transparent;
-    color: var(--text-tertiary);
-    text-decoration: underline;
-    text-underline-offset: 2px;
+  .colors-btn.mark {
+    justify-content: center;
+    width: var(--chip-height);
+    padding: 0;
+    border-color: transparent;
   }
 
-  .colors-link:hover {
+  .colors-btn.mark[aria-pressed='true'] {
+    background: var(--selection-bg);
     color: var(--text-primary);
   }
 

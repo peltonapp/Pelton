@@ -525,6 +525,35 @@ export class AccountSignaturesDTO {
 }
 
 /**
+ * AccountSizeDTO is how many bytes one mailbox's mail takes on this computer:
+ * stored message text plus downloaded attachments.
+ */
+export class AccountSizeDTO {
+    "accountId": number;
+    "bytes": number;
+
+    /** Creates a new AccountSizeDTO instance. */
+    constructor($$source: Partial<AccountSizeDTO> = {}) {
+        if (!("accountId" in $$source)) {
+            this["accountId"] = 0;
+        }
+        if (!("bytes" in $$source)) {
+            this["bytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AccountSizeDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AccountSizeDTO {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new AccountSizeDTO($$parsedSource as Partial<AccountSizeDTO>);
+    }
+}
+
+/**
  * AccountSyncStateDTO is how one account's last sync went. LastOK survives a
  * later failure, so the ui can say how long a mailbox has been broken rather
  * than only that it is. Both times are rfc3339, empty for never.
@@ -573,6 +602,138 @@ export class AccountSyncStateDTO {
     static createFrom($$source: any = {}): AccountSyncStateDTO {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new AccountSyncStateDTO($$parsedSource as Partial<AccountSyncStateDTO>);
+    }
+}
+
+/**
+ * AccountTransferDTO is a transfer ready to be shown.
+ */
+export class AccountTransferDTO {
+    /**
+     * Auth is the app lock's check; when it did not pass nothing else is set.
+     */
+    "auth": LockAuthResultDTO;
+
+    /**
+     * Images are the QR codes as PNG data URLs, to be shown one after another.
+     */
+    "images": string[];
+
+    /**
+     * Code is the one time code the phone asks for, shown apart from the
+     * images.
+     */
+    "code": string;
+
+    /**
+     * ExpiresAt is when the phone stops accepting the transfer (RFC 3339).
+     */
+    "expiresAt": string;
+
+    /**
+     * NoKeys lists the mailboxes whose key was asked for but that have none
+     * to send.
+     */
+    "noKeys": string[];
+
+    /** Creates a new AccountTransferDTO instance. */
+    constructor($$source: Partial<AccountTransferDTO> = {}) {
+        if (!("auth" in $$source)) {
+            this["auth"] = (new LockAuthResultDTO());
+        }
+        if (!("images" in $$source)) {
+            this["images"] = [];
+        }
+        if (!("code" in $$source)) {
+            this["code"] = "";
+        }
+        if (!("expiresAt" in $$source)) {
+            this["expiresAt"] = "";
+        }
+        if (!("noKeys" in $$source)) {
+            this["noKeys"] = [];
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AccountTransferDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AccountTransferDTO {
+        const $$createField0_0 = $$createType2;
+        const $$createField1_0 = $$createType0;
+        const $$createField4_0 = $$createType0;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("auth" in $$parsedSource) {
+            $$parsedSource["auth"] = $$createField0_0($$parsedSource["auth"]);
+        }
+        if ("images" in $$parsedSource) {
+            $$parsedSource["images"] = $$createField1_0($$parsedSource["images"]);
+        }
+        if ("noKeys" in $$parsedSource) {
+            $$parsedSource["noKeys"] = $$createField4_0($$parsedSource["noKeys"]);
+        }
+        return new AccountTransferDTO($$parsedSource as Partial<AccountTransferDTO>);
+    }
+}
+
+/**
+ * AccountTransferRequest is what the "Set up on your phone" dialog asks for.
+ */
+export class AccountTransferRequest {
+    "accountIds": number[];
+
+    /**
+     * IncludeKeys adds each mailbox's private OpenPGP key, still protected by
+     * its own passphrase if it has one.
+     */
+    "includeKeys": boolean;
+
+    /**
+     * Confirmed is the user's explicit yes to showing the secrets as codes.
+     */
+    "confirmed": boolean;
+
+    /**
+     * Passphrase and Reason open the app lock's check when the lock is on:
+     * the passphrase for a passphrase lock, the prompt's line for the system
+     * prompt.
+     */
+    "passphrase": string;
+    "reason": string;
+
+    /** Creates a new AccountTransferRequest instance. */
+    constructor($$source: Partial<AccountTransferRequest> = {}) {
+        if (!("accountIds" in $$source)) {
+            this["accountIds"] = [];
+        }
+        if (!("includeKeys" in $$source)) {
+            this["includeKeys"] = false;
+        }
+        if (!("confirmed" in $$source)) {
+            this["confirmed"] = false;
+        }
+        if (!("passphrase" in $$source)) {
+            this["passphrase"] = "";
+        }
+        if (!("reason" in $$source)) {
+            this["reason"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new AccountTransferRequest instance from a string or object.
+     */
+    static createFrom($$source: any = {}): AccountTransferRequest {
+        const $$createField0_0 = $$createType3;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("accountIds" in $$parsedSource) {
+            $$parsedSource["accountIds"] = $$createField0_0($$parsedSource["accountIds"]);
+        }
+        return new AccountTransferRequest($$parsedSource as Partial<AccountTransferRequest>);
     }
 }
 
@@ -1243,7 +1404,7 @@ export class AttachmentPageDTO {
      * Creates a new AttachmentPageDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): AttachmentPageDTO {
-        const $$createField0_0 = $$createType3;
+        const $$createField0_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("entries" in $$parsedSource) {
             $$parsedSource["entries"] = $$createField0_0($$parsedSource["entries"]);
@@ -1374,7 +1535,7 @@ export class AttachmentVerdictDTO {
      * Creates a new AttachmentVerdictDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): AttachmentVerdictDTO {
-        const $$createField2_0 = $$createType4;
+        const $$createField2_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("verdict" in $$parsedSource) {
             $$parsedSource["verdict"] = $$createField2_0($$parsedSource["verdict"]);
@@ -1463,7 +1624,7 @@ export class AttendeeFreeBusyDTO {
      * Creates a new AttendeeFreeBusyDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): AttendeeFreeBusyDTO {
-        const $$createField4_0 = $$createType6;
+        const $$createField4_0 = $$createType8;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("busy" in $$parsedSource) {
             $$parsedSource["busy"] = $$createField4_0($$parsedSource["busy"]);
@@ -1556,8 +1717,8 @@ export class AutoEncryptSettingsDTO {
      * Creates a new AutoEncryptSettingsDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): AutoEncryptSettingsDTO {
-        const $$createField1_0 = $$createType7;
-        const $$createField3_0 = $$createType9;
+        const $$createField1_0 = $$createType9;
+        const $$createField3_0 = $$createType11;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("sources" in $$parsedSource) {
             $$parsedSource["sources"] = $$createField1_0($$parsedSource["sources"]);
@@ -1617,12 +1778,66 @@ export class AutoEncryptStatusDTO {
      * Creates a new AutoEncryptStatusDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): AutoEncryptStatusDTO {
-        const $$createField5_0 = $$createType11;
+        const $$createField5_0 = $$createType13;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("recipients" in $$parsedSource) {
             $$parsedSource["recipients"] = $$createField5_0($$parsedSource["recipients"]);
         }
         return new AutoEncryptStatusDTO($$parsedSource as Partial<AutoEncryptStatusDTO>);
+    }
+}
+
+/**
+ * BackgroundMailDTO is how the phone looks for new mail while Pelton is not
+ * on screen.
+ */
+export class BackgroundMailDTO {
+    /**
+     * BackgroundCheck lets the system wake Pelton now and then to check.
+     */
+    "backgroundCheck": boolean;
+
+    /**
+     * InstantNotifications keeps a connection to the mail server open (Android
+     * only), shown by an ongoing notification.
+     */
+    "instantNotifications": boolean;
+
+    /**
+     * InstantAvailable is true where InstantNotifications can be turned on.
+     */
+    "instantAvailable": boolean;
+
+    /**
+     * BatteryExempt is true when Android leaves Pelton out of its battery
+     * optimisation, which instant notifications need to stay reliable.
+     */
+    "batteryExempt": boolean;
+
+    /** Creates a new BackgroundMailDTO instance. */
+    constructor($$source: Partial<BackgroundMailDTO> = {}) {
+        if (!("backgroundCheck" in $$source)) {
+            this["backgroundCheck"] = false;
+        }
+        if (!("instantNotifications" in $$source)) {
+            this["instantNotifications"] = false;
+        }
+        if (!("instantAvailable" in $$source)) {
+            this["instantAvailable"] = false;
+        }
+        if (!("batteryExempt" in $$source)) {
+            this["batteryExempt"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new BackgroundMailDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): BackgroundMailDTO {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new BackgroundMailDTO($$parsedSource as Partial<BackgroundMailDTO>);
     }
 }
 
@@ -1776,8 +1991,8 @@ export class BulkArchiveDTO {
      * Creates a new BulkArchiveDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): BulkArchiveDTO {
-        const $$createField0_0 = $$createType13;
-        const $$createField1_0 = $$createType14;
+        const $$createField0_0 = $$createType15;
+        const $$createField1_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("undo" in $$parsedSource) {
             $$parsedSource["undo"] = $$createField0_0($$parsedSource["undo"]);
@@ -1818,7 +2033,7 @@ export class BulkResultDTO {
      * Creates a new BulkResultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): BulkResultDTO {
-        const $$createField0_0 = $$createType14;
+        const $$createField0_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("done" in $$parsedSource) {
             $$parsedSource["done"] = $$createField0_0($$parsedSource["done"]);
@@ -1930,7 +2145,7 @@ export class CLIConfigDTO {
      * Creates a new CLIConfigDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): CLIConfigDTO {
-        const $$createField4_0 = $$createType16;
+        const $$createField4_0 = $$createType17;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("permissions" in $$parsedSource) {
             $$parsedSource["permissions"] = $$createField4_0($$parsedSource["permissions"]);
@@ -1972,7 +2187,7 @@ export class CLIInstallDTO {
      * Creates a new CLIInstallDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): CLIInstallDTO {
-        const $$createField3_0 = $$createType18;
+        const $$createField3_0 = $$createType19;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("dirs" in $$parsedSource) {
             $$parsedSource["dirs"] = $$createField3_0($$parsedSource["dirs"]);
@@ -2356,7 +2571,7 @@ export class CalendarDiscoveryDTO {
      * Creates a new CalendarDiscoveryDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): CalendarDiscoveryDTO {
-        const $$createField2_0 = $$createType20;
+        const $$createField2_0 = $$createType21;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("calendars" in $$parsedSource) {
             $$parsedSource["calendars"] = $$createField2_0($$parsedSource["calendars"]);
@@ -2639,11 +2854,11 @@ export class ComposeRequest {
      * Creates a new ComposeRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): ComposeRequest {
-        const $$createField1_0 = $$createType22;
-        const $$createField2_0 = $$createType22;
-        const $$createField3_0 = $$createType22;
+        const $$createField1_0 = $$createType23;
+        const $$createField2_0 = $$createType23;
+        const $$createField3_0 = $$createType23;
         const $$createField8_0 = $$createType0;
-        const $$createField9_0 = $$createType24;
+        const $$createField9_0 = $$createType25;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("to" in $$parsedSource) {
             $$parsedSource["to"] = $$createField1_0($$parsedSource["to"]);
@@ -2685,7 +2900,7 @@ export class ConnectionTestDTO {
      * Creates a new ConnectionTestDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ConnectionTestDTO {
-        const $$createField0_0 = $$createType26;
+        const $$createField0_0 = $$createType27;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("untrusted" in $$parsedSource) {
             $$parsedSource["untrusted"] = $$createField0_0($$parsedSource["untrusted"]);
@@ -2731,9 +2946,9 @@ export class ContactConflictDTO {
      * Creates a new ContactConflictDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ContactConflictDTO {
-        const $$createField1_0 = $$createType27;
-        const $$createField2_0 = $$createType27;
-        const $$createField3_0 = $$createType27;
+        const $$createField1_0 = $$createType28;
+        const $$createField2_0 = $$createType28;
+        const $$createField3_0 = $$createType28;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("server" in $$parsedSource) {
             $$parsedSource["server"] = $$createField1_0($$parsedSource["server"]);
@@ -2832,8 +3047,8 @@ export class ContactDTO {
      * Creates a new ContactDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ContactDTO {
-        const $$createField8_0 = $$createType29;
-        const $$createField9_0 = $$createType29;
+        const $$createField8_0 = $$createType30;
+        const $$createField9_0 = $$createType30;
         const $$createField13_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("emails" in $$parsedSource) {
@@ -2976,8 +3191,8 @@ export class ContactRequest {
      * Creates a new ContactRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): ContactRequest {
-        const $$createField6_0 = $$createType29;
-        const $$createField7_0 = $$createType29;
+        const $$createField6_0 = $$createType30;
+        const $$createField7_0 = $$createType30;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("emails" in $$parsedSource) {
             $$parsedSource["emails"] = $$createField6_0($$parsedSource["emails"]);
@@ -3086,7 +3301,7 @@ export class DayPlanDTO {
      * Creates a new DayPlanDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): DayPlanDTO {
-        const $$createField0_0 = $$createType31;
+        const $$createField0_0 = $$createType32;
         const $$createField1_0 = $$createType0;
         const $$createField2_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
@@ -3167,7 +3382,7 @@ export class DevActivityDTO {
      * Creates a new DevActivityDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): DevActivityDTO {
-        const $$createField0_0 = $$createType33;
+        const $$createField0_0 = $$createType34;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("lines" in $$parsedSource) {
             $$parsedSource["lines"] = $$createField0_0($$parsedSource["lines"]);
@@ -3477,7 +3692,7 @@ export class DraftDTO {
      * Creates a new DraftDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): DraftDTO {
-        const $$createField2_0 = $$createType34;
+        const $$createField2_0 = $$createType35;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("request" in $$parsedSource) {
             $$parsedSource["request"] = $$createField2_0($$parsedSource["request"]);
@@ -3517,8 +3732,8 @@ export class DuplicateGroupDTO {
      * Creates a new DuplicateGroupDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): DuplicateGroupDTO {
-        const $$createField0_0 = $$createType35;
-        const $$createField2_0 = $$createType37;
+        const $$createField0_0 = $$createType36;
+        const $$createField2_0 = $$createType38;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("contacts" in $$parsedSource) {
             $$parsedSource["contacts"] = $$createField0_0($$parsedSource["contacts"]);
@@ -3605,7 +3820,7 @@ export class DuplicatesDTO {
      * Creates a new DuplicatesDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): DuplicatesDTO {
-        const $$createField0_0 = $$createType39;
+        const $$createField0_0 = $$createType40;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("groups" in $$parsedSource) {
             $$parsedSource["groups"] = $$createField0_0($$parsedSource["groups"]);
@@ -3808,9 +4023,9 @@ export class EventDTO {
     static createFrom($$source: any = {}): EventDTO {
         const $$createField11_0 = $$createType0;
         const $$createField18_0 = $$createType0;
-        const $$createField20_0 = $$createType41;
-        const $$createField21_0 = $$createType42;
-        const $$createField22_0 = $$createType43;
+        const $$createField20_0 = $$createType42;
+        const $$createField21_0 = $$createType43;
+        const $$createField22_0 = $$createType44;
         const $$createField27_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("categories" in $$parsedSource) {
@@ -3859,7 +4074,7 @@ export class EventLinkResultDTO {
      * Creates a new EventLinkResultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): EventLinkResultDTO {
-        const $$createField0_0 = $$createType45;
+        const $$createField0_0 = $$createType46;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("events" in $$parsedSource) {
             $$parsedSource["events"] = $$createField0_0($$parsedSource["events"]);
@@ -4014,9 +4229,9 @@ export class EventRequest {
      */
     static createFrom($$source: any = {}): EventRequest {
         const $$createField8_0 = $$createType0;
-        const $$createField14_0 = $$createType41;
-        const $$createField15_0 = $$createType42;
-        const $$createField16_0 = $$createType43;
+        const $$createField14_0 = $$createType42;
+        const $$createField15_0 = $$createType43;
+        const $$createField16_0 = $$createType44;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("categories" in $$parsedSource) {
             $$parsedSource["categories"] = $$createField8_0($$parsedSource["categories"]);
@@ -4079,8 +4294,8 @@ export class EventSaveResultDTO {
      * Creates a new EventSaveResultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): EventSaveResultDTO {
-        const $$createField0_0 = $$createType46;
-        const $$createField3_0 = $$createType46;
+        const $$createField0_0 = $$createType47;
+        const $$createField3_0 = $$createType47;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("event" in $$parsedSource) {
             $$parsedSource["event"] = $$createField0_0($$parsedSource["event"]);
@@ -4387,7 +4602,7 @@ export class FeedEntryDTO {
      * Creates a new FeedEntryDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): FeedEntryDTO {
-        const $$createField11_0 = $$createType48;
+        const $$createField11_0 = $$createType49;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("media" in $$parsedSource) {
             $$parsedSource["media"] = $$createField11_0($$parsedSource["media"]);
@@ -4480,9 +4695,9 @@ export class FeedEntryDetailDTO {
      * Creates a new FeedEntryDetailDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): FeedEntryDetailDTO {
-        const $$createField11_0 = $$createType48;
+        const $$createField11_0 = $$createType49;
         const $$createField15_0 = $$createType0;
-        const $$createField16_0 = $$createType50;
+        const $$createField16_0 = $$createType51;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("media" in $$parsedSource) {
             $$parsedSource["media"] = $$createField11_0($$parsedSource["media"]);
@@ -4667,9 +4882,9 @@ export class FeedSidebarDTO {
      * Creates a new FeedSidebarDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): FeedSidebarDTO {
-        const $$createField0_0 = $$createType52;
-        const $$createField1_0 = $$createType54;
-        const $$createField2_0 = $$createType55;
+        const $$createField0_0 = $$createType53;
+        const $$createField1_0 = $$createType55;
+        const $$createField2_0 = $$createType56;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("folders" in $$parsedSource) {
             $$parsedSource["folders"] = $$createField0_0($$parsedSource["folders"]);
@@ -4795,7 +5010,7 @@ export class FocusScheduleDTO {
      * Creates a new FocusScheduleDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): FocusScheduleDTO {
-        const $$createField1_0 = $$createType56;
+        const $$createField1_0 = $$createType57;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("days" in $$parsedSource) {
             $$parsedSource["days"] = $$createField1_0($$parsedSource["days"]);
@@ -5007,8 +5222,8 @@ export class FreeBusyDTO {
      * Creates a new FreeBusyDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): FreeBusyDTO {
-        const $$createField0_0 = $$createType6;
-        const $$createField1_0 = $$createType58;
+        const $$createField0_0 = $$createType8;
+        const $$createField1_0 = $$createType59;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("mine" in $$parsedSource) {
             $$parsedSource["mine"] = $$createField0_0($$parsedSource["mine"]);
@@ -5474,12 +5689,12 @@ export class ImportInventoryDTO {
      */
     static createFrom($$source: any = {}): ImportInventoryDTO {
         const $$createField1_0 = $$createType0;
-        const $$createField2_0 = $$createType60;
-        const $$createField3_0 = $$createType62;
-        const $$createField4_0 = $$createType64;
-        const $$createField5_0 = $$createType64;
-        const $$createField6_0 = $$createType66;
-        const $$createField7_0 = $$createType68;
+        const $$createField2_0 = $$createType61;
+        const $$createField3_0 = $$createType63;
+        const $$createField4_0 = $$createType65;
+        const $$createField5_0 = $$createType65;
+        const $$createField6_0 = $$createType67;
+        const $$createField7_0 = $$createType69;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("paths" in $$parsedSource) {
             $$parsedSource["paths"] = $$createField1_0($$parsedSource["paths"]);
@@ -5561,9 +5776,9 @@ export class ImportJobDTO {
      * Creates a new ImportJobDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ImportJobDTO {
-        const $$createField4_0 = $$createType69;
-        const $$createField5_0 = $$createType70;
-        const $$createField6_0 = $$createType71;
+        const $$createField4_0 = $$createType70;
+        const $$createField5_0 = $$createType71;
+        const $$createField6_0 = $$createType72;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("plan" in $$parsedSource) {
             $$parsedSource["plan"] = $$createField4_0($$parsedSource["plan"]);
@@ -5690,7 +5905,7 @@ export class InsightsAccountDTO {
      * Creates a new InsightsAccountDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): InsightsAccountDTO {
-        const $$createField6_0 = $$createType73;
+        const $$createField6_0 = $$createType74;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("folders" in $$parsedSource) {
             $$parsedSource["folders"] = $$createField6_0($$parsedSource["folders"]);
@@ -5888,10 +6103,10 @@ export class InsightsPeopleDTO {
      * Creates a new InsightsPeopleDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): InsightsPeopleDTO {
-        const $$createField0_0 = $$createType75;
-        const $$createField1_0 = $$createType75;
-        const $$createField2_0 = $$createType76;
-        const $$createField3_0 = $$createType76;
+        const $$createField0_0 = $$createType76;
+        const $$createField1_0 = $$createType76;
+        const $$createField2_0 = $$createType77;
+        const $$createField3_0 = $$createType77;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("writesTo" in $$parsedSource) {
             $$parsedSource["writesTo"] = $$createField0_0($$parsedSource["writesTo"]);
@@ -6006,9 +6221,9 @@ export class InsightsStorageDTO {
      * Creates a new InsightsStorageDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): InsightsStorageDTO {
-        const $$createField0_0 = $$createType78;
-        const $$createField1_0 = $$createType75;
-        const $$createField2_0 = $$createType80;
+        const $$createField0_0 = $$createType79;
+        const $$createField1_0 = $$createType76;
+        const $$createField2_0 = $$createType81;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("accounts" in $$parsedSource) {
             $$parsedSource["accounts"] = $$createField0_0($$parsedSource["accounts"]);
@@ -6056,8 +6271,8 @@ export class InsightsVolumeDTO {
      * Creates a new InsightsVolumeDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): InsightsVolumeDTO {
-        const $$createField1_0 = $$createType82;
-        const $$createField2_0 = $$createType84;
+        const $$createField1_0 = $$createType83;
+        const $$createField2_0 = $$createType85;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("days" in $$parsedSource) {
             $$parsedSource["days"] = $$createField1_0($$parsedSource["days"]);
@@ -6265,8 +6480,8 @@ export class InviteDTO {
      * Creates a new InviteDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): InviteDTO {
-        const $$createField14_0 = $$createType42;
-        const $$createField15_0 = $$createType43;
+        const $$createField14_0 = $$createType43;
+        const $$createField15_0 = $$createType44;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("organizer" in $$parsedSource) {
             $$parsedSource["organizer"] = $$createField14_0($$parsedSource["organizer"]);
@@ -6425,7 +6640,7 @@ export class LinkVerdictDTO {
      * Creates a new LinkVerdictDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): LinkVerdictDTO {
-        const $$createField1_0 = $$createType4;
+        const $$createField1_0 = $$createType6;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("verdict" in $$parsedSource) {
             $$parsedSource["verdict"] = $$createField1_0($$parsedSource["verdict"]);
@@ -6855,7 +7070,7 @@ export class MailVaultCreateRequest {
      * Creates a new MailVaultCreateRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): MailVaultCreateRequest {
-        const $$createField2_0 = $$createType86;
+        const $$createField2_0 = $$createType87;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("members" in $$parsedSource) {
             $$parsedSource["members"] = $$createField2_0($$parsedSource["members"]);
@@ -6970,8 +7185,8 @@ export class MailVaultDTO {
      * Creates a new MailVaultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): MailVaultDTO {
-        const $$createField6_0 = $$createType86;
-        const $$createField7_0 = $$createType14;
+        const $$createField6_0 = $$createType87;
+        const $$createField7_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("members" in $$parsedSource) {
             $$parsedSource["members"] = $$createField6_0($$parsedSource["members"]);
@@ -7199,12 +7414,12 @@ export class MeetingPrepDTO {
      * Creates a new MeetingPrepDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): MeetingPrepDTO {
-        const $$createField11_0 = $$createType88;
-        const $$createField12_0 = $$createType90;
-        const $$createField13_0 = $$createType92;
-        const $$createField14_0 = $$createType3;
-        const $$createField15_0 = $$createType94;
-        const $$createField16_0 = $$createType96;
+        const $$createField11_0 = $$createType89;
+        const $$createField12_0 = $$createType91;
+        const $$createField13_0 = $$createType93;
+        const $$createField14_0 = $$createType5;
+        const $$createField15_0 = $$createType95;
+        const $$createField16_0 = $$createType97;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("join" in $$parsedSource) {
             $$parsedSource["join"] = $$createField11_0($$parsedSource["join"]);
@@ -7269,8 +7484,8 @@ export class MergeContactsRequest {
      * Creates a new MergeContactsRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): MergeContactsRequest {
-        const $$createField1_0 = $$createType14;
-        const $$createField3_0 = $$createType97;
+        const $$createField1_0 = $$createType3;
+        const $$createField3_0 = $$createType98;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("mergeIds" in $$parsedSource) {
             $$parsedSource["mergeIds"] = $$createField1_0($$parsedSource["mergeIds"]);
@@ -7320,7 +7535,7 @@ export class MergeResultDTO {
      * Creates a new MergeResultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): MergeResultDTO {
-        const $$createField0_0 = $$createType27;
+        const $$createField0_0 = $$createType28;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("contact" in $$parsedSource) {
             $$parsedSource["contact"] = $$createField0_0($$parsedSource["contact"]);
@@ -7393,6 +7608,11 @@ export class MessageDetailDTO {
     "hasNote": boolean;
 
     /**
+     * Code is the one-time code the message carries, empty for most mail.
+     */
+    "code": string;
+
+    /**
      * MessageID is the bare RFC Message-ID, empty when missing or invalid.
      */
     "messageId": string;
@@ -7408,6 +7628,12 @@ export class MessageDetailDTO {
     "references": string[];
     "toAddresses": string;
     "ccAddresses": string;
+
+    /**
+     * ReplyTo is where the sender asked replies to go, empty when the message
+     * names no such address.
+     */
+    "replyTo": string;
     "bodyPlain": string;
     "bodyHtmlSafe": string;
 
@@ -7573,6 +7799,9 @@ export class MessageDetailDTO {
         if (!("hasNote" in $$source)) {
             this["hasNote"] = false;
         }
+        if (!("code" in $$source)) {
+            this["code"] = "";
+        }
         if (!("messageId" in $$source)) {
             this["messageId"] = "";
         }
@@ -7587,6 +7816,9 @@ export class MessageDetailDTO {
         }
         if (!("ccAddresses" in $$source)) {
             this["ccAddresses"] = "";
+        }
+        if (!("replyTo" in $$source)) {
+            this["replyTo"] = "";
         }
         if (!("bodyPlain" in $$source)) {
             this["bodyPlain"] = "";
@@ -7647,50 +7879,50 @@ export class MessageDetailDTO {
      * Creates a new MessageDetailDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): MessageDetailDTO {
-        const $$createField19_0 = $$createType98;
-        const $$createField27_0 = $$createType0;
+        const $$createField19_0 = $$createType99;
         const $$createField28_0 = $$createType0;
-        const $$createField37_0 = $$createType0;
-        const $$createField38_0 = $$createType50;
-        const $$createField39_0 = $$createType100;
-        const $$createField40_0 = $$createType101;
-        const $$createField42_0 = $$createType103;
-        const $$createField43_0 = $$createType105;
-        const $$createField45_0 = $$createType14;
-        const $$createField46_0 = $$createType14;
+        const $$createField29_0 = $$createType0;
+        const $$createField39_0 = $$createType0;
+        const $$createField40_0 = $$createType51;
+        const $$createField41_0 = $$createType101;
+        const $$createField42_0 = $$createType102;
+        const $$createField44_0 = $$createType104;
+        const $$createField45_0 = $$createType106;
+        const $$createField47_0 = $$createType3;
+        const $$createField48_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("smime" in $$parsedSource) {
             $$parsedSource["smime"] = $$createField19_0($$parsedSource["smime"]);
         }
         if ("inReplyTo" in $$parsedSource) {
-            $$parsedSource["inReplyTo"] = $$createField27_0($$parsedSource["inReplyTo"]);
+            $$parsedSource["inReplyTo"] = $$createField28_0($$parsedSource["inReplyTo"]);
         }
         if ("references" in $$parsedSource) {
-            $$parsedSource["references"] = $$createField28_0($$parsedSource["references"]);
+            $$parsedSource["references"] = $$createField29_0($$parsedSource["references"]);
         }
         if ("remoteHosts" in $$parsedSource) {
-            $$parsedSource["remoteHosts"] = $$createField37_0($$parsedSource["remoteHosts"]);
+            $$parsedSource["remoteHosts"] = $$createField39_0($$parsedSource["remoteHosts"]);
         }
         if ("trackingPixels" in $$parsedSource) {
-            $$parsedSource["trackingPixels"] = $$createField38_0($$parsedSource["trackingPixels"]);
+            $$parsedSource["trackingPixels"] = $$createField40_0($$parsedSource["trackingPixels"]);
         }
         if ("attachments" in $$parsedSource) {
-            $$parsedSource["attachments"] = $$createField39_0($$parsedSource["attachments"]);
+            $$parsedSource["attachments"] = $$createField41_0($$parsedSource["attachments"]);
         }
         if ("phishing" in $$parsedSource) {
-            $$parsedSource["phishing"] = $$createField40_0($$parsedSource["phishing"]);
+            $$parsedSource["phishing"] = $$createField42_0($$parsedSource["phishing"]);
         }
         if ("encryption" in $$parsedSource) {
-            $$parsedSource["encryption"] = $$createField42_0($$parsedSource["encryption"]);
+            $$parsedSource["encryption"] = $$createField44_0($$parsedSource["encryption"]);
         }
         if ("unsubscribe" in $$parsedSource) {
-            $$parsedSource["unsubscribe"] = $$createField43_0($$parsedSource["unsubscribe"]);
+            $$parsedSource["unsubscribe"] = $$createField45_0($$parsedSource["unsubscribe"]);
         }
         if ("replyIds" in $$parsedSource) {
-            $$parsedSource["replyIds"] = $$createField45_0($$parsedSource["replyIds"]);
+            $$parsedSource["replyIds"] = $$createField47_0($$parsedSource["replyIds"]);
         }
         if ("forwardIds" in $$parsedSource) {
-            $$parsedSource["forwardIds"] = $$createField46_0($$parsedSource["forwardIds"]);
+            $$parsedSource["forwardIds"] = $$createField48_0($$parsedSource["forwardIds"]);
         }
         return new MessageDetailDTO($$parsedSource as Partial<MessageDetailDTO>);
     }
@@ -7785,7 +8017,7 @@ export class MessageIDsDTO {
      * Creates a new MessageIDsDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): MessageIDsDTO {
-        const $$createField0_0 = $$createType14;
+        const $$createField0_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ids" in $$parsedSource) {
             $$parsedSource["ids"] = $$createField0_0($$parsedSource["ids"]);
@@ -7836,8 +8068,8 @@ export class MessageListDTO {
      * Creates a new MessageListDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): MessageListDTO {
-        const $$createField0_0 = $$createType107;
-        const $$createField3_0 = $$createType107;
+        const $$createField0_0 = $$createType108;
+        const $$createField3_0 = $$createType108;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("messages" in $$parsedSource) {
             $$parsedSource["messages"] = $$createField0_0($$parsedSource["messages"]);
@@ -7909,8 +8141,8 @@ export class MessageScanDTO {
      * Creates a new MessageScanDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): MessageScanDTO {
-        const $$createField0_0 = $$createType109;
-        const $$createField1_0 = $$createType111;
+        const $$createField0_0 = $$createType110;
+        const $$createField1_0 = $$createType112;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("links" in $$parsedSource) {
             $$parsedSource["links"] = $$createField0_0($$parsedSource["links"]);
@@ -7984,6 +8216,11 @@ export class MessageSummaryDTO {
     "pinned": boolean;
     "muted": boolean;
     "hasNote": boolean;
+
+    /**
+     * Code is the one-time code the message carries, empty for most mail.
+     */
+    "code": string;
 
     /** Creates a new MessageSummaryDTO instance. */
     constructor($$source: Partial<MessageSummaryDTO> = {}) {
@@ -8065,6 +8302,9 @@ export class MessageSummaryDTO {
         if (!("hasNote" in $$source)) {
             this["hasNote"] = false;
         }
+        if (!("code" in $$source)) {
+            this["code"] = "";
+        }
 
         Object.assign(this, $$source);
     }
@@ -8073,7 +8313,7 @@ export class MessageSummaryDTO {
      * Creates a new MessageSummaryDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): MessageSummaryDTO {
-        const $$createField19_0 = $$createType98;
+        const $$createField19_0 = $$createType99;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("smime" in $$parsedSource) {
             $$parsedSource["smime"] = $$createField19_0($$parsedSource["smime"]);
@@ -8394,7 +8634,7 @@ export class OutboxCancelDTO {
      * Creates a new OutboxCancelDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): OutboxCancelDTO {
-        const $$createField1_0 = $$createType34;
+        const $$createField1_0 = $$createType35;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("request" in $$parsedSource) {
             $$parsedSource["request"] = $$createField1_0($$parsedSource["request"]);
@@ -8434,7 +8674,7 @@ export class OutboxEditDTO {
      * Creates a new OutboxEditDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): OutboxEditDTO {
-        const $$createField1_0 = $$createType34;
+        const $$createField1_0 = $$createType35;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("request" in $$parsedSource) {
             $$parsedSource["request"] = $$createField1_0($$parsedSource["request"]);
@@ -8888,11 +9128,11 @@ export class PassportDTO {
      * Creates a new PassportDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): PassportDTO {
-        const $$createField11_0 = $$createType113;
-        const $$createField12_0 = $$createType115;
+        const $$createField11_0 = $$createType114;
+        const $$createField12_0 = $$createType116;
         const $$createField15_0 = $$createType0;
-        const $$createField16_0 = $$createType116;
-        const $$createField17_0 = $$createType101;
+        const $$createField16_0 = $$createType117;
+        const $$createField17_0 = $$createType102;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("changes" in $$parsedSource) {
             $$parsedSource["changes"] = $$createField11_0($$parsedSource["changes"]);
@@ -9104,7 +9344,7 @@ export class PendingMailtoDTO {
      * Creates a new PendingMailtoDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): PendingMailtoDTO {
-        const $$createField1_0 = $$createType117;
+        const $$createField1_0 = $$createType118;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("draft" in $$parsedSource) {
             $$parsedSource["draft"] = $$createField1_0($$parsedSource["draft"]);
@@ -9136,7 +9376,7 @@ export class PhishingDTO {
      * Creates a new PhishingDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): PhishingDTO {
-        const $$createField1_0 = $$createType119;
+        const $$createField1_0 = $$createType120;
         const $$createField2_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("signals" in $$parsedSource) {
@@ -9208,7 +9448,7 @@ export class PlacedScriptDTO {
      * Creates a new PlacedScriptDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): PlacedScriptDTO {
-        const $$createField3_0 = $$createType120;
+        const $$createField3_0 = $$createType121;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("options" in $$parsedSource) {
             $$parsedSource["options"] = $$createField3_0($$parsedSource["options"]);
@@ -9275,7 +9515,7 @@ export class PrepAttendeeDTO {
      * Creates a new PrepAttendeeDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): PrepAttendeeDTO {
-        const $$createField6_0 = $$createType121;
+        const $$createField6_0 = $$createType122;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("contact" in $$parsedSource) {
             $$parsedSource["contact"] = $$createField6_0($$parsedSource["contact"]);
@@ -9405,7 +9645,7 @@ export class PrepThreadDTO {
      */
     static createFrom($$source: any = {}): PrepThreadDTO {
         const $$createField4_0 = $$createType0;
-        const $$createField6_0 = $$createType106;
+        const $$createField6_0 = $$createType107;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("people" in $$parsedSource) {
             $$parsedSource["people"] = $$createField4_0($$parsedSource["people"]);
@@ -9414,6 +9654,42 @@ export class PrepThreadDTO {
             $$parsedSource["message"] = $$createField6_0($$parsedSource["message"]);
         }
         return new PrepThreadDTO($$parsedSource as Partial<PrepThreadDTO>);
+    }
+}
+
+/**
+ * PrivacyDayDTO is what the mail of one local day, YYYY-MM-DD, tried.
+ */
+export class PrivacyDayDTO {
+    "day": string;
+    "pixels": number;
+    "links": number;
+    "receipts": number;
+
+    /** Creates a new PrivacyDayDTO instance. */
+    constructor($$source: Partial<PrivacyDayDTO> = {}) {
+        if (!("day" in $$source)) {
+            this["day"] = "";
+        }
+        if (!("pixels" in $$source)) {
+            this["pixels"] = 0;
+        }
+        if (!("links" in $$source)) {
+            this["links"] = 0;
+        }
+        if (!("receipts" in $$source)) {
+            this["receipts"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new PrivacyDayDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): PrivacyDayDTO {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new PrivacyDayDTO($$parsedSource as Partial<PrivacyDayDTO>);
     }
 }
 
@@ -9437,6 +9713,12 @@ export class PrivacyReportDTO {
     "senders": number;
     "rows": PrivacySenderDTO[];
 
+    /**
+     * Days holds the counters per local day, oldest first, leaving out days
+     * without counted mail.
+     */
+    "days": PrivacyDayDTO[];
+
     /** Creates a new PrivacyReportDTO instance. */
     constructor($$source: Partial<PrivacyReportDTO> = {}) {
         if (!("counting" in $$source)) {
@@ -9457,6 +9739,9 @@ export class PrivacyReportDTO {
         if (!("rows" in $$source)) {
             this["rows"] = [];
         }
+        if (!("days" in $$source)) {
+            this["days"] = [];
+        }
 
         Object.assign(this, $$source);
     }
@@ -9465,10 +9750,14 @@ export class PrivacyReportDTO {
      * Creates a new PrivacyReportDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): PrivacyReportDTO {
-        const $$createField5_0 = $$createType123;
+        const $$createField5_0 = $$createType124;
+        const $$createField6_0 = $$createType126;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("rows" in $$parsedSource) {
             $$parsedSource["rows"] = $$createField5_0($$parsedSource["rows"]);
+        }
+        if ("days" in $$parsedSource) {
+            $$parsedSource["days"] = $$createField6_0($$parsedSource["days"]);
         }
         return new PrivacyReportDTO($$parsedSource as Partial<PrivacyReportDTO>);
     }
@@ -9534,7 +9823,7 @@ export class PrivacySenderDTO {
      */
     static createFrom($$source: any = {}): PrivacySenderDTO {
         const $$createField8_0 = $$createType0;
-        const $$createField9_0 = $$createType125;
+        const $$createField9_0 = $$createType128;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("companies" in $$parsedSource) {
             $$parsedSource["companies"] = $$createField8_0($$parsedSource["companies"]);
@@ -9623,7 +9912,7 @@ export class ProfileDTO {
      * Creates a new ProfileDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ProfileDTO {
-        const $$createField9_0 = $$createType14;
+        const $$createField9_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("accountIds" in $$parsedSource) {
             $$parsedSource["accountIds"] = $$createField9_0($$parsedSource["accountIds"]);
@@ -9688,7 +9977,7 @@ export class ProfileRequest {
      * Creates a new ProfileRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): ProfileRequest {
-        const $$createField3_0 = $$createType14;
+        const $$createField3_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("accountIds" in $$parsedSource) {
             $$parsedSource["accountIds"] = $$createField3_0($$parsedSource["accountIds"]);
@@ -9725,9 +10014,9 @@ export class ProjectBoardDTO {
      * Creates a new ProjectBoardDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ProjectBoardDTO {
-        const $$createField0_0 = $$createType126;
-        const $$createField1_0 = $$createType128;
-        const $$createField2_0 = $$createType130;
+        const $$createField0_0 = $$createType129;
+        const $$createField1_0 = $$createType131;
+        const $$createField2_0 = $$createType133;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("project" in $$parsedSource) {
             $$parsedSource["project"] = $$createField0_0($$parsedSource["project"]);
@@ -9796,7 +10085,7 @@ export class ProjectCardDTO {
      * Creates a new ProjectCardDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ProjectCardDTO {
-        const $$createField0_0 = $$createType93;
+        const $$createField0_0 = $$createType94;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("task" in $$parsedSource) {
             $$parsedSource["task"] = $$createField0_0($$parsedSource["task"]);
@@ -10046,7 +10335,7 @@ export class ProjectDTO {
      * Creates a new ProjectDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ProjectDTO {
-        const $$createField22_0 = $$createType132;
+        const $$createField22_0 = $$createType135;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("people" in $$parsedSource) {
             $$parsedSource["people"] = $$createField22_0($$parsedSource["people"]);
@@ -10239,7 +10528,7 @@ export class ProjectMoveResultDTO {
      * Creates a new ProjectMoveResultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ProjectMoveResultDTO {
-        const $$createField0_0 = $$createType129;
+        const $$createField0_0 = $$createType132;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("card" in $$parsedSource) {
             $$parsedSource["card"] = $$createField0_0($$parsedSource["card"]);
@@ -10377,7 +10666,7 @@ export class ProjectRequest {
      * Creates a new ProjectRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): ProjectRequest {
-        const $$createField9_0 = $$createType134;
+        const $$createField9_0 = $$createType137;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("columns" in $$parsedSource) {
             $$parsedSource["columns"] = $$createField9_0($$parsedSource["columns"]);
@@ -10453,8 +10742,8 @@ export class ProjectVaultNotesDTO {
      * Creates a new ProjectVaultNotesDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ProjectVaultNotesDTO {
-        const $$createField1_0 = $$createType136;
-        const $$createField2_0 = $$createType136;
+        const $$createField1_0 = $$createType139;
+        const $$createField2_0 = $$createType139;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("notes" in $$parsedSource) {
             $$parsedSource["notes"] = $$createField1_0($$parsedSource["notes"]);
@@ -10746,7 +11035,7 @@ export class PromiseSettingsDTO {
      * Creates a new PromiseSettingsDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): PromiseSettingsDTO {
-        const $$createField4_0 = $$createType138;
+        const $$createField4_0 = $$createType141;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("accounts" in $$parsedSource) {
             $$parsedSource["accounts"] = $$createField4_0($$parsedSource["accounts"]);
@@ -10824,7 +11113,7 @@ export class ProtectionStatusDTO {
      * Creates a new ProtectionStatusDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ProtectionStatusDTO {
-        const $$createField3_0 = $$createType140;
+        const $$createField3_0 = $$createType143;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("recipients" in $$parsedSource) {
             $$parsedSource["recipients"] = $$createField3_0($$parsedSource["recipients"]);
@@ -11317,7 +11606,7 @@ export class SaveThemeRequest {
      * Creates a new SaveThemeRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): SaveThemeRequest {
-        const $$createField5_0 = $$createType141;
+        const $$createField5_0 = $$createType144;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tokens" in $$parsedSource) {
             $$parsedSource["tokens"] = $$createField5_0($$parsedSource["tokens"]);
@@ -11459,13 +11748,13 @@ export class ScriptDTO {
      * Creates a new ScriptDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ScriptDTO {
-        const $$createField6_0 = $$createType142;
+        const $$createField6_0 = $$createType145;
         const $$createField7_0 = $$createType0;
         const $$createField8_0 = $$createType0;
-        const $$createField11_0 = $$createType144;
-        const $$createField12_0 = $$createType120;
+        const $$createField11_0 = $$createType147;
+        const $$createField12_0 = $$createType121;
         const $$createField15_0 = $$createType0;
-        const $$createField16_0 = $$createType146;
+        const $$createField16_0 = $$createType149;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("trigger" in $$parsedSource) {
             $$parsedSource["trigger"] = $$createField6_0($$parsedSource["trigger"]);
@@ -11560,8 +11849,8 @@ export class ScriptFileDTO {
      * Creates a new ScriptFileDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ScriptFileDTO {
-        const $$createField0_0 = $$createType147;
-        const $$createField1_0 = $$createType149;
+        const $$createField0_0 = $$createType150;
+        const $$createField1_0 = $$createType152;
         const $$createField4_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("script" in $$parsedSource) {
@@ -11633,9 +11922,9 @@ export class ScriptInput {
      * Creates a new ScriptInput instance from a string or object.
      */
     static createFrom($$source: any = {}): ScriptInput {
-        const $$createField5_0 = $$createType142;
+        const $$createField5_0 = $$createType145;
         const $$createField6_0 = $$createType0;
-        const $$createField7_0 = $$createType144;
+        const $$createField7_0 = $$createType147;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("trigger" in $$parsedSource) {
             $$parsedSource["trigger"] = $$createField5_0($$parsedSource["trigger"]);
@@ -11775,7 +12064,7 @@ export class ScriptLibraryNoteDTO {
      * Creates a new ScriptLibraryNoteDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ScriptLibraryNoteDTO {
-        const $$createField5_0 = $$createType151;
+        const $$createField5_0 = $$createType154;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("diff" in $$parsedSource) {
             $$parsedSource["diff"] = $$createField5_0($$parsedSource["diff"]);
@@ -11808,8 +12097,8 @@ export class ScriptLibrarySavedDTO {
      * Creates a new ScriptLibrarySavedDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ScriptLibrarySavedDTO {
-        const $$createField0_0 = $$createType148;
-        const $$createField1_0 = $$createType153;
+        const $$createField0_0 = $$createType151;
+        const $$createField1_0 = $$createType156;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("library" in $$parsedSource) {
             $$parsedSource["library"] = $$createField0_0($$parsedSource["library"]);
@@ -11892,7 +12181,7 @@ export class ScriptProposalDTO {
      * Creates a new ScriptProposalDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ScriptProposalDTO {
-        const $$createField3_0 = $$createType151;
+        const $$createField3_0 = $$createType154;
         const $$createField4_0 = $$createType0;
         const $$createField5_0 = $$createType0;
         const $$createField7_0 = $$createType0;
@@ -12062,8 +12351,8 @@ export class ScriptRunDTO {
      * Creates a new ScriptRunDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ScriptRunDTO {
-        const $$createField10_0 = $$createType155;
-        const $$createField16_0 = $$createType14;
+        const $$createField10_0 = $$createType158;
+        const $$createField16_0 = $$createType3;
         const $$createField20_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("steps" in $$parsedSource) {
@@ -12102,7 +12391,7 @@ export class ScriptTriggerDTO {
      * Creates a new ScriptTriggerDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ScriptTriggerDTO {
-        const $$createField1_0 = $$createType120;
+        const $$createField1_0 = $$createType121;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("params" in $$parsedSource) {
             $$parsedSource["params"] = $$createField1_0($$parsedSource["params"]);
@@ -12270,7 +12559,7 @@ export class SearchResultDTO {
      * Creates a new SearchResultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): SearchResultDTO {
-        const $$createField0_0 = $$createType107;
+        const $$createField0_0 = $$createType108;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("messages" in $$parsedSource) {
             $$parsedSource["messages"] = $$createField0_0($$parsedSource["messages"]);
@@ -12328,8 +12617,8 @@ export class SenderOverviewDTO {
      * Creates a new SenderOverviewDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): SenderOverviewDTO {
-        const $$createField4_0 = $$createType107;
-        const $$createField5_0 = $$createType3;
+        const $$createField4_0 = $$createType108;
+        const $$createField5_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("recent" in $$parsedSource) {
             $$parsedSource["recent"] = $$createField4_0($$parsedSource["recent"]);
@@ -12446,8 +12735,8 @@ export class ShieldDTO {
      * Creates a new ShieldDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ShieldDTO {
-        const $$createField3_0 = $$createType157;
-        const $$createField4_0 = $$createType125;
+        const $$createField3_0 = $$createType160;
+        const $$createField4_0 = $$createType128;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField3_0($$parsedSource["items"]);
@@ -12653,7 +12942,7 @@ export class SieveSaveDTO {
      * Creates a new SieveSaveDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): SieveSaveDTO {
-        const $$createField0_0 = $$createType158;
+        const $$createField0_0 = $$createType161;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("state" in $$parsedSource) {
             $$parsedSource["state"] = $$createField0_0($$parsedSource["state"]);
@@ -12777,8 +13066,8 @@ export class SieveStateDTO {
      * Creates a new SieveStateDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): SieveStateDTO {
-        const $$createField8_0 = $$createType159;
-        const $$createField13_0 = $$createType160;
+        const $$createField8_0 = $$createType162;
+        const $$createField13_0 = $$createType163;
         const $$createField16_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("caps" in $$parsedSource) {
@@ -12989,6 +13278,41 @@ export class SplitTabDTO {
 }
 
 /**
+ * StorageUsageDTO is how much room Pelton's data takes and how much is left.
+ */
+export class StorageUsageDTO {
+    /**
+     * MailBytes is the data directory: database, search index, attachments.
+     */
+    "mailBytes": number;
+
+    /**
+     * FreeBytes is the space left on its volume, or -1 where it cannot be read.
+     */
+    "freeBytes": number;
+
+    /** Creates a new StorageUsageDTO instance. */
+    constructor($$source: Partial<StorageUsageDTO> = {}) {
+        if (!("mailBytes" in $$source)) {
+            this["mailBytes"] = 0;
+        }
+        if (!("freeBytes" in $$source)) {
+            this["freeBytes"] = 0;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new StorageUsageDTO instance from a string or object.
+     */
+    static createFrom($$source: any = {}): StorageUsageDTO {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new StorageUsageDTO($$parsedSource as Partial<StorageUsageDTO>);
+    }
+}
+
+/**
  * TaskContactDTO is a person a task is for or about.
  */
 export class TaskContactDTO {
@@ -13186,10 +13510,10 @@ export class TaskDTO {
      * Creates a new TaskDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): TaskDTO {
-        const $$createField17_0 = $$createType41;
+        const $$createField17_0 = $$createType42;
         const $$createField19_0 = $$createType0;
         const $$createField20_0 = $$createType0;
-        const $$createField21_0 = $$createType162;
+        const $$createField21_0 = $$createType165;
         const $$createField22_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("reminders" in $$parsedSource) {
@@ -13235,7 +13559,7 @@ export class TaskDeleteResultDTO {
      * Creates a new TaskDeleteResultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): TaskDeleteResultDTO {
-        const $$createField0_0 = $$createType164;
+        const $$createField0_0 = $$createType167;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("removed" in $$parsedSource) {
             $$parsedSource["removed"] = $$createField0_0($$parsedSource["removed"]);
@@ -13496,10 +13820,10 @@ export class TaskRequest {
      * Creates a new TaskRequest instance from a string or object.
      */
     static createFrom($$source: any = {}): TaskRequest {
-        const $$createField13_0 = $$createType41;
+        const $$createField13_0 = $$createType42;
         const $$createField15_0 = $$createType0;
         const $$createField16_0 = $$createType0;
-        const $$createField17_0 = $$createType162;
+        const $$createField17_0 = $$createType165;
         const $$createField18_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("reminders" in $$parsedSource) {
@@ -13561,8 +13885,8 @@ export class TaskSaveResultDTO {
      * Creates a new TaskSaveResultDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): TaskSaveResultDTO {
-        const $$createField0_0 = $$createType93;
-        const $$createField3_0 = $$createType93;
+        const $$createField0_0 = $$createType94;
+        const $$createField3_0 = $$createType94;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("task" in $$parsedSource) {
             $$parsedSource["task"] = $$createField0_0($$parsedSource["task"]);
@@ -13783,8 +14107,8 @@ export class ThemeApplyDTO {
      * Creates a new ThemeApplyDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ThemeApplyDTO {
-        const $$createField2_0 = $$createType141;
-        const $$createField4_0 = $$createType141;
+        const $$createField2_0 = $$createType144;
+        const $$createField4_0 = $$createType144;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tokens" in $$parsedSource) {
             $$parsedSource["tokens"] = $$createField2_0($$parsedSource["tokens"]);
@@ -13841,7 +14165,7 @@ export class ThemeDraftDTO {
      * Creates a new ThemeDraftDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ThemeDraftDTO {
-        const $$createField5_0 = $$createType141;
+        const $$createField5_0 = $$createType144;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tokens" in $$parsedSource) {
             $$parsedSource["tokens"] = $$createField5_0($$parsedSource["tokens"]);
@@ -13913,8 +14237,8 @@ export class ThemeImportPreviewDTO {
      * Creates a new ThemeImportPreviewDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ThemeImportPreviewDTO {
-        const $$createField2_0 = $$createType165;
-        const $$createField3_0 = $$createType167;
+        const $$createField2_0 = $$createType168;
+        const $$createField3_0 = $$createType170;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("info" in $$parsedSource) {
             $$parsedSource["info"] = $$createField2_0($$parsedSource["info"]);
@@ -14040,7 +14364,7 @@ export class ThreadDTO {
      * Creates a new ThreadDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ThreadDTO {
-        const $$createField1_0 = $$createType169;
+        const $$createField1_0 = $$createType172;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("messages" in $$parsedSource) {
             $$parsedSource["messages"] = $$createField1_0($$parsedSource["messages"]);
@@ -14081,8 +14405,8 @@ export class ThreadListDTO {
      * Creates a new ThreadListDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ThreadListDTO {
-        const $$createField0_0 = $$createType171;
-        const $$createField3_0 = $$createType171;
+        const $$createField0_0 = $$createType174;
+        const $$createField3_0 = $$createType174;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("threads" in $$parsedSource) {
             $$parsedSource["threads"] = $$createField0_0($$parsedSource["threads"]);
@@ -14155,6 +14479,11 @@ export class ThreadMessageDTO {
     "pinned": boolean;
     "muted": boolean;
     "hasNote": boolean;
+
+    /**
+     * Code is the one-time code the message carries, empty for most mail.
+     */
+    "code": string;
     "folderRole": string;
     "fromMe": boolean;
 
@@ -14238,6 +14567,9 @@ export class ThreadMessageDTO {
         if (!("hasNote" in $$source)) {
             this["hasNote"] = false;
         }
+        if (!("code" in $$source)) {
+            this["code"] = "";
+        }
         if (!("folderRole" in $$source)) {
             this["folderRole"] = "";
         }
@@ -14252,7 +14584,7 @@ export class ThreadMessageDTO {
      * Creates a new ThreadMessageDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ThreadMessageDTO {
-        const $$createField19_0 = $$createType98;
+        const $$createField19_0 = $$createType99;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("smime" in $$parsedSource) {
             $$parsedSource["smime"] = $$createField19_0($$parsedSource["smime"]);
@@ -14332,9 +14664,9 @@ export class ThreadSummaryDTO {
      * Creates a new ThreadSummaryDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ThreadSummaryDTO {
-        const $$createField1_0 = $$createType106;
+        const $$createField1_0 = $$createType107;
         const $$createField4_0 = $$createType0;
-        const $$createField9_0 = $$createType14;
+        const $$createField9_0 = $$createType3;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("head" in $$parsedSource) {
             $$parsedSource["head"] = $$createField1_0($$parsedSource["head"]);
@@ -14480,8 +14812,8 @@ export class ThunderbirdProfileDTO {
      * Creates a new ThunderbirdProfileDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): ThunderbirdProfileDTO {
-        const $$createField2_0 = $$createType173;
-        const $$createField3_0 = $$createType175;
+        const $$createField2_0 = $$createType176;
+        const $$createField3_0 = $$createType178;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("accounts" in $$parsedSource) {
             $$parsedSource["accounts"] = $$createField2_0($$parsedSource["accounts"]);
@@ -14768,7 +15100,7 @@ export class TimeBlockSettingsDTO {
      * Creates a new TimeBlockSettingsDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): TimeBlockSettingsDTO {
-        const $$createField3_0 = $$createType56;
+        const $$createField3_0 = $$createType57;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("workDays" in $$parsedSource) {
             $$parsedSource["workDays"] = $$createField3_0($$parsedSource["workDays"]);
@@ -15407,6 +15739,11 @@ export class UIPrefsDTO {
     "bodyFont": string;
 
     /**
+     * ComposeFont is the font new mail is written and sent in, "" for none.
+     */
+    "composeFont": string;
+
+    /**
      * UIFont and MonoFont override the interface and monospace font tokens.
      */
     "uiFont": string;
@@ -15432,6 +15769,12 @@ export class UIPrefsDTO {
     "notifyActionArchive": boolean;
     "notifyActionMarkRead": boolean;
     "notifyActionReply": boolean;
+
+    /**
+     * NotifyCodes announces a one-time code that has just arrived, with a
+     * button that copies it.
+     */
+    "notifyCodes": boolean;
 
     /**
      * CleanLinks removes tracking parameters and redirect wrappers from links
@@ -15967,6 +16310,9 @@ export class UIPrefsDTO {
         if (!("bodyFont" in $$source)) {
             this["bodyFont"] = "";
         }
+        if (!("composeFont" in $$source)) {
+            this["composeFont"] = "";
+        }
         if (!("uiFont" in $$source)) {
             this["uiFont"] = "";
         }
@@ -15987,6 +16333,9 @@ export class UIPrefsDTO {
         }
         if (!("notifyActionReply" in $$source)) {
             this["notifyActionReply"] = false;
+        }
+        if (!("notifyCodes" in $$source)) {
+            this["notifyCodes"] = false;
         }
         if (!("cleanLinks" in $$source)) {
             this["cleanLinks"] = false;
@@ -16522,7 +16871,7 @@ export class UserLocaleApplyDTO {
      * Creates a new UserLocaleApplyDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): UserLocaleApplyDTO {
-        const $$createField3_0 = $$createType141;
+        const $$createField3_0 = $$createType144;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("strings" in $$parsedSource) {
             $$parsedSource["strings"] = $$createField3_0($$parsedSource["strings"]);
@@ -16861,9 +17210,9 @@ export class VaultNoteDTO {
     static createFrom($$source: any = {}): VaultNoteDTO {
         const $$createField4_0 = $$createType0;
         const $$createField5_0 = $$createType0;
-        const $$createField6_0 = $$createType177;
-        const $$createField8_0 = $$createType179;
-        const $$createField9_0 = $$createType181;
+        const $$createField6_0 = $$createType180;
+        const $$createField8_0 = $$createType182;
+        const $$createField9_0 = $$createType184;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("tags" in $$parsedSource) {
             $$parsedSource["tags"] = $$createField4_0($$parsedSource["tags"]);
@@ -16911,7 +17260,7 @@ export class VaultOpDTO {
      * Creates a new VaultOpDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): VaultOpDTO {
-        const $$createField1_0 = $$createType141;
+        const $$createField1_0 = $$createType144;
         const $$createField2_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("moves" in $$parsedSource) {
@@ -17037,7 +17386,7 @@ export class VaultSnapshotDTO {
      * Creates a new VaultSnapshotDTO instance from a string or object.
      */
     static createFrom($$source: any = {}): VaultSnapshotDTO {
-        const $$createField2_0 = $$createType183;
+        const $$createField2_0 = $$createType186;
         const $$createField3_0 = $$createType0;
         const $$createField4_0 = $$createType0;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
@@ -17247,185 +17596,188 @@ export class VirusTotalConfigDTO {
 // Private type creation functions
 const $$createType0 = $Create.Array($Create.Any);
 const $$createType1 = AccountProxyDTO.createFrom;
-const $$createType2 = AttachmentEntryDTO.createFrom;
-const $$createType3 = $Create.Array($$createType2);
-const $$createType4 = VerdictDTO.createFrom;
-const $$createType5 = BusySpanDTO.createFrom;
-const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = KeySourcesDTO.createFrom;
-const $$createType8 = OwnKeyDTO.createFrom;
-const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = RecipientEncryptionDTO.createFrom;
+const $$createType2 = LockAuthResultDTO.createFrom;
+const $$createType3 = $Create.Array($Create.Any);
+const $$createType4 = AttachmentEntryDTO.createFrom;
+const $$createType5 = $Create.Array($$createType4);
+const $$createType6 = VerdictDTO.createFrom;
+const $$createType7 = BusySpanDTO.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = KeySourcesDTO.createFrom;
+const $$createType10 = OwnKeyDTO.createFrom;
 const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = ArchiveUndoDTO.createFrom;
+const $$createType12 = RecipientEncryptionDTO.createFrom;
 const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = $Create.Array($Create.Any);
-const $$createType15 = CLIPermissionDTO.createFrom;
-const $$createType16 = $Create.Array($$createType15);
-const $$createType17 = CLIInstallDirDTO.createFrom;
-const $$createType18 = $Create.Array($$createType17);
-const $$createType19 = DiscoveredCalendarDTO.createFrom;
-const $$createType20 = $Create.Array($$createType19);
-const $$createType21 = AddressDTO.createFrom;
-const $$createType22 = $Create.Array($$createType21);
-const $$createType23 = ComposeAttachment.createFrom;
-const $$createType24 = $Create.Array($$createType23);
-const $$createType25 = UntrustedCertDTO.createFrom;
-const $$createType26 = $Create.Array($$createType25);
-const $$createType27 = ContactDTO.createFrom;
-const $$createType28 = ContactValueDTO.createFrom;
-const $$createType29 = $Create.Array($$createType28);
-const $$createType30 = BlockProposalDTO.createFrom;
-const $$createType31 = $Create.Array($$createType30);
-const $$createType32 = DevLogLineDTO.createFrom;
-const $$createType33 = $Create.Array($$createType32);
-const $$createType34 = ComposeRequest.createFrom;
-const $$createType35 = $Create.Array($$createType27);
-const $$createType36 = DuplicateReasonDTO.createFrom;
-const $$createType37 = $Create.Array($$createType36);
-const $$createType38 = DuplicateGroupDTO.createFrom;
-const $$createType39 = $Create.Array($$createType38);
-const $$createType40 = ReminderDTO.createFrom;
-const $$createType41 = $Create.Array($$createType40);
-const $$createType42 = AttendeeDTO.createFrom;
-const $$createType43 = $Create.Array($$createType42);
-const $$createType44 = EventRequest.createFrom;
-const $$createType45 = $Create.Array($$createType44);
-const $$createType46 = EventDTO.createFrom;
-const $$createType47 = FeedEnclosureDTO.createFrom;
-const $$createType48 = $Create.Array($$createType47);
-const $$createType49 = TrackingPixelDTO.createFrom;
-const $$createType50 = $Create.Array($$createType49);
-const $$createType51 = FeedFolderDTO.createFrom;
-const $$createType52 = $Create.Array($$createType51);
-const $$createType53 = FeedDTO.createFrom;
-const $$createType54 = $Create.Array($$createType53);
-const $$createType55 = FeedCountsDTO.createFrom;
-const $$createType56 = $Create.Array($Create.Any);
-const $$createType57 = AttendeeFreeBusyDTO.createFrom;
-const $$createType58 = $Create.Array($$createType57);
-const $$createType59 = ImportAccountDTO.createFrom;
-const $$createType60 = $Create.Array($$createType59);
-const $$createType61 = ImportFolderDTO.createFrom;
-const $$createType62 = $Create.Array($$createType61);
-const $$createType63 = ImportPartDTO.createFrom;
-const $$createType64 = $Create.Array($$createType63);
-const $$createType65 = ImportFilterDTO.createFrom;
-const $$createType66 = $Create.Array($$createType65);
-const $$createType67 = mailimport$0.Notice.createFrom;
-const $$createType68 = $Create.Array($$createType67);
-const $$createType69 = mailimport$0.Plan.createFrom;
-const $$createType70 = mailimport$0.RunProgress.createFrom;
-const $$createType71 = mailimport$0.Report.createFrom;
-const $$createType72 = InsightsFolderDTO.createFrom;
-const $$createType73 = $Create.Array($$createType72);
-const $$createType74 = InsightsSenderDTO.createFrom;
-const $$createType75 = $Create.Array($$createType74);
-const $$createType76 = InsightsReplyDTO.createFrom;
-const $$createType77 = InsightsAccountDTO.createFrom;
-const $$createType78 = $Create.Array($$createType77);
-const $$createType79 = InsightsAttachmentDTO.createFrom;
-const $$createType80 = $Create.Array($$createType79);
-const $$createType81 = InsightsDayDTO.createFrom;
-const $$createType82 = $Create.Array($$createType81);
-const $$createType83 = InsightsHourDTO.createFrom;
-const $$createType84 = $Create.Array($$createType83);
-const $$createType85 = MailVaultMemberDTO.createFrom;
-const $$createType86 = $Create.Array($$createType85);
-const $$createType87 = JoinLinkDTO.createFrom;
-const $$createType88 = $Create.Nullable($$createType87);
-const $$createType89 = PrepAttendeeDTO.createFrom;
-const $$createType90 = $Create.Array($$createType89);
-const $$createType91 = PrepThreadDTO.createFrom;
-const $$createType92 = $Create.Array($$createType91);
-const $$createType93 = TaskDTO.createFrom;
-const $$createType94 = $Create.Array($$createType93);
-const $$createType95 = PrepMeetingDTO.createFrom;
-const $$createType96 = $Create.Array($$createType95);
-const $$createType97 = $Create.Map($Create.Any, $Create.Any);
-const $$createType98 = SMIMEDTO.createFrom;
-const $$createType99 = AttachmentDTO.createFrom;
-const $$createType100 = $Create.Array($$createType99);
-const $$createType101 = PhishingDTO.createFrom;
-const $$createType102 = MessageEncryptionDTO.createFrom;
-const $$createType103 = $Create.Nullable($$createType102);
-const $$createType104 = UnsubscribeDTO.createFrom;
-const $$createType105 = $Create.Nullable($$createType104);
-const $$createType106 = MessageSummaryDTO.createFrom;
-const $$createType107 = $Create.Array($$createType106);
-const $$createType108 = LinkVerdictDTO.createFrom;
-const $$createType109 = $Create.Array($$createType108);
-const $$createType110 = AttachmentVerdictDTO.createFrom;
-const $$createType111 = $Create.Array($$createType110);
-const $$createType112 = PassportChangeDTO.createFrom;
-const $$createType113 = $Create.Array($$createType112);
-const $$createType114 = PassportLookalikeDTO.createFrom;
-const $$createType115 = $Create.Nullable($$createType114);
-const $$createType116 = PassportEvidenceDTO.createFrom;
-const $$createType117 = MailtoDraft.createFrom;
-const $$createType118 = PhishingSignalDTO.createFrom;
-const $$createType119 = $Create.Array($$createType118);
-const $$createType120 = $Create.Map($Create.Any, $Create.Any);
-const $$createType121 = $Create.Nullable($$createType27);
-const $$createType122 = PrivacySenderDTO.createFrom;
-const $$createType123 = $Create.Array($$createType122);
-const $$createType124 = ShieldUnsubDTO.createFrom;
-const $$createType125 = $Create.Nullable($$createType124);
-const $$createType126 = ProjectDTO.createFrom;
-const $$createType127 = ProjectColumnDTO.createFrom;
-const $$createType128 = $Create.Array($$createType127);
-const $$createType129 = ProjectCardDTO.createFrom;
-const $$createType130 = $Create.Array($$createType129);
-const $$createType131 = ProjectPersonDTO.createFrom;
-const $$createType132 = $Create.Array($$createType131);
-const $$createType133 = ProjectColumnRequest.createFrom;
-const $$createType134 = $Create.Array($$createType133);
-const $$createType135 = ProjectVaultNoteDTO.createFrom;
-const $$createType136 = $Create.Array($$createType135);
-const $$createType137 = PromiseAccountDTO.createFrom;
-const $$createType138 = $Create.Array($$createType137);
-const $$createType139 = RecipientKeyDTO.createFrom;
-const $$createType140 = $Create.Array($$createType139);
-const $$createType141 = $Create.Map($Create.Any, $Create.Any);
-const $$createType142 = ScriptTriggerDTO.createFrom;
-const $$createType143 = scripting$0.Param.createFrom;
-const $$createType144 = $Create.Array($$createType143);
-const $$createType145 = scripting$0.PlacementConfig.createFrom;
-const $$createType146 = $Create.Array($$createType145);
-const $$createType147 = ScriptDTO.createFrom;
-const $$createType148 = ScriptLibraryDTO.createFrom;
-const $$createType149 = $Create.Nullable($$createType148);
-const $$createType150 = ScriptDiffLineDTO.createFrom;
-const $$createType151 = $Create.Array($$createType150);
-const $$createType152 = ScriptRefDTO.createFrom;
-const $$createType153 = $Create.Array($$createType152);
-const $$createType154 = scripting$0.Step.createFrom;
-const $$createType155 = $Create.Array($$createType154);
-const $$createType156 = ShieldItemDTO.createFrom;
-const $$createType157 = $Create.Array($$createType156);
-const $$createType158 = SieveStateDTO.createFrom;
-const $$createType159 = SieveCapsDTO.createFrom;
-const $$createType160 = sieve$0.Script.createFrom;
-const $$createType161 = TaskContactDTO.createFrom;
-const $$createType162 = $Create.Array($$createType161);
-const $$createType163 = RemovedTaskDTO.createFrom;
-const $$createType164 = $Create.Array($$createType163);
-const $$createType165 = ThemeInfoDTO.createFrom;
-const $$createType166 = themepack$0.CSSFile.createFrom;
+const $$createType14 = ArchiveUndoDTO.createFrom;
+const $$createType15 = $Create.Array($$createType14);
+const $$createType16 = CLIPermissionDTO.createFrom;
+const $$createType17 = $Create.Array($$createType16);
+const $$createType18 = CLIInstallDirDTO.createFrom;
+const $$createType19 = $Create.Array($$createType18);
+const $$createType20 = DiscoveredCalendarDTO.createFrom;
+const $$createType21 = $Create.Array($$createType20);
+const $$createType22 = AddressDTO.createFrom;
+const $$createType23 = $Create.Array($$createType22);
+const $$createType24 = ComposeAttachment.createFrom;
+const $$createType25 = $Create.Array($$createType24);
+const $$createType26 = UntrustedCertDTO.createFrom;
+const $$createType27 = $Create.Array($$createType26);
+const $$createType28 = ContactDTO.createFrom;
+const $$createType29 = ContactValueDTO.createFrom;
+const $$createType30 = $Create.Array($$createType29);
+const $$createType31 = BlockProposalDTO.createFrom;
+const $$createType32 = $Create.Array($$createType31);
+const $$createType33 = DevLogLineDTO.createFrom;
+const $$createType34 = $Create.Array($$createType33);
+const $$createType35 = ComposeRequest.createFrom;
+const $$createType36 = $Create.Array($$createType28);
+const $$createType37 = DuplicateReasonDTO.createFrom;
+const $$createType38 = $Create.Array($$createType37);
+const $$createType39 = DuplicateGroupDTO.createFrom;
+const $$createType40 = $Create.Array($$createType39);
+const $$createType41 = ReminderDTO.createFrom;
+const $$createType42 = $Create.Array($$createType41);
+const $$createType43 = AttendeeDTO.createFrom;
+const $$createType44 = $Create.Array($$createType43);
+const $$createType45 = EventRequest.createFrom;
+const $$createType46 = $Create.Array($$createType45);
+const $$createType47 = EventDTO.createFrom;
+const $$createType48 = FeedEnclosureDTO.createFrom;
+const $$createType49 = $Create.Array($$createType48);
+const $$createType50 = TrackingPixelDTO.createFrom;
+const $$createType51 = $Create.Array($$createType50);
+const $$createType52 = FeedFolderDTO.createFrom;
+const $$createType53 = $Create.Array($$createType52);
+const $$createType54 = FeedDTO.createFrom;
+const $$createType55 = $Create.Array($$createType54);
+const $$createType56 = FeedCountsDTO.createFrom;
+const $$createType57 = $Create.Array($Create.Any);
+const $$createType58 = AttendeeFreeBusyDTO.createFrom;
+const $$createType59 = $Create.Array($$createType58);
+const $$createType60 = ImportAccountDTO.createFrom;
+const $$createType61 = $Create.Array($$createType60);
+const $$createType62 = ImportFolderDTO.createFrom;
+const $$createType63 = $Create.Array($$createType62);
+const $$createType64 = ImportPartDTO.createFrom;
+const $$createType65 = $Create.Array($$createType64);
+const $$createType66 = ImportFilterDTO.createFrom;
+const $$createType67 = $Create.Array($$createType66);
+const $$createType68 = mailimport$0.Notice.createFrom;
+const $$createType69 = $Create.Array($$createType68);
+const $$createType70 = mailimport$0.Plan.createFrom;
+const $$createType71 = mailimport$0.RunProgress.createFrom;
+const $$createType72 = mailimport$0.Report.createFrom;
+const $$createType73 = InsightsFolderDTO.createFrom;
+const $$createType74 = $Create.Array($$createType73);
+const $$createType75 = InsightsSenderDTO.createFrom;
+const $$createType76 = $Create.Array($$createType75);
+const $$createType77 = InsightsReplyDTO.createFrom;
+const $$createType78 = InsightsAccountDTO.createFrom;
+const $$createType79 = $Create.Array($$createType78);
+const $$createType80 = InsightsAttachmentDTO.createFrom;
+const $$createType81 = $Create.Array($$createType80);
+const $$createType82 = InsightsDayDTO.createFrom;
+const $$createType83 = $Create.Array($$createType82);
+const $$createType84 = InsightsHourDTO.createFrom;
+const $$createType85 = $Create.Array($$createType84);
+const $$createType86 = MailVaultMemberDTO.createFrom;
+const $$createType87 = $Create.Array($$createType86);
+const $$createType88 = JoinLinkDTO.createFrom;
+const $$createType89 = $Create.Nullable($$createType88);
+const $$createType90 = PrepAttendeeDTO.createFrom;
+const $$createType91 = $Create.Array($$createType90);
+const $$createType92 = PrepThreadDTO.createFrom;
+const $$createType93 = $Create.Array($$createType92);
+const $$createType94 = TaskDTO.createFrom;
+const $$createType95 = $Create.Array($$createType94);
+const $$createType96 = PrepMeetingDTO.createFrom;
+const $$createType97 = $Create.Array($$createType96);
+const $$createType98 = $Create.Map($Create.Any, $Create.Any);
+const $$createType99 = SMIMEDTO.createFrom;
+const $$createType100 = AttachmentDTO.createFrom;
+const $$createType101 = $Create.Array($$createType100);
+const $$createType102 = PhishingDTO.createFrom;
+const $$createType103 = MessageEncryptionDTO.createFrom;
+const $$createType104 = $Create.Nullable($$createType103);
+const $$createType105 = UnsubscribeDTO.createFrom;
+const $$createType106 = $Create.Nullable($$createType105);
+const $$createType107 = MessageSummaryDTO.createFrom;
+const $$createType108 = $Create.Array($$createType107);
+const $$createType109 = LinkVerdictDTO.createFrom;
+const $$createType110 = $Create.Array($$createType109);
+const $$createType111 = AttachmentVerdictDTO.createFrom;
+const $$createType112 = $Create.Array($$createType111);
+const $$createType113 = PassportChangeDTO.createFrom;
+const $$createType114 = $Create.Array($$createType113);
+const $$createType115 = PassportLookalikeDTO.createFrom;
+const $$createType116 = $Create.Nullable($$createType115);
+const $$createType117 = PassportEvidenceDTO.createFrom;
+const $$createType118 = MailtoDraft.createFrom;
+const $$createType119 = PhishingSignalDTO.createFrom;
+const $$createType120 = $Create.Array($$createType119);
+const $$createType121 = $Create.Map($Create.Any, $Create.Any);
+const $$createType122 = $Create.Nullable($$createType28);
+const $$createType123 = PrivacySenderDTO.createFrom;
+const $$createType124 = $Create.Array($$createType123);
+const $$createType125 = PrivacyDayDTO.createFrom;
+const $$createType126 = $Create.Array($$createType125);
+const $$createType127 = ShieldUnsubDTO.createFrom;
+const $$createType128 = $Create.Nullable($$createType127);
+const $$createType129 = ProjectDTO.createFrom;
+const $$createType130 = ProjectColumnDTO.createFrom;
+const $$createType131 = $Create.Array($$createType130);
+const $$createType132 = ProjectCardDTO.createFrom;
+const $$createType133 = $Create.Array($$createType132);
+const $$createType134 = ProjectPersonDTO.createFrom;
+const $$createType135 = $Create.Array($$createType134);
+const $$createType136 = ProjectColumnRequest.createFrom;
+const $$createType137 = $Create.Array($$createType136);
+const $$createType138 = ProjectVaultNoteDTO.createFrom;
+const $$createType139 = $Create.Array($$createType138);
+const $$createType140 = PromiseAccountDTO.createFrom;
+const $$createType141 = $Create.Array($$createType140);
+const $$createType142 = RecipientKeyDTO.createFrom;
+const $$createType143 = $Create.Array($$createType142);
+const $$createType144 = $Create.Map($Create.Any, $Create.Any);
+const $$createType145 = ScriptTriggerDTO.createFrom;
+const $$createType146 = scripting$0.Param.createFrom;
+const $$createType147 = $Create.Array($$createType146);
+const $$createType148 = scripting$0.PlacementConfig.createFrom;
+const $$createType149 = $Create.Array($$createType148);
+const $$createType150 = ScriptDTO.createFrom;
+const $$createType151 = ScriptLibraryDTO.createFrom;
+const $$createType152 = $Create.Nullable($$createType151);
+const $$createType153 = ScriptDiffLineDTO.createFrom;
+const $$createType154 = $Create.Array($$createType153);
+const $$createType155 = ScriptRefDTO.createFrom;
+const $$createType156 = $Create.Array($$createType155);
+const $$createType157 = scripting$0.Step.createFrom;
+const $$createType158 = $Create.Array($$createType157);
+const $$createType159 = ShieldItemDTO.createFrom;
+const $$createType160 = $Create.Array($$createType159);
+const $$createType161 = SieveStateDTO.createFrom;
+const $$createType162 = SieveCapsDTO.createFrom;
+const $$createType163 = sieve$0.Script.createFrom;
+const $$createType164 = TaskContactDTO.createFrom;
+const $$createType165 = $Create.Array($$createType164);
+const $$createType166 = RemovedTaskDTO.createFrom;
 const $$createType167 = $Create.Array($$createType166);
-const $$createType168 = ThreadMessageDTO.createFrom;
-const $$createType169 = $Create.Array($$createType168);
-const $$createType170 = ThreadSummaryDTO.createFrom;
-const $$createType171 = $Create.Array($$createType170);
-const $$createType172 = ThunderbirdAccountDTO.createFrom;
-const $$createType173 = $Create.Array($$createType172);
-const $$createType174 = ThunderbirdFolderDTO.createFrom;
-const $$createType175 = $Create.Array($$createType174);
-const $$createType176 = VaultHeadingDTO.createFrom;
-const $$createType177 = $Create.Array($$createType176);
-const $$createType178 = VaultLinkDTO.createFrom;
-const $$createType179 = $Create.Array($$createType178);
-const $$createType180 = VaultPropDTO.createFrom;
-const $$createType181 = $Create.Array($$createType180);
-const $$createType182 = VaultNoteDTO.createFrom;
-const $$createType183 = $Create.Array($$createType182);
+const $$createType168 = ThemeInfoDTO.createFrom;
+const $$createType169 = themepack$0.CSSFile.createFrom;
+const $$createType170 = $Create.Array($$createType169);
+const $$createType171 = ThreadMessageDTO.createFrom;
+const $$createType172 = $Create.Array($$createType171);
+const $$createType173 = ThreadSummaryDTO.createFrom;
+const $$createType174 = $Create.Array($$createType173);
+const $$createType175 = ThunderbirdAccountDTO.createFrom;
+const $$createType176 = $Create.Array($$createType175);
+const $$createType177 = ThunderbirdFolderDTO.createFrom;
+const $$createType178 = $Create.Array($$createType177);
+const $$createType179 = VaultHeadingDTO.createFrom;
+const $$createType180 = $Create.Array($$createType179);
+const $$createType181 = VaultLinkDTO.createFrom;
+const $$createType182 = $Create.Array($$createType181);
+const $$createType183 = VaultPropDTO.createFrom;
+const $$createType184 = $Create.Array($$createType183);
+const $$createType185 = VaultNoteDTO.createFrom;
+const $$createType186 = $Create.Array($$createType185);

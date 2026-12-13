@@ -370,7 +370,12 @@ export async function loadMore(): Promise<void> {
     return
   }
   if (state.data.searching) {
-    await loadMoreSearch()
+    const spent = (state.data.exhausted ?? false) || (state.data.loadedHits ?? 0) >= state.data.total
+    if (spent && phoneSearch && state.data.hasOlder) {
+      await loadOlderSearch()
+    } else {
+      await loadMoreSearch()
+    }
     return
   }
   if (!currentSelection) {
@@ -578,6 +583,56 @@ function searchPage(
   })
 }
 
+// phoneSearch is set by the phone app: its searches list the newest mail first
+// unless another order was picked, and reach back to the server for older mail
+// once the stored mail runs out.
+let phoneSearch = false
+
+/** usePhoneSearch switches searches to the phone's defaults. */
+export function usePhoneSearch(): void {
+  phoneSearch = true
+}
+
+// loadOlderSearch fetches a batch of older mail from the server for the folder
+// being searched, then reads the hits that came with it.
+async function loadOlderSearch(): Promise<void> {
+  const active = currentSearch
+  const sel = currentSelection
+  const before = get(messageList).data
+  if (!active || !sel || !before || before.backfilling) {
+    return
+  }
+  messageList.update((s) => (s.data ? ready({ ...s.data, backfilling: true }) : s))
+  try {
+    const result = await fetchOlderMessages(sel)
+    let fresh: MessageSummary[] = []
+    let total = before.total
+    if (result.fetched > 0) {
+      // the search index takes the new mail in a moment after it is stored.
+      await new Promise((resolve) => setTimeout(resolve, 600))
+      const page = await searchPage(active.query, active.filter, before.total, active.sort)
+      fresh = page.messages
+      total = page.total
+    }
+    messageList.update((s) => {
+      if (!s.data || !s.data.searching || currentSearch !== active) {
+        return s
+      }
+      return ready({
+        ...s.data,
+        items: pinnedFirst(appendPage(s.data.items, fresh)),
+        total: Math.max(total, s.data.total),
+        loadedHits: Math.max(total, s.data.loadedHits ?? 0),
+        exhausted: true,
+        hasOlder: result.hasOlder,
+        backfilling: false,
+      })
+    })
+  } catch {
+    messageList.update((s) => (s.data ? ready({ ...s.data, backfilling: false, hasOlder: false }) : s))
+  }
+}
+
 // runSearch replaces the list with the first page of ranked search results for a
 // query and the structured chip constraints.
 export async function runSearch(query: string, filter: SearchFilter = emptyFilter): Promise<void> {
@@ -585,7 +640,8 @@ export async function runSearch(query: string, filter: SearchFilter = emptyFilte
   // fetched in it. Resolving it per page would let a preference change landing
   // mid-scroll page one order onto another.
   const kind = searchKind(query, datesActive(filter))
-  const sort = resolveSort(searchSortPref(get(prefs), kind), kind)
+  const pref = searchSortPref(get(prefs), kind)
+  const sort = phoneSearch && pref === 'auto' ? 'newest' : resolveSort(pref, kind)
   searchSortKind.set(kind)
   currentSearch = { query, filter, sort }
   // the same generation guard every other loader here uses. Without it a search
@@ -609,7 +665,7 @@ export async function runSearch(query: string, filter: SearchFilter = emptyFilte
         items: pinnedFirst(messages),
         total,
         searching: true,
-        hasOlder: false,
+        hasOlder: phoneSearch && currentSelection !== null,
         backfilling: false,
         // one page of ranked hits was consumed, whether or not every one of
         // them survived to become a row.
@@ -828,9 +884,26 @@ export function newestFirst(): boolean {
   return Date.parse(items[0].date) >= Date.parse(items[items.length - 1].date)
 }
 
+/** listGeneration names the list on screen; it changes whenever another folder, view or search replaces it. */
+export function listGeneration(): number {
+  return loadGeneration
+}
+
 // restoreToList re-inserts a previously removed row (used by undo-delete),
-// keeping the newest-first order by date.
-export function restoreToList(summary: MessageSummary): void {
+// keeping the newest-first order by date. from is the listGeneration the row
+// left; once another list has replaced that one, the row only goes back into
+// its own folder, a view reads its head again, and a search is left alone.
+export function restoreToList(summary: MessageSummary, from?: number): void {
+  if (from !== undefined && from !== loadGeneration) {
+    const sel = currentSelection
+    if (!currentSearch && sel && sel.kind !== 'folder') {
+      void refreshListHead(sel)
+    }
+    if (currentSearch || !sel || sel.kind !== 'folder' || sel.folderId !== summary.folderId) {
+      refreshCountsSoon()
+      return
+    }
+  }
   messageList.update((s) => {
     if (s.status !== 'ready' || !s.data) {
       return s

@@ -18,8 +18,6 @@ const entries: SettingsIndexEntry[] = [
   { page: 'calendar', id: 'calendar-block-write', labelKey: 'calendarSettings.timeblock.write', keywords: 'time block busy calendar write focus time others see' },
   { page: 'calendar', id: 'calendar-block-title', labelKey: 'calendarSettings.timeblock.eventTitle', keywords: 'time block busy event title focus time privacy' },
   { page: 'calendar', id: 'calendar-block-include-title', labelKey: 'calendarSettings.timeblock.includeTitle', keywords: 'time block task title event privacy' },
-  { page: 'calendar', id: 'calendar-sync', labelKey: 'calendarSettings.sync', keywords: 'calendar sync interval background caldav' },
-  { page: 'calendar', id: 'calendar-accounts', labelKey: 'calendarSettings.accounts', keywords: 'caldav account server nextcloud fastmail icloud calendar add' },
 ]
 
 export default entries

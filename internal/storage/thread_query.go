@@ -190,7 +190,8 @@ FROM messages WHERE thread_id = ? AND pending_delete = 0 AND snooze_hidden = 0`
 	return d.visibleMessages(ctx, out)
 }
 
-// threadWhere is the flat list's filter without the one-copy rule.
+// threadWhere is the flat list's filter without the one-copy rule inside an
+// account. Copies in other accounts stay out, as AcrossAccounts asks.
 func threadWhere(q MessageQuery) (string, []any) {
 	q.OneCopy = false
 	q.byThread = true

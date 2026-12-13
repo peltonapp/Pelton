@@ -149,6 +149,7 @@ func Run(cfg Config) error {
 		},
 	})
 	app.wapp = wapp
+	app.watchForeground()
 	app.startQuickCompose(quickAtLaunch)
 
 	// macOS delivers a mailto: click as an Apple event, not argv.

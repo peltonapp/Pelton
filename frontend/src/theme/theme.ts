@@ -77,12 +77,19 @@ export function resolveTheme(pref: ThemePref): 'light' | 'dark' {
   if (pref === 'schedule') {
     return scheduleDark() ? 'dark' : 'light'
   }
-  return pref
+  return pref === 'oled' ? 'dark' : pref
 }
 
-// applyTheme writes the resolved theme onto the root element.
+// applyTheme writes the resolved theme onto the root element. the oled choice
+// is the dark theme plus data-oled, which tokens.css turns into pure black.
 export function applyTheme(pref: ThemePref): void {
-  document.documentElement.setAttribute('data-theme', resolveTheme(pref))
+  const root = document.documentElement
+  root.setAttribute('data-theme', resolveTheme(pref))
+  if (pref === 'oled') {
+    root.setAttribute('data-oled', '')
+  } else {
+    root.removeAttribute('data-oled')
+  }
 }
 
 // applyDensity writes the density onto the root element.

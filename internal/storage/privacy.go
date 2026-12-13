@@ -123,6 +123,32 @@ FROM privacy_scans WHERE date >= ? GROUP BY sender`, formatTime(since))
 	return out, rows.Err()
 }
 
+// PrivacyDay is what the mail of one local day, YYYY-MM-DD, tried to learn.
+type PrivacyDay struct {
+	Day      string
+	Pixels   int
+	Links    int
+	Receipts int
+}
+
+// PrivacyDays sums the counters per local day for mail dated since since, the
+// zero time meaning all of it, oldest first. offset moves the stored UTC dates
+// into local time. Days without counted mail are absent.
+func (d *DB) PrivacyDays(ctx context.Context, since time.Time, offset time.Duration) ([]PrivacyDay, error) {
+	var out []PrivacyDay
+	err := d.queryRows(ctx, "privacy days", `SELECT substr(datetime(date, ?), 1, 10) AS day, SUM(pixels), SUM(links), SUM(receipt)
+FROM privacy_scans WHERE date >= ? AND date != '' GROUP BY day ORDER BY day`,
+		[]any{offsetModifier(offset), formatTime(since)}, func(rows *sql.Rows) error {
+			var p PrivacyDay
+			if err := rows.Scan(&p.Day, &p.Pixels, &p.Links, &p.Receipts); err != nil {
+				return err
+			}
+			out = append(out, p)
+			return nil
+		})
+	return out, err
+}
+
 // MessageListID returns a message's List-Id, which a message read leaves out.
 func (d *DB) MessageListID(ctx context.Context, id int64) (string, error) {
 	var listID string

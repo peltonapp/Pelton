@@ -234,6 +234,28 @@ func replaceValues(ctx context.Context, tx *sql.Tx, table, column string, contac
 	return nil
 }
 
+// ContactETags returns the etag stored for every synced contact of a book,
+// keyed by server path.
+func (d *DB) ContactETags(ctx context.Context, bookID int64) (map[string]string, error) {
+	rows, err := d.sql.QueryContext(ctx, `SELECT path, etag FROM contacts WHERE book_id = ?`, bookID)
+	if err != nil {
+		return nil, fmt.Errorf("storage: list contact etags for book %d: %w", bookID, err)
+	}
+	defer rows.Close()
+	etags := map[string]string{}
+	for rows.Next() {
+		var path, etag string
+		if err := rows.Scan(&path, &etag); err != nil {
+			return nil, fmt.Errorf("storage: scan contact etag: %w", err)
+		}
+		etags[path] = etag
+	}
+	if err := rows.Err(); err != nil {
+		return nil, fmt.Errorf("storage: list contact etags for book %d: %w", bookID, err)
+	}
+	return etags, nil
+}
+
 // DeleteContactByPath removes the local copy of a contact the server no longer
 // has. A path that is already gone is not an error: the sync says what is gone,
 // not what was there.
@@ -259,6 +281,39 @@ func (d *DB) DeleteContact(ctx context.Context, id int64) error {
 func (d *DB) ClearBookContacts(ctx context.Context, bookID int64) error {
 	if _, err := d.sql.ExecContext(ctx, `DELETE FROM contacts WHERE book_id = ?`, bookID); err != nil {
 		return fmt.Errorf("storage: clear contacts for book %d: %w", bookID, err)
+	}
+	return nil
+}
+
+// KeepContactPaths removes every contact of a book whose path is not listed,
+// which is how a full read of the server drops what is no longer there.
+func (d *DB) KeepContactPaths(ctx context.Context, bookID int64, paths []string) error {
+	keep := make(map[string]bool, len(paths))
+	for _, p := range paths {
+		keep[p] = true
+	}
+	rows, err := d.sql.QueryContext(ctx, `SELECT path FROM contacts WHERE book_id = ?`, bookID)
+	if err != nil {
+		return fmt.Errorf("storage: list contact paths for book %d: %w", bookID, err)
+	}
+	var gone []string
+	for rows.Next() {
+		var p string
+		if err := rows.Scan(&p); err != nil {
+			_ = rows.Close()
+			return fmt.Errorf("storage: scan contact path: %w", err)
+		}
+		if !keep[p] {
+			gone = append(gone, p)
+		}
+	}
+	if err := rows.Close(); err != nil {
+		return fmt.Errorf("storage: list contact paths for book %d: %w", bookID, err)
+	}
+	for _, p := range gone {
+		if err := d.DeleteContactByPath(ctx, bookID, p); err != nil {
+			return err
+		}
 	}
 	return nil
 }

@@ -17,6 +17,7 @@ import type { SyncPhase } from './syncstatus'
 import type { LiveRun, ScriptAsk, ScriptCatchUp, ScriptConfirmRequest, ScriptResult, ScriptRun, ScriptToast } from './scripting'
 import type { AssistantScriptEvent } from './assistantScripts'
 import type { ImportJob } from './guidedimport'
+import type { ComposeSession } from '../stores/compose'
 
 // EventsOn subscribes to a backend event and hands the callback its payload.
 function EventsOn<T>(name: string, cb: (data: T) => void): () => void {
@@ -32,6 +33,7 @@ export const EventNames = {
   syncProgress: 'sync:progress',
   syncState: 'sync:state',
   accountSyncState: 'sync:accounts',
+  transferProgress: 'transfer:progress',
   outboxChanged: 'outbox:changed',
   outboxLog: 'outbox:log',
   menu: 'menu:action',
@@ -58,6 +60,7 @@ export const EventNames = {
   icsOpen: 'calendar:open-files',
   taskReminder: 'tasks:reminder',
   followUpsChanged: 'followups:changed',
+  energySaving: 'energy:saving',
   promisesChanged: 'promises:changed',
   privacyChanged: 'privacy:changed',
   focusChanged: 'focus:changed',
@@ -88,6 +91,7 @@ export const EventNames = {
   autoEncryptChanged: 'autoencrypt:changed',
   // sent between windows by the frontend, not by go.
   archiveAfterSend: 'compose:archive-after-send',
+  undoSend: 'compose:undo-send',
 } as const
 
 /** TaskReminderEvent is a task reminder that came due, alongside its notification. */
@@ -213,6 +217,14 @@ export interface MailBodyFailedEvent {
   messageId: number
 }
 
+/** Payload of the transfer progress event: how many mailboxes of a scanned transfer are added, and which failed. */
+export interface TransferProgressEvent {
+  added: number
+  total: number
+  failed: string[]
+  done: boolean
+}
+
 /** Payload of the sync state event: whether background sync is running, and the error that ended it, if any. */
 export interface SyncStateEvent {
   running: boolean
@@ -306,6 +318,18 @@ export interface ArchiveAfterSendEvent {
   delaySeconds: number
 }
 
+// UndoSendEvent hands a send held for undo from a compose window to the main
+// window, which shows the countdown and can take it back.
+export interface UndoSendEvent {
+  // the queued message, as sendMessage returned it.
+  messageId: number
+  // the compose state that was sent, reopened on undo.
+  session: ComposeSession
+  delaySeconds: number
+  // the message whose conversation is archived once the send is final, or 0.
+  archiveId: number
+}
+
 // Unsubscribe removes an event listener.
 export type Unsubscribe = () => void
 
@@ -339,6 +363,11 @@ export function onSyncProgress(cb: (e: SyncProgressEvent) => void): Unsubscribe 
 // onSyncState fires when background sync starts or stops.
 export function onSyncState(cb: (e: SyncStateEvent) => void): Unsubscribe {
   return EventsOn(EventNames.syncState, (e: SyncStateEvent) => cb(e))
+}
+
+/** Fires while the phone adds the mailboxes of a scanned transfer. */
+export function onTransferProgress(cb: (e: TransferProgressEvent) => void): Unsubscribe {
+  return EventsOn(EventNames.transferProgress, (e: TransferProgressEvent) => cb(e))
 }
 
 // onAccountSyncState fires when a sync run ends, with each account's outcome.
@@ -450,6 +479,12 @@ export function onAgentProposals(cb: () => void): Unsubscribe {
   return EventsOn(EventNames.agentProposals, () => cb())
 }
 
+// onEnergySaving fires when a phone starts or stops saving energy (Low Power
+// Mode or Battery Saver).
+export function onEnergySaving(cb: (active: boolean) => void): Unsubscribe {
+  return EventsOn(EventNames.energySaving, (e: { active: boolean }) => cb(e.active))
+}
+
 // onOpenMessage fires when something outside the ui asks for one message to be
 // shown. Today that is a clicked new-mail notification on Windows.
 export function onOpenMessage(cb: (e: OpenMessageEvent) => void): Unsubscribe {
@@ -522,6 +557,18 @@ export function emitArchiveAfterSend(e: ArchiveAfterSendEvent): void {
 // whose conversation is to be archived.
 export function onArchiveAfterSend(cb: (e: ArchiveAfterSendEvent) => void): Unsubscribe {
   return EventsOn(EventNames.archiveAfterSend, cb)
+}
+
+// emitUndoSend hands a send held for undo from a compose window to the main
+// window, which outlives it.
+export function emitUndoSend(e: UndoSendEvent): void {
+  void Events.Emit(EventNames.undoSend, e)
+}
+
+// onUndoSend fires in every window when a compose window sent a message held
+// for undo.
+export function onUndoSend(cb: (e: UndoSendEvent) => void): Unsubscribe {
+  return EventsOn(EventNames.undoSend, cb)
 }
 
 // onComposeCloseRequest fires in a compose window whose close button was

@@ -14,6 +14,8 @@ export interface SelectOption {
   disabled?: boolean
   /** A color shown as a dot before the label, such as a calendar's. */
   color?: string
+  /** A second line under the label, such as a mailbox's address. The new design and the phone's pick page draw it. */
+  detail?: string
 }
 
 /** A labelled run of options, rendered as a heading that cannot be chosen. */

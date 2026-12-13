@@ -6,10 +6,10 @@
 // configure: discovery only ever asks the domain of an address the user typed,
 // and every request goes through the app's proxy-aware http client.
 //
-// Discovery, the sync-collection report and multiget come from
-// github.com/emersion/go-webdav; the conditional PUT and DELETE come from
-// internal/dav because that library's client sends neither If-Match nor
-// If-None-Match, and without those a save would silently overwrite whatever
+// Discovery and single reads come from github.com/emersion/go-webdav. The
+// sync (a PROPFIND listing, then batched multiget) and the conditional PUT and
+// DELETE go through internal/dav: that library's client sends neither If-Match
+// nor If-None-Match, and without those a save would silently overwrite whatever
 // another device wrote in the meantime.
 package carddav
 
@@ -67,16 +67,6 @@ type Book struct {
 	MaxResourceSize int64
 }
 
-// Changes is one sync round: what to write locally and what to drop.
-type Changes struct {
-	// Token is the sync token to hand back next time. An empty token from the
-	// server means it does not support them and the next sync is a full one.
-	Token   string
-	Updated []Contact
-	// Deleted are server paths that are gone.
-	Deleted []string
-}
-
 // Connect opens a client and confirms the endpoint really speaks CardDAV, so a
 // wrong url is an error at setup rather than an empty address book later.
 func Connect(ctx context.Context, cfg Config) (*Client, error) {
@@ -88,7 +78,7 @@ func Connect(ctx context.Context, cfg Config) (*Client, error) {
 		return nil, err
 	}
 	httpClient := webdav.HTTPClientWithBasicAuth(cfg.HTTP, cfg.Username, cfg.Password)
-	client, err := carddav.NewClient(httpClient, endpoint.String())
+	client, err := carddav.NewClient(lenientETags{next: httpClient}, endpoint.String())
 	if err != nil {
 		return nil, fmt.Errorf("carddav: connect %s: %w", endpoint.Host, err)
 	}
@@ -135,30 +125,6 @@ func (c *Client) Books(ctx context.Context) ([]Book, error) {
 		})
 	}
 	return books, nil
-}
-
-// Sync returns everything that changed in a book since token. An empty token
-// asks for the whole book, which is also what a server that has forgotten a
-// token makes the caller do.
-func (c *Client) Sync(ctx context.Context, bookPath, token string) (Changes, error) {
-	res, err := c.dav.SyncCollection(ctx, bookPath, &carddav.SyncQuery{
-		SyncToken: token,
-		Limit:     0,
-	})
-	if err != nil {
-		return Changes{}, fmt.Errorf("carddav: sync %s: %w", bookPath, err)
-	}
-	out := Changes{Token: res.SyncToken, Deleted: res.Deleted}
-	for _, obj := range res.Updated {
-		contact, err := fromAddressObject(obj)
-		if err != nil {
-			// one unreadable card must not cost the whole sync, and there is
-			// nothing local to fix: skip it and take the rest.
-			continue
-		}
-		out.Updated = append(out.Updated, contact)
-	}
-	return out, nil
 }
 
 // Get fetches one contact by its server path.

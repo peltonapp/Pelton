@@ -11,7 +11,7 @@
   import ZoneSkeleton from '../skeletons/ZoneSkeleton.svelte'
   import Select from '../../common/Select.svelte'
   import ToggleSwitch from '../../common/ToggleSwitch.svelte'
-  import CalDavAccounts from '../../calendar/CalDavAccounts.svelte'
+  import AccountsLink from '../ui/AccountsLink.svelte'
   import { calendarSettings, calendars, loadCalendars, loadCalendarSettings, saveCalendarSettings } from '../../../stores/calendar'
   import { loadTaskSettings, saveTaskSettings, taskSettings } from '../../../stores/tasks'
   import { atMinutes, localeWeekStart, resolveWeekStart } from '../../../lib/caldate'
@@ -115,10 +115,6 @@
     void saveBlockSettings({ workDays: days.sort((x, y) => x - y) })
   }
 
-  $: syncItems = [
-    { value: '0', label: $t('calendarSettings.sync.manual') },
-    ...[5, 15, 30, 60].map((m) => ({ value: String(m), label: $t('calendarSettings.sync.every').replace('{n}', String(m)) })),
-  ]
 </script>
 
 <Card title={$t('calendarSettings.view')}>
@@ -285,18 +281,8 @@
   </Row>
 </Card>
 
-<Card title={$t('calendarSettings.accounts')} description={$t('calendarSettings.accounts.hint')}>
-  <Row id="calendar-sync" label={$t('calendarSettings.sync')} hint={$t('calendarSettings.sync.hint')}>
-    <Select
-      value={String(s.syncIntervalMinutes)}
-      items={syncItems}
-      ariaLabel={$t('calendarSettings.sync')}
-      on:change={(e) => saveCalendarSettings({ syncIntervalMinutes: Number(e.detail) })}
-    />
-  </Row>
-  <div data-setting="calendar-accounts">
-    <CalDavAccounts />
-  </div>
+<Card title={$t('accountsHub.calendars')}>
+  <AccountsLink id="calendar-accounts" label={$t('accountsHub.calendars')} hint={$t('accountsHub.calendars.moved')} />
 </Card>
 
 <style>

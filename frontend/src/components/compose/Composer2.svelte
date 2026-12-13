@@ -10,7 +10,7 @@
   // CodeMirror, so with it on the body is plain text in that editor instead.
   // send, save and the close prompt share their logic with the classic pane
   // through lib/composeactions.ts.
-  import { onDestroy, onMount, tick } from 'svelte'
+  import { createEventDispatcher, onDestroy, onMount, tick } from 'svelte'
   import { get } from 'svelte/store'
   import paperclipIcon from '@phosphor-icons/core/assets/duotone/paperclip-duotone.svg?raw'
   import floppyIcon from '@phosphor-icons/core/assets/duotone/floppy-disk-duotone.svg?raw'
@@ -32,6 +32,7 @@
   import EncryptionNotice from './v2/EncryptionNotice.svelte'
   import { AutoEncryptWatch, needsPlaintextConfirm, willEncrypt, type EncryptOverride } from '../../lib/autoencrypt'
   import HeaderFields from './v2/HeaderFields.svelte'
+  import { commitTyped } from './ChipInput.svelte'
   import AttachmentStrip from './v2/AttachmentStrip.svelte'
   import FormatBar from './v2/FormatBar.svelte'
   import ReplyContext from './v2/ReplyContext.svelte'
@@ -41,7 +42,7 @@
   import SendCheckBar from './v2/SendCheckBar.svelte'
   import { sendIssues, type SendIssue } from '../../lib/sendcheck'
   import { canArchiveAfter, sendPlan, type SendVariant } from '../../lib/sendvariants'
-  import { emitArchiveAfterSend, onAutoEncryptChanged } from '../../lib/events'
+  import { onAutoEncryptChanged } from '../../lib/events'
   import { parseAddressList } from '../../lib/mailcompose'
   import { snippets } from '../../stores/snippets'
   import { expandPlaceholders, matchTrigger, recipientNames, snippetFields } from '../../lib/snippets'
@@ -74,7 +75,7 @@
   import { isDemoActive } from '../../lib/demo'
   import { convertEditorBody, htmlToText } from '../../lib/richtext'
   import { withSignatureBlock } from '../../lib/signatureblock'
-  import { bodyFontStack } from '../../lib/fonts'
+  import { bodyFontStack, composeFontStack } from '../../lib/fonts'
   import { chipActions, comboMatches, composeActions, type ComposeAction } from '../../lib/shortcuts'
   import { formatStatusClock, type TimeFormat } from '../../lib/format'
   import { tip } from '../../lib/tip'
@@ -94,15 +95,25 @@
   export let session: ComposeSession
   /**
    * How the composer is laid out: a window of its own, docked, a tab, or the
-   * quick compose window, a window with only the essentials.
+   * quick compose window, a window with only the essentials, or the phone's
+   * full screen sheet, with a bar of close, attach and send.
    */
-  export let layout: 'window' | 'docked' | 'tab' | 'quick' = 'docked'
+  export let layout: 'window' | 'docked' | 'tab' | 'quick' | 'phone' = 'docked'
   /** Set in the main window, where the original of a reply can be shown in place. */
   export let mainWindow = false
+  /** Shows the formatting bar in the phone layout, which leaves it out otherwise. */
+  export let phoneFormat = false
+
+  // sent tells a holder that the mail went out, for the phone's tap of
+  // vibration; the desktop does not listen.
+  const dispatchSent = createEventDispatcher<{ sent: void }>()
 
   type SendState = 'idle' | 'sending' | 'sent'
 
   let sendState: SendState = 'idle'
+  // how long the loader shows at least, and how long the check stays before the composer closes.
+  const sendingShownMs = 650
+  const sentShownMs = 950
   let confirmClose = false
   let saving = false
   let savedAt: Date | null = session.saved ? new Date() : null
@@ -111,6 +122,7 @@
   let protectionStatus: ProtectionStatus | null = null
   const protectionWatch = new ProtectionWatch(session.id, session.saved)
 
+  let root: HTMLDivElement
   let strip: AttachmentStrip
   let followMenu: FollowUpMenu | null = null
   let snippetPicker: SnippetPicker | null = null
@@ -128,10 +140,11 @@
   let sigChoice = ''
 
   $: rich = session.mode === 'wysiwyg'
-  $: composeFont = bodyFontStack($prefs.bodyFont)
-  $: canPopOut = layout !== 'window' && !isDemoActive()
+  $: composeFont = composeFontStack($prefs.composeFont) ?? bodyFontStack($prefs.bodyFont)
+  $: canPopOut = layout !== 'window' && layout !== 'phone' && !isDemoActive()
   $: docked = layout === 'docked'
   $: quick = layout === 'quick'
+  $: phone = layout === 'phone'
   $: canArchive = canArchiveAfter(session)
 
   // the editors are code-split and load the first time they are needed.
@@ -394,6 +407,7 @@
     if (sendState !== 'idle') {
       return
     }
+    commitTyped(root)
     const current = getSession(session.id) ?? session
     if (variant === 'archive' && !canArchiveAfter(current)) {
       toastInfo($t('sendVariant.notAReply'))
@@ -421,16 +435,20 @@
     const archiveId = plan.archiveId
     const handOff = archiveId !== null && get(composeInWindow)
     sendState = 'sending'
+    const started = performance.now()
     const sent = await sendSession(session.id, session, {
       scheduledAt,
       beforeClose: async () => {
-        if (handOff) {
-          emitArchiveAfterSend({ messageId: archiveId, delaySeconds: scheduledAt ? 0 : get(prefs).sendDelaySeconds })
+        const calm = !get(prefs).reduceMotion
+        if (calm) {
+          await wait(Math.max(0, sendingShownMs - (performance.now() - started)))
         }
         sendState = 'sent'
-        await wait(get(prefs).reduceMotion ? 0 : 560)
+        dispatchSent('sent')
+        await wait(calm ? sentShownMs : 0)
       },
       afterSent: archiveId !== null && !handOff ? () => void import('../../lib/triage').then((m) => m.markAnsweredDone(archiveId)) : undefined,
+      archiveInMain: handOff ? archiveId : undefined,
     })
     if (!sent) {
       sendState = 'idle'
@@ -814,8 +832,9 @@
      composer itself is not something to focus. -->
 <!-- svelte-ignore a11y-no-noninteractive-element-interactions a11y-interactive-supports-focus -->
 <div
+  bind:this={root}
   class="composer {layout}"
-  class:window={quick}
+  class:window={layout === 'window' || quick}
   class:minimized={docked && session.minimized}
   data-compose-id={session.id}
   role="dialog"
@@ -846,6 +865,37 @@
       <button type="button" class="c2-tool compact" aria-label={$t('compose.window.close')} use:tip={{ text: $shortcutTitle($t('compose.window.close'), 'close-window'), side: 'top' }} on:click={requestClose}>
         <Ph svg={xIcon} size={14} />
       </button>
+    </header>
+  {:else if phone}
+    <header class="phone-head">
+      <button type="button" class="c2-tool compact" aria-label={$t('compose.window.close')} on:click={requestClose}>
+        <Ph svg={xIcon} size={22} />
+      </button>
+      <span class="title">{session.subject || $t('compose.title.untitled')}</span>
+      {#if autoOn}
+        <EncryptionLock
+          compact
+          status={encryptStatus}
+          encrypt={encrypting}
+          override={session.encrypt}
+          on:override={(e) => setOverride(e.detail)}
+          on:preference={(e) => void setPreference(e.detail.email, e.detail.pref)}
+        />
+      {:else}
+        <ProtectionMenu compact protection={session.protection} status={protectionStatus} on:change={(e) => updateCompose(session.id, { protection: e.detail })} />
+      {/if}
+      <button type="button" class="c2-tool compact" aria-label={$t('compose.attach.button')} on:click={() => strip.pick()}>
+        <Ph svg={paperclipIcon} size={22} />
+      </button>
+      <SendButton
+        id={`compose-${session.id}`}
+        state={sendState}
+        {canArchive}
+        on:send={() => send()}
+        on:schedule={(e) => send(e.detail)}
+        on:archive={() => send(undefined, new Set(), 'archive')}
+        on:remind={(e) => send(undefined, new Set(), 'remind', e.detail)}
+      />
     </header>
   {:else}
     <!-- svelte-ignore a11y-no-static-element-interactions -->
@@ -970,7 +1020,7 @@
       />
     {/if}
 
-    {#if rich && !quick}
+    {#if rich && !quick && (!phone || phoneFormat)}
       <FormatBar editor={richEditor} {revision} />
     {/if}
 
@@ -1170,8 +1220,37 @@
     inset: 0;
   }
 
-  .composer.tab {
+  .composer.tab,
+  .composer.phone {
     height: 100%;
+  }
+
+  /* the phone's bar sits under the status bar: close at the start, the
+     subject, then attach and send at the thumb's end. */
+  .phone-head {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    padding: calc(env(safe-area-inset-top) + var(--space-2)) var(--space-3) var(--space-2);
+    border-bottom: var(--hairline) solid var(--border-default);
+    background: var(--surface-raised);
+  }
+
+  .phone-head .title {
+    font-size: var(--fz-list);
+    color: var(--text-primary);
+    text-align: center;
+  }
+
+  .phone-head .c2-tool {
+    width: var(--target-min);
+    height: var(--target-min);
+    justify-content: center;
+  }
+
+  .composer.phone .status {
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--space-1));
+    background: var(--surface-raised);
   }
 
   .composer.docked {

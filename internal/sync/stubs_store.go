@@ -2,6 +2,7 @@ package sync
 
 import (
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/peltonapp/Pelton/internal/storage"
@@ -57,9 +58,26 @@ func stubTxGap(held time.Duration) time.Duration {
 // that fails is left out and the rest still store. A cancelled context
 // stops at the next chunk: the stubs already prepared still store, so a
 // cancel never loses what was listed before it.
-func (e *Engine) storeListStubs(ctx context.Context, folder storage.Folder, remoteIDs []string, headersByID map[string]Header) ([]int64, int) {
+func (e *Engine) storeListStubs(ctx context.Context, folder storage.Folder, remoteIDs []string, headersByID map[string]Header) ([]int64, int, error) {
 	w := e.writeStubs(ctx, folder, remoteIDs, headersByID, false)
-	return w.ids, w.failed
+	return w.ids, w.failed, w.cause
+}
+
+// stubsNotStored is the error for n list stubs of a folder that failed to
+// store, carrying the first failure's cause.
+func stubsNotStored(n int, folder storage.Folder, cause error) error {
+	if cause == nil {
+		return fmt.Errorf("sync: %d list stubs in %q were not stored", n, folder.IMAPPath)
+	}
+	return fmt.Errorf("sync: %d list stubs in %q were not stored: %w", n, folder.IMAPPath, cause)
+}
+
+// fail counts n failed stubs and keeps the first cause.
+func (w *stubWriter) fail(n int, err error) {
+	w.failed += n
+	if w.cause == nil {
+		w.cause = err
+	}
 }
 
 // writeStubs is storeListStubs. With stopAtFailure the first stub that
@@ -77,7 +95,7 @@ func (e *Engine) writeStubs(ctx context.Context, folder storage.Folder, remoteID
 		if e.beforeListStub != nil {
 			if err := e.beforeListStub(rid); err != nil {
 				e.log.Error("store list stub failed", "remote_id", rid, "err", err)
-				w.failed++
+				w.fail(1, err)
 				if stopAtFailure {
 					// The stubs before it still store.
 					w.flush()
@@ -109,6 +127,8 @@ type stubWriter struct {
 	ids    []int64
 	stored []string
 	failed int
+	// cause is the first failure's error.
+	cause error
 	// stopped is set once a failure ended a stopAtFailure write.
 	stopped bool
 	// gap is the wait owed before the next transaction (stubTxGap).
@@ -124,17 +144,15 @@ func (w *stubWriter) flush() {
 		w.yield()
 		b, err := w.e.store.UpsertMessageListMetaBatch(write, w.rows, stubTxBudget)
 		if err != nil {
-			w.e.log.Error("store list stubs failed", "count", len(w.rows), "err", err)
-			w.failed += len(w.rows)
-			w.rows = w.rows[:0]
-			w.stopped = w.stopAtFailure
+			w.e.log.Error("store list stubs failed, storing them one at a time", "count", len(w.rows), "err", err)
+			w.flushSingly(write)
 			return
 		}
 		ok := b.Done
 		if b.Err != nil {
 			ok--
 			w.e.log.Error("store list stub failed", "remote_id", w.rows[ok].RemoteID, "err", b.Err)
-			w.failed++
+			w.fail(1, b.Err)
 			w.stopped = w.stopAtFailure
 		}
 		w.ids = append(w.ids, b.IDs[:ok]...)
@@ -150,6 +168,26 @@ func (w *stubWriter) flush() {
 		}
 		w.rows = append(w.rows[:0], w.rows[b.Done:]...)
 	}
+}
+
+// flushSingly stores the prepared rows each in a transaction of its own, for
+// a database that would not take them as a batch.
+func (w *stubWriter) flushSingly(ctx context.Context) {
+	for i := range w.rows {
+		id, err := w.e.store.UpsertMessageListMeta(ctx, &w.rows[i])
+		if err != nil {
+			w.e.log.Error("store list stub failed", "remote_id", w.rows[i].RemoteID, "err", err)
+			w.fail(1, err)
+			if w.stopAtFailure {
+				w.stopped = true
+				break
+			}
+			continue
+		}
+		w.ids = append(w.ids, id)
+		w.stored = append(w.stored, w.rows[i].RemoteID)
+	}
+	w.rows = w.rows[:0]
 }
 
 // yield waits out the gap owed by the last transaction, or less if the

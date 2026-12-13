@@ -9,6 +9,7 @@
   import MailBody from './MailBody.svelte'
   import ProtectedNotice from './ProtectedNotice.svelte'
   import PhishingNotice from './PhishingNotice.svelte'
+  import CodeNotice from './CodeNotice.svelte'
   import AttachmentList from './AttachmentList.svelte'
   import { loadInviteCard } from '../../lib/lazyload'
   import InfoModal from './InfoModal.svelte'
@@ -453,6 +454,9 @@ ${bodyHtml}
       <div class="body-wrap">
         {#if detail.phishing.level !== 'none'}
           <PhishingNotice report={detail.phishing} messageId={detail.id} />
+        {/if}
+        {#if detail.code}
+          <CodeNotice code={detail.code} />
         {/if}
         {#if $prefs.design !== 'classic'}
           {#await loadInviteCard() then m}

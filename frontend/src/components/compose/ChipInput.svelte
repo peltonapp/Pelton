@@ -1,3 +1,18 @@
+<script context="module" lang="ts">
+  // the chip fields on screen by their text input, so a send can commit what
+  // is still being typed in them.
+  const typing = new Map<HTMLInputElement, () => void>()
+
+  /** Commits the text still being typed in the recipient fields inside root as chips. */
+  export function commitTyped(root: Element): void {
+    for (const [input, commit] of typing) {
+      if (root.contains(input)) {
+        commit()
+      }
+    }
+  }
+</script>
+
 <script lang="ts">
   // a recipient field that renders addresses as removable chips. it keeps the
   // store contract simple by emitting a comma-separated string (which the send
@@ -11,6 +26,13 @@
   import { t } from '../../lib/i18n'
   import { onDestroy } from 'svelte'
   import { parseAddressList, splitAddressList } from '../../lib/mailcompose'
+  import { isMobile } from '../../lib/platform'
+
+  // a phone's on-screen keyboard is told the field takes addresses: the
+  // address layout, no capitals, no autocorrect. Desktop fields stay as they were.
+  const phoneKeys = isMobile()
+    ? { inputmode: 'email' as const, autocapitalize: 'off' as const, autocorrect: 'off' as const, spellcheck: false }
+    : {}
 
   export let value = ''
   export let label: string
@@ -187,6 +209,11 @@
     }, 120)
   }
 
+  function track(input: HTMLInputElement): { destroy: () => void } {
+    typing.set(input, commit)
+    return { destroy: () => typing.delete(input) }
+  }
+
   // a light validity hint: a chip without an @ is probably incomplete.
   function looksValid(addr: string): boolean {
     return addr.includes('@')
@@ -237,11 +264,13 @@
         {id}
         type="text"
         autocomplete="off"
+        {...phoneKeys}
         bind:value={draft}
         placeholder={chips.length === 0 ? $t('compose.chipInput.placeholder') : ''}
         on:input={onInput}
         on:keydown={onKeydown}
         on:blur={onBlur}
+        use:track
       />
       {#if suggestions.length > 0}
         <ul class="suggest" role="listbox">
@@ -268,6 +297,7 @@
     {id}
     type="text"
     autocomplete="off"
+    {...phoneKeys}
     class="plain"
     {value}
     placeholder={$t('compose.chipInput.placeholderMulti')}

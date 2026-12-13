@@ -28,7 +28,7 @@ func StoreChatSecret(key string, s ChatSecret) error {
 	if err != nil {
 		return fmt.Errorf("credentials: encode chat secret: %w", err)
 	}
-	if err := keyring.Set(service, chatPrefix+key, string(encoded)); err != nil {
+	if err := backend.Set(service, chatPrefix+key, string(encoded)); err != nil {
 		return fmt.Errorf("credentials: store chat secret: %w", err)
 	}
 	return nil
@@ -37,7 +37,7 @@ func StoreChatSecret(key string, s ChatSecret) error {
 // LoadChatSecret returns the secret of the chat account named key, or
 // ErrNotFound when it never signed in.
 func LoadChatSecret(key string) (ChatSecret, error) {
-	raw, err := keyring.Get(service, chatPrefix+key)
+	raw, err := backend.Get(service, chatPrefix+key)
 	if errors.Is(err, keyring.ErrNotFound) {
 		return ChatSecret{}, ErrNotFound
 	}
@@ -55,7 +55,7 @@ func LoadChatSecret(key string) (ChatSecret, error) {
 // DeleteChatSecret removes the secret of the chat account named key. A missing
 // entry is not an error, so signing out twice is harmless.
 func DeleteChatSecret(key string) error {
-	err := keyring.Delete(service, chatPrefix+key)
+	err := backend.Delete(service, chatPrefix+key)
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete chat secret: %w", err)
 	}

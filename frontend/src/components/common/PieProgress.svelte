@@ -2,7 +2,7 @@
   // a progress indicator for places too small for a bar: a ring whose inside
   // fills clockwise from twelve o'clock as the work advances. with no value it
   // is a faint ring with an arc running round it, for work whose length is
-  // unknown.
+  // unknown. busy shows both at once: the arc runs while the inside fills.
 
   /** Progress from 0 to 1, or null when the length of the work is unknown. */
   export let value: number | null = null
@@ -10,6 +10,10 @@
   export let size: number = 14
   /** Accessible name of what is in progress. */
   export let label: string = ''
+  /** Keeps the arc running round the ring while the inside fills, for work that is under way and partly done. */
+  export let busy: boolean = false
+  /** Shows each value at once, for a value that follows a finger. */
+  export let instant: boolean = false
 
   const radius = 5
   const circumference = 2 * Math.PI * radius
@@ -20,7 +24,6 @@
 
 <svg
   class="pie"
-  class:spin={value === null}
   width={size}
   height={size}
   viewBox="0 0 24 24"
@@ -30,11 +33,12 @@
   aria-valuemax={100}
   aria-valuenow={value === null ? undefined : Math.round(clamped * 100)}
 >
-  <circle class="ring" class:track={value === null} cx="12" cy="12" r="10" />
-  {#if value === null}
+  <circle class="ring" class:track={value === null || busy} cx="12" cy="12" r="10" />
+  {#if value === null || busy}
     <circle class="arc" cx="12" cy="12" r="10" />
-  {:else}
-    <circle class="wedge" cx="12" cy="12" r={radius} stroke-dasharray={dash} />
+  {/if}
+  {#if value !== null}
+    <circle class="wedge" class:instant cx="12" cy="12" r={radius} stroke-dasharray={dash} />
   {/if}
 </svg>
 
@@ -61,6 +65,10 @@
     transition: stroke-dasharray var(--motion-base) var(--ease-out);
   }
 
+  .wedge.instant {
+    transition: none;
+  }
+
   /* work of unknown length: a faint ring with a short arc running round it. */
   .ring.track {
     opacity: 0.25;
@@ -72,10 +80,7 @@
     stroke-width: 2.5;
     stroke-linecap: round;
     stroke-dasharray: 18 45;
-  }
-
-  .spin {
-    transform-box: border-box;
+    transform-box: view-box;
     transform-origin: 50% 50%;
     animation: turn 0.9s linear infinite;
   }

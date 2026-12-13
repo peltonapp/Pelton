@@ -13,6 +13,10 @@
   import { prefs } from '../../../stores/prefs'
   import { moveRecipient, type RecipientField } from '../../../lib/recipientmoves'
   import { t } from '../../../lib/i18n'
+  import { isMobile } from '../../../lib/platform'
+
+  // on a phone's keyboard the subject starts with a capital.
+  const phoneKeys = isMobile() ? { autocapitalize: 'sentences' as const } : {}
 
   /** The session the fields edit. */
   export let session: ComposeSession
@@ -125,6 +129,7 @@
       id={`subject-${session.id}`}
       type="text"
       autocomplete="off"
+      {...phoneKeys}
       value={session.subject}
       on:input={(e) => updateCompose(session.id, { subject: e.currentTarget.value })}
     />

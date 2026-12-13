@@ -35,9 +35,20 @@ export function placementFor(pref: ComposeOpenIn, windows: boolean, tabBar: bool
   return 'docked'
 }
 
+// tabsCovered is set while a layer over the whole window hides the tab bar.
+let tabsCovered = false
+
+/**
+ * coverTabs says whether a layer over the whole window hides the tab bar, so
+ * a composer meant for a tab opens docked above it instead.
+ */
+export function coverTabs(covered: boolean): void {
+  tabsCovered = covered
+}
+
 // place moves one unplaced session to where it belongs.
 function place(session: ComposeSession, options: RouteOptions): void {
-  const where = placementFor(get(prefs).composeOpenIn, !isDemoActive(), options.tabs)
+  const where = placementFor(get(prefs).composeOpenIn, !isDemoActive(), options.tabs && !tabsCovered)
   if (where === 'docked') {
     updateCompose(session.id, { placement: 'docked' })
     return

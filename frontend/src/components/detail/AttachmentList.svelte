@@ -9,8 +9,11 @@
   import { saveAttachment, saveAllAttachments, scanAttachment } from '../../lib/api'
   import { onAttachmentProgress } from '../../lib/events'
   import { formatBytes } from '../../lib/format'
+  import { plainText } from '../../lib/hiddentext'
   import { fileIcon, previewKind } from '../../lib/filetype'
   import { openPreview } from '../../stores/preview'
+  import { isMobile } from '../../lib/platform'
+  import { systemViewable, viewInSystem } from '../../lib/systemviewer'
   import { openContextMenu } from '../../stores/contextmenu'
   import { virusTotal, attachmentVerdicts, putAttachmentVerdict, scanEnabled } from '../../stores/virustotal'
   import VerdictBadge from '../common/VerdictBadge.svelte'
@@ -50,6 +53,13 @@
   function activate(att: Attachment): void {
     if (canPreview(att)) {
       openPreview(messageId, att)
+    } else if (isMobile() && systemViewable(att)) {
+      // an office document has no built-in preview, so saving is the fallback.
+      void viewInSystem(messageId, att).then((opened) => {
+        if (!opened) {
+          void download(att)
+        }
+      })
     } else {
       void download(att)
     }
@@ -63,7 +73,7 @@
     try {
       const path = await saveAttachment(messageId, att.id)
       if (path) {
-        toastSuccess($t('detail.attachments.saved').replace('{name}', att.filename))
+        toastSuccess($t('detail.attachments.saved').replace('{name}', plainText(att.filename)))
       }
     } catch (err) {
       toastError(errorMessage(err))
@@ -139,13 +149,13 @@
             type="button"
             class="card-main"
             on:click={() => activate(att)}
-            title={canPreview(att) ? $t('detail.attachments.preview').replace('{name}', att.filename) : $t('detail.attachments.download').replace('{name}', att.filename)}
+            title={canPreview(att) ? $t('detail.attachments.preview').replace('{name}', plainText(att.filename)) : $t('detail.attachments.download').replace('{name}', plainText(att.filename))}
           >
             <span class="glyph">
               <svelte:component this={fileIcon(att.contentType, att.filename)} size={22} stroke={1.5} />
             </span>
             <span class="meta">
-              <span class="name">{att.filename}</span>
+              <span class="name">{plainText(att.filename)}</span>
               <span class="size">
                 {formatBytes(att.sizeBytes)}
                 {#if $attachmentVerdicts.has(att.id)}
@@ -157,7 +167,7 @@
               <span class="dl" aria-hidden="true"><IconEye size={15} stroke={1.7} /></span>
             {/if}
           </button>
-          <button type="button" class="dl-btn" title={$t('detail.attachments.download').replace('{name}', att.filename)} aria-label={$t('detail.attachments.download').replace('{name}', att.filename)} on:click={() => download(att)}>
+          <button type="button" class="dl-btn" title={$t('detail.attachments.download').replace('{name}', plainText(att.filename))} aria-label={$t('detail.attachments.download').replace('{name}', plainText(att.filename))} on:click={() => download(att)}>
             {#if busy.has(att.id)}
               <IconDownloadOff size={15} stroke={1.7} />
             {:else}

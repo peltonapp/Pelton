@@ -142,6 +142,9 @@ const (
 	// reader fallback font for mail bodies (a key from the frontend's curated
 	// list; mail that declares its own fonts keeps them).
 	settingBodyFont = "body_font"
+	// the font new mail is written and sent in: "" for none of its own, a key
+	// from the frontend's list or "sys:<family>".
+	settingComposeFont = "compose_font"
 	// interface and monospace fonts (#58): keys from the frontend's curated
 	// lists or "sys:<family>" for an installed font, overriding the --font-ui
 	// and --font-mono tokens.
@@ -230,11 +233,22 @@ const (
 	// general new-mail OS notifications (#126). VIP senders are stored
 	// separately in bind_vip.go and notify even when this is off.
 	settingNotifyNewMail = "notify_new_mail"
+	// sender and subject in new-mail notifications. On by default; off, a
+	// notification only counts the new messages.
+	settingNotifyShowContent = "notify_show_content"
 	// the buttons a new-mail notification carries where the system supports
 	// them. All on by default.
 	settingNotifyActionArchive  = "notify_action_archive"
 	settingNotifyActionMarkRead = "notify_action_mark_read"
 	settingNotifyActionReply    = "notify_action_reply"
+	// the phone apps: let the system wake Pelton to check for mail while it
+	// is not on screen (on by default), and on Android keep the mail server
+	// connection open through a foreground service instead (off by default).
+	settingBackgroundCheck      = "background_check"
+	settingInstantNotifications = "instant_notifications"
+	// a one-time code that has just arrived is announced with a Copy code
+	// button, also when general new-mail notifications are off. On by default.
+	settingNotifyCodes = "notify_codes"
 	// links opened from a mail have tracking parameters and redirect wrappers
 	// taken off. Off by default.
 	settingCleanLinks = "clean_links"
@@ -646,6 +660,8 @@ type UIPrefsDTO struct {
 	ThemeDarkEnd   string `json:"themeDarkEnd"`
 	// BodyFont is the reader fallback font for mail bodies.
 	BodyFont string `json:"bodyFont"`
+	// ComposeFont is the font new mail is written and sent in, "" for none.
+	ComposeFont string `json:"composeFont"`
 	// UIFont and MonoFont override the interface and monospace font tokens.
 	UIFont   string `json:"uiFont"`
 	MonoFont string `json:"monoFont"`
@@ -661,6 +677,9 @@ type UIPrefsDTO struct {
 	NotifyActionArchive  bool `json:"notifyActionArchive"`
 	NotifyActionMarkRead bool `json:"notifyActionMarkRead"`
 	NotifyActionReply    bool `json:"notifyActionReply"`
+	// NotifyCodes announces a one-time code that has just arrived, with a
+	// button that copies it.
+	NotifyCodes bool `json:"notifyCodes"`
 	// CleanLinks removes tracking parameters and redirect wrappers from links
 	// opened from a mail.
 	CleanLinks bool `json:"cleanLinks"`
@@ -896,6 +915,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		ThemeDarkStart:             a.stringSetting(settingThemeDarkStart, "19:00"),
 		ThemeDarkEnd:               a.stringSetting(settingThemeDarkEnd, "07:00"),
 		BodyFont:                   a.stringSetting(settingBodyFont, "system"),
+		ComposeFont:                a.stringSetting(settingComposeFont, ""),
 		UIFont:                     a.stringSetting(settingUIFont, "default"),
 		MonoFont:                   a.stringSetting(settingMonoFont, "default"),
 		SenderFonts:                a.senderFonts(),
@@ -903,6 +923,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		NotifyActionArchive:        a.boolSetting(settingNotifyActionArchive, true),
 		NotifyActionMarkRead:       a.boolSetting(settingNotifyActionMarkRead, true),
 		NotifyActionReply:          a.boolSetting(settingNotifyActionReply, true),
+		NotifyCodes:                a.boolSetting(settingNotifyCodes, true),
 		CleanLinks:                 a.boolSetting(settingCleanLinks, false),
 		PrivacyCounters:            a.privacyCounting(),
 		UnsubscribeGraceDays:       a.unsubscribeGraceDays(),
@@ -1033,6 +1054,9 @@ func (a *App) SetSetting(key, value string) error {
 	if key == settingCharsetFallback {
 		a.applyCharsetFallback()
 	}
+	if key == settingBackgroundCheck || key == settingInstantNotifications {
+		a.applyBackgroundCheck()
+	}
 	if key == settingStartHidden {
 		if err := a.writeStartHidden(value == "true"); err != nil {
 			return err
@@ -1060,7 +1084,7 @@ func (a *App) SetSetting(key, value string) error {
 // chrome (title bar/menu strip on Windows; no-op on macOS/Linux).
 func (a *App) applyNativeTheme(theme string) {
 	switch theme {
-	case "dark":
+	case "dark", "oled":
 		a.setNativeTheme(nativeThemeDark)
 	case "light":
 		a.setNativeTheme(nativeThemeLight)
@@ -1192,9 +1216,10 @@ func isSettingMissing(err error) bool {
 	return errors.Is(err, storage.ErrSettingNotFound)
 }
 
-// lowPowerMode reports the current low-power setting, read fresh each call
-// (a local sqlite read) so background loops always see live changes without
-// needing their own change-notification plumbing.
+// lowPowerMode reports whether background work of Pelton's own should wait:
+// the low-power setting, read fresh each call (a local sqlite read) so
+// background loops always see live changes without needing their own
+// change-notification plumbing, or on a phone the system's energy saving.
 func (a *App) lowPowerMode() bool {
-	return a.boolSetting(settingLowPower, false)
+	return a.energySaving() || a.boolSetting(settingLowPower, false)
 }

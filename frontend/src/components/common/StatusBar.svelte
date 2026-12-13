@@ -15,6 +15,7 @@
   import { selectView } from '../../stores/selection'
   import { cancelDownload, isDevMode, isNightly } from '../../lib/api'
   import ProfileChip from './ProfileChip.svelte'
+  import PieProgress from './PieProgress.svelte'
   import AgentProposals from './AgentProposals.svelte'
   import { profiles, currentProfile } from '../../stores/profiles'
   import { prefs, setLowPowerMode } from '../../stores/prefs'
@@ -216,7 +217,11 @@
           {/if}
         </span>
         {#if $downloadProgress.total > 0 && !$downloadProgress.error}
-          <span class="bar"><span class="fill" style={`width:${$downloadProgress.percent}%`}></span></span>
+          {#if $prefs.design === 'classic'}
+            <span class="bar"><span class="fill" style={`width:${$downloadProgress.percent}%`}></span></span>
+          {:else}
+            <PieProgress value={$downloadProgress.percent / 100} busy size={13} label={$t('common.statusBar.downloading')} />
+          {/if}
           <span class="p-num">{$downloadProgress.percent}%</span>
           {#if $downloadProgress.etaSeconds > 0}
             <span class="p-eta">~{formatEta($downloadProgress.etaSeconds)}</span>
@@ -244,7 +249,11 @@
             {$t('common.statusBar.saving')}
           {/if}
         </span>
-        <span class="bar"><span class="fill" style={`width:${attPercent}%`}></span></span>
+        {#if $prefs.design === 'classic'}
+          <span class="bar"><span class="fill" style={`width:${attPercent}%`}></span></span>
+        {:else}
+          <PieProgress value={attPercent / 100} busy size={13} label={$t('common.statusBar.saving')} />
+        {/if}
       </div>
     {/if}
   </div>
@@ -269,9 +278,17 @@
     {/if}
     {#if $syncing}
       <span class="sync syncing">
-        <IconRefresh size={13} stroke={1.7} class="spin" />
+        {#if $prefs.design !== 'classic' && $prefs.syncProgressBar}
+          <PieProgress value={determinate ? percent / 100 : null} busy={determinate} size={13} label={$t('common.statusBar.syncProgress')} />
+        {:else}
+          <IconRefresh size={13} stroke={1.7} class="spin" />
+        {/if}
         <span class="sync-text">{syncLabel}</span>
-        {#if $prefs.syncProgressBar}
+        {#if $prefs.design !== 'classic' && $prefs.syncProgressBar}
+          {#if determinate && $syncPhase !== 'bodies'}
+            <span class="counts">{$syncCounts.done.toLocaleString()} / {$syncCounts.total.toLocaleString()}</span>
+          {/if}
+        {:else if $prefs.syncProgressBar}
           <!-- the bar sits after the text at a fixed width, so a label that
                grows from "Syncing" to a mailbox name and a count does not shove
                it sideways while you are watching it. -->

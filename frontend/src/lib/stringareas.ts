@@ -29,6 +29,7 @@ export type StringArea =
   | 'projects'
   | 'tasks'
   | 'newsletters'
+  | 'inboxrun'
   | 'attachments'
   | 'passport'
   | 'vault'
@@ -46,16 +47,16 @@ export const stringAreas: Record<StringArea, string[]> = {
     'chat.share.action', 'chat.share.keywords', 'chat.signin', 'chat.verify.thisDevice',
     'chatSettings.enabled', 'coach', 'common', 'compose', 'confirm', 'contacts', 'crash',
     'dateHint.mark', 'design', 'detail', 'export', 'feeds', 'flagColor', 'focus', 'folders',
-    'followUp', 'history', 'import.entry', 'import.files.title', 'importExport', 'inboxZero',
+    'followUp', 'history', 'import.entry', 'inboxRun.entry', 'import.files.title', 'importExport', 'inboxZero',
     'insights.duration', 'insights.keywords', 'language.custom', 'layout', 'liability', 'links',
     'list.header', 'list.selectAll', 'mailboxes.cancel', 'mailboxes.colorHint',
     'mailboxes.export.failed', 'mailboxes.fromNameHint', 'mailboxes.localLabel',
     'mailboxes.localLabelHint', 'mailboxes.passwordPrompt.marker', 'mailboxes.route',
-    'mailboxes.save', 'mailvault', 'menu', 'menuBar', 'messageList', 'modal', 'mute', 'myday',
+    'mailboxes.save', 'mailvault', 'menu', 'menuBar', 'messageList', 'mobile', 'modal', 'mute', 'myday',
     'nav', 'navHistory', 'network', 'newsletters.freq', 'newsletters.keywords', 'newsletters.title',
     'note', 'notes', 'onboarding.avatar', 'onboarding.continue', 'onboarding.density',
     'onboarding.row', 'onboarding.theme', 'outbox', 'palette', 'panes', 'passport', 'phishing',
-    'pin', 'prep.button', 'prep.next', 'privacy', 'profiles', 'projects.addTo',
+    'phoneTransfer', 'pin', 'prep.button', 'prep.next', 'privacy', 'profiles', 'projects.addTo',
     'projects.addToCount', 'projects.archived', 'projects.card.removed', 'projects.chip',
     'projects.compose', 'projects.drop', 'projects.hint', 'projects.mail.addedMany',
     'projects.mail.addedOne', 'projects.new', 'projects.noMatches', 'projects.open',
@@ -89,9 +90,9 @@ export const stringAreas: Record<StringArea, string[]> = {
     'wizard.testing',
   ],
   settings: [
-    'about', 'addressBook', 'applock.settings', 'autoEncrypt', 'calendarSettings', 'chat.setup',
+    'about', 'accountsHub', 'addressBook', 'applock.settings', 'autoEncrypt', 'calendarSettings', 'chat.setup',
     'chat.unlock', 'chatSettings', 'cli', 'composing', 'encryption', 'external', 'feedSettings',
-    'iconPicker', 'imageAllowlist', 'import.tb.title', 'insights', 'language', 'list', 'mailboxes',
+    'iconPicker', 'imageAllowlist', 'import.tb.title', 'inboxRun.settings', 'insights', 'language', 'list', 'mailboxes',
     'mcp', 'nightly.appName', 'notesSettings', 'notify', 'onboarding.accentTitle',
     'onboarding.extras', 'onboarding.flagopt', 'onboarding.font', 'preview', 'projects.settings',
     'promiseSettings', 'quickCompose.settings', 'sendCheck.setting', 'settings.list', 'settings2',
@@ -114,6 +115,7 @@ export const stringAreas: Record<StringArea, string[]> = {
   projects: ['projects'],
   tasks: ['tasks.conflict', 'tasks.empty', 'tasks.emptyDetail'],
   newsletters: ['newsletters'],
+  inboxrun: ['inboxRun'],
   attachments: ['attachments'],
   passport: ['passport.change', 'passport.history', 'passport.what', 'shield'],
   vault: ['mailvault.recovery', 'mailvault.temp'],

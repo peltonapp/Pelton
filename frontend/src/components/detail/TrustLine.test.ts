@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, waitFor } from '@testing-library/svelte'
+import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { get } from 'svelte/store'
 import type { MessageDetail, ShieldItem } from '../../lib/types'
@@ -107,13 +107,30 @@ describe('TrustLine', () => {
     await waitFor(() => expect(screen.queryByRole('region', { name: 'Who sent this' })).not.toBeInTheDocument())
   })
 
-  it('says what was verified and what was not', async () => {
+  it('shows a verified sender as one mark and says what was verified in a popover', async () => {
     const user = userEvent.setup()
     render(TrustLine, { props: { detail: detail() } })
-    await user.click(await screen.findByRole('button', { name: /^Verified/ }))
-    expect(screen.getByText('Your mail server checked that example.org sent this message.')).toBeInTheDocument()
-    expect(screen.getByText('That does not confirm who at example.org wrote it, or that the content is safe.')).toBeInTheDocument()
-    expect(screen.getByText('Technical details')).toBeInTheDocument()
+    const mark = await screen.findByRole('button', { name: /^Verified: really from example.org/ })
+    expect(mark).toHaveAttribute('aria-haspopup', 'dialog')
+    expect(mark).not.toHaveTextContent('Verified')
+    await user.click(mark)
+    expect(mark).toHaveAttribute('aria-expanded', 'true')
+    const popover = await screen.findByRole('dialog', { name: 'Who sent this' })
+    expect(within(popover).getByText('Your mail server checked that example.org sent this message.')).toBeInTheDocument()
+    expect(within(popover).getByText('That does not confirm who at example.org wrote it, or that the content is safe.')).toBeInTheDocument()
+    expect(within(popover).getByText('Technical details')).toBeInTheDocument()
+    expect(within(popover).queryByText('Privacy shield')).toBeNull()
+
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Who sent this' })).not.toBeInTheDocument())
+    expect(mark).toHaveAttribute('aria-expanded', 'false')
+  })
+
+  it('keeps the words of a verdict that is not a verification', async () => {
+    api.senderPassport.mockResolvedValue(passport({ state: 'failed' }))
+    render(TrustLine, { props: { detail: detail() } })
+    const line = await screen.findByRole('button', { name: /Failed verification: probably not from example.org/ })
+    expect(line).toHaveTextContent('Failed verification: probably not from example.org')
   })
 
   it('shows the shield, what each tracker would reveal, and loads images without the trackers', async () => {
