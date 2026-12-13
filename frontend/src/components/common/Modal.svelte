@@ -121,7 +121,7 @@
       }
       return
     }
-    if (event.key !== 'Tab') {
+    if (event.key !== 'Tab' || popupIsOpen()) {
       return
     }
     // the focus trap. without it tab walks out of the dialog into the page
