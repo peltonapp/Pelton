@@ -1684,7 +1684,7 @@ const pl: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'Tylko do diagnozowania synchronizacji. Zapisuje na dysku coś o twojej poczcie.',
   'settingsPanel.hint.logMessageMetadataDetail': 'Zwykle w dzienniku są tylko numery wiadomości i liczniki, nic identyfikującego. Z tą opcją zapisywane są też temat, nadawca i data każdej zapisanej wiadomości. Treści i załączniki nie trafiają do dziennika nigdy.',
   'settingsPanel.toggle.crashLogs': 'Zapisuj raport awarii',
-  'settingsPanel.toggle.syncProgressBar': 'Pasek postępu synchronizacji',
+  'settingsPanel.toggle.syncProgressBar': 'Postęp synchronizacji',
   'settingsPanel.hint.crashLogs': 'Jeśli Pelton się wysypie, zostanie plik ze stosem, wersją i tym, co właśnie robił, a przy następnym starcie zostanie zaproponowany. Nie ma w nim treści poczty.',
   'settingsPanel.label.logFolder': 'Folder dzienników',
   'settingsPanel.hint.logSize': 'Zajmuje teraz {size}. Starsze dzienniki są usuwane, więc nie może rosnąć bez końca.',
