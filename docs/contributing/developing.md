@@ -26,8 +26,8 @@ and finding your way around the codebase. For a plain release build, see
 
 Same as building from source, see
 [Build from source](../install/build-from-source.md#prerequisites) for the
-full list: Go 1.25+, Node.js + pnpm, the pinned Wails CLI version, and
-your platform's GTK/WebKitGTK, WebView2, or Xcode toolchain.
+full list: Go 1.27+, Node.js + pnpm, and your platform's GTK3/WebKitGTK,
+WebView2, or Xcode toolchain. No Wails CLI install is needed.
 
 ## Running in dev mode
 
@@ -38,10 +38,11 @@ make run
 ```
 
 `make run` installs Go and pnpm dependencies, regenerates the TypeScript
-bindings from the Go methods, and launches `wails dev` with hot reload for
-both the Go backend and the Svelte frontend. It points Pelton at an
-isolated `PELTON_DEV` config/database directory, so it never touches a
-real install's accounts, mail cache, or settings.
+bindings from the Go methods (`make bindings`), and starts the Vite dev
+server (hot reload for the Svelte frontend) alongside the app. Go changes
+need `make run` restarted. It points Pelton at an isolated `PELTON_DEV`
+config/database directory, so it never touches a real install's accounts,
+mail cache, or settings.
 
 A couple of related targets:
 
@@ -62,7 +63,10 @@ make run-nightly    # dev mode behaving like a nightly build
       `compose`, `wizard`, `common`, `detail`, `list`, `onboarding`.
     - `src/stores/`: app state.
     - `src/theme/`: design tokens and theme/accent logic.
-    - `src/lib/`: Wails API bindings, locales.
+    - `src/lib/`: `api.ts`, `events.ts` and `browser.ts` (the only
+      bridge to Go), locales.
+    - `bindings/`: generated Wails bindings, don't hand-edit (`make
+      bindings` regenerates them).
 - `cmd/`: standalone test/debug binaries (imaptest, smtptest,
   storagetest, synctest), not the main app.
 - `main.go` + `wails.json` wire the backend and frontend together.
@@ -100,6 +104,41 @@ Table-driven Go tests live alongside the code (`*_test.go`), see
 for the existing style. Add or update tests for any backend logic change,
 especially storage, sync, crypto, and parsing code. There's no significant
 frontend test suite yet, verify UI changes manually via `make run`.
+
+## End-to-end tests
+
+`e2e/` holds a Playwright suite that drives the real UI against a Stalwart
+mail server in Docker. It covers onboarding with two IMAP mailboxes, sending
+between them, scrolling and backfilling a 6,400-message inbox, search and
+select all.
+See [`e2e/README.md`](https://github.com/peltonapp/Pelton/blob/main/e2e/README.md)
+for the details.
+
+You need Docker, pnpm, and the Wails CLI matching `go.mod`. Trust the test
+CA once with `e2e/scripts/trust-cert-macos.sh` or
+`e2e/scripts/trust-cert-linux.sh` (it only covers `127.0.0.1` and
+`localhost`; on macOS it is trusted for your user only, on Linux in the
+system store; `untrust-cert-macos.sh` / `untrust-cert-linux.sh` remove it
+again), and keep ports 443, 993 and 465 free on
+`127.0.0.1`, along with 18081, Stalwart's HTTP port, and 34125, the e2e
+app's dev server (`E2E_HTTPS_PORT`, `E2E_HTTP_PORT` and `E2E_DEVSERVER_PORT`
+move them). The `sqlite3` CLI must be installed.
+The suite has only been run on macOS so far; the scripts cover Linux but it
+is untested there. Then:
+
+```bash
+./e2e/run.sh
+```
+
+To try the same setup by hand, `./e2e/manual.sh` (or `make e2e-manual`)
+starts and seeds Stalwart, then starts the app so you can add the test
+mailboxes yourself. `make e2e` runs `./e2e/run.sh`.
+
+The e2e app is built as its own channel, so it keeps its data and keyring
+entries in `Pelton-e2e` (`Pelton-e2e-manual` for `manual.sh`). The scripts
+delete those on exit and never touch `Pelton-dev`. Its dev server is on
+34125, not the 34115 of `make run`, and the suite checks the app's channel
+before any test acts.
 
 ## Need help?
 

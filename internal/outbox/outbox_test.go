@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/peltonapp/Pelton/internal/storage"
+	"github.com/peltonapp/Pelton/internal/storage/storagetest"
 )
 
 // newTestQueue opens a real migrated store in a temp dir and seeds one account,
@@ -16,7 +17,7 @@ func newTestQueue(t *testing.T) (*Queue, int64) {
 	t.Helper()
 	ctx := context.Background()
 
-	db, err := storage.Open(filepath.Join(t.TempDir(), "test.db"))
+	db, err := storagetest.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}
@@ -127,10 +128,11 @@ func TestMessageFailsAfterMaxAttempts(t *testing.T) {
 	// drive attempts directly so we do not have to wait out the backoff windows.
 	for i := range MaxAttempts {
 		m := findByID(t, q, id)
-		retry, err := q.markAttemptFailed(ctx, m, "boom")
+		next, err := q.markAttemptFailed(ctx, m, "boom")
 		if err != nil {
 			t.Fatalf("mark attempt failed: %v", err)
 		}
+		retry := !next.IsZero()
 		if i < MaxAttempts-1 && !retry {
 			t.Fatalf("attempt %d should still retry", i+1)
 		}
@@ -243,6 +245,44 @@ func TestDiscardOnlyRemovesFailedMessages(t *testing.T) {
 	}
 }
 
+func TestSendNowMakesAScheduledMessageDue(t *testing.T) {
+	ctx := context.Background()
+	q, accountID := newTestQueue(t)
+
+	m := sampleMessage(accountID)
+	m.NotBefore = time.Now().UTC().Add(24 * time.Hour)
+	id, err := q.Enqueue(ctx, m)
+	if err != nil {
+		t.Fatalf("enqueue: %v", err)
+	}
+	if got, _ := q.claimDue(ctx, time.Now().UTC()); got != nil {
+		t.Fatal("a message scheduled for tomorrow was due already")
+	}
+
+	moved, err := q.SendNow(ctx, id)
+	if err != nil {
+		t.Fatalf("send now: %v", err)
+	}
+	if !moved {
+		t.Fatal("send now did not move a queued message")
+	}
+	got, err := q.claimDue(ctx, time.Now().UTC().Add(time.Second))
+	if err != nil {
+		t.Fatalf("claim: %v", err)
+	}
+	if got == nil || got.ID != id {
+		t.Fatalf("claimed %+v, want message %d due now", got, id)
+	}
+
+	moved, err = q.SendNow(ctx, id)
+	if err != nil {
+		t.Fatalf("send now while sending: %v", err)
+	}
+	if moved {
+		t.Error("send now reported a change on a message already sending")
+	}
+}
+
 func TestRequeueStuckRecoversSendingRows(t *testing.T) {
 	ctx := context.Background()
 	q, accountID := newTestQueue(t)
@@ -268,6 +308,68 @@ func TestRequeueStuckRecoversSendingRows(t *testing.T) {
 	}
 	if got := findByID(t, q, id); got.State != StateQueued {
 		t.Fatalf("state = %q, want %q", got.State, StateQueued)
+	}
+}
+
+// blockingTransmitter hangs on one account's mail until released and sends
+// everything else at once.
+type blockingTransmitter struct {
+	hang    int64
+	release chan struct{}
+	sent    chan int64
+}
+
+func (b *blockingTransmitter) Transmit(ctx context.Context, m Message) error {
+	if m.AccountID == b.hang {
+		<-b.release
+	}
+	b.sent <- m.ID
+	return nil
+}
+
+// A server that hangs must only hold up the mail going out through it, not
+// the mail of every other account queued behind it.
+func TestAStuckAccountDoesNotHoldUpTheOthers(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	q, slowAccount := newTestQueue(t)
+	fastAccount, err := q.db.CreateAccount(ctx, &storage.Account{Email: "other@example.com"})
+	if err != nil {
+		t.Fatalf("create account: %v", err)
+	}
+
+	slow1, _ := q.Enqueue(ctx, sampleMessage(slowAccount))
+	slow2, _ := q.Enqueue(ctx, sampleMessage(slowAccount))
+	fast, _ := q.Enqueue(ctx, sampleMessage(fastAccount))
+
+	tx := &blockingTransmitter{hang: slowAccount, release: make(chan struct{}), sent: make(chan int64, 3)}
+	worker := NewWorker(q, tx, WithInterval(20*time.Millisecond))
+	go func() { _ = worker.Run(ctx) }()
+
+	select {
+	case id := <-tx.sent:
+		if id != fast {
+			t.Fatalf("first message sent = %d, want the other account's %d", id, fast)
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the other account's message waited behind the stuck one")
+	}
+	if got := findByID(t, q, slow2); got.State != StateQueued {
+		t.Fatalf("the stuck account's second message is %q, want it still queued behind the first", got.State)
+	}
+
+	close(tx.release)
+	var order []int64
+	for len(order) < 2 {
+		select {
+		case id := <-tx.sent:
+			order = append(order, id)
+		case <-time.After(5 * time.Second):
+			t.Fatalf("stuck account sent %v after release, want both messages", order)
+		}
+	}
+	if order[0] != slow1 || order[1] != slow2 {
+		t.Fatalf("stuck account sent %v, want %d then %d in queue order", order, slow1, slow2)
 	}
 }
 

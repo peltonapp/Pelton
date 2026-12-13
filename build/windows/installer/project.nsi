@@ -7,8 +7,9 @@ Unicode true
 ## If they are defined here, "wails_tools.nsh" will not touch them. This allows to use this project.nsi manually
 ## from outside of Wails for debugging and development of the installer.
 ##
-## For development first make a wails nsis build to populate the "wails_tools.nsh":
-## > wails build --target windows/amd64 --nsis
+## For development first make an NSIS build to render "wails_tools.nsh" from
+## "wails_tools.nsh.tmpl":
+## > make build-win   (or NSIS=1 scripts/build.sh)
 ## Then you can call makensis on this file with specifying the path to your binary:
 ## For a AMD64 only installer:
 ## > makensis -DARG_WAILS_AMD64_BINARY=..\..\bin\app.exe
@@ -178,6 +179,27 @@ ShowInstDetails show # This will always show the installation details.
     Sleep 500
 !macroend
 
+## .ics files: Pelton is listed under the extension's OpenWithProgids, so it
+## shows in "Open with" without replacing the default calendar app. The user
+## picks the default in Windows Settings.
+!ifdef PELTON_NIGHTLY
+    !define PELTON_ICS_PROGID "PeltonNightly.ics"
+!else
+    !define PELTON_ICS_PROGID "Pelton.ics"
+!endif
+
+!macro pelton.registerIcs
+    WriteRegStr SHCTX "Software\Classes\${PELTON_ICS_PROGID}" "" "iCalendar file"
+    WriteRegStr SHCTX "Software\Classes\${PELTON_ICS_PROGID}\DefaultIcon" "" "$INSTDIR\${PRODUCT_EXECUTABLE},0"
+    WriteRegStr SHCTX "Software\Classes\${PELTON_ICS_PROGID}\shell\open\command" "" '"$INSTDIR\${PRODUCT_EXECUTABLE}" "%1"'
+    WriteRegStr SHCTX "Software\Classes\.ics\OpenWithProgids" "${PELTON_ICS_PROGID}" ""
+!macroend
+
+!macro pelton.unregisterIcs
+    DeleteRegValue SHCTX "Software\Classes\.ics\OpenWithProgids" "${PELTON_ICS_PROGID}"
+    DeleteRegKey SHCTX "Software\Classes\${PELTON_ICS_PROGID}"
+!macroend
+
 Function .onInit
 !ifdef PELTON_NIGHTLY
    ; before the installer ui is even up, so nobody double-clicks their way past
@@ -260,6 +282,7 @@ Section "-Core" SecCore
 
     !insertmacro wails.associateFiles
     !insertmacro wails.associateCustomProtocols
+    !insertmacro pelton.registerIcs
 
     !insertmacro pelton.writeUninstaller
 SectionEnd
@@ -309,6 +332,7 @@ Section "uninstall"
 
     !insertmacro wails.unassociateFiles
     !insertmacro wails.unassociateCustomProtocols
+    !insertmacro pelton.unregisterIcs
 
     ; the notification registration Pelton writes at startup. Always HKCU, so
     ; this only clears it for the account running the uninstaller; an all-users

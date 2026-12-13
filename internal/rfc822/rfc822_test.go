@@ -1,10 +1,103 @@
 package rfc822
 
 import (
+	"fmt"
+	"reflect"
 	"strings"
 	"testing"
 	"unicode/utf8"
 )
+
+func TestParseThreadingHeaders(t *testing.T) {
+	longIDs := make([]string, 25)
+	longTokens := make([]string, 25)
+	for i := range longIDs {
+		longIDs[i] = fmt.Sprintf("ancestor%d@example.com", i)
+		longTokens[i] = "<" + longIDs[i] + ">"
+	}
+	cases := []struct {
+		name       string
+		value      string
+		inReplyTo  []string
+		references []string
+	}{
+		{"folded comments", "(root (nested)) <a@example.com>\r\n\t<b@example.com> (tail)", []string{"a@example.com", "b@example.com"}, []string{"a@example.com", "b@example.com"}},
+		{"escaped comments", `(root \(escaped\) \\ (nested)) <a@example.com>`, []string{"a@example.com"}, []string{"a@example.com"}},
+		{"case and duplicates", "<A@Example.COM> <A@Example.COM>", []string{"A@Example.COM", "A@Example.COM"}, []string{"A@Example.COM", "A@Example.COM"}},
+		{"duplicate parents", "<a@example.com> <a@example.com>", []string{"a@example.com", "a@example.com"}, []string{"a@example.com", "a@example.com"}},
+		{"Normalize domain literals", "<a@[]> <a@[IPv6:2001:db8::1]>", []string{"a@[]", "a@[IPv6:2001:db8::1]"}, []string{"a@[]", "a@[IPv6:2001:db8::1]"}},
+		{"invalid IRT not filtered", "<a@example.com> <bad>", []string{}, []string{"a@example.com"}},
+		{"References recovers closed token", "<a@x> <bad> <b@x>", []string{}, []string{"a@x", "b@x"}},
+		{"junk clears recovery", "<a@x> junk <b@x>", []string{}, []string{}},
+		{"unmatched bracket clears recovery", "<a@x> <b@x", []string{}, []string{}},
+		{"nested brackets clear recovery", "<a@x> <<b@x>>", []string{}, []string{}},
+		{"unterminated comment clears recovery", "<a@x> (tail", []string{}, []string{}},
+		{"internal whitespace", "<a@ example.com>", []string{}, []string{}},
+		{"internal folding", "<a@\r\n\texample.com>", []string{}, []string{}},
+		{"control injection", "<a@x>\x00", []string{}, []string{}},
+		{"oversized ID", "<" + strings.Repeat("a", 977) + "@x>", []string{}, []string{}},
+		{"non-ASCII not rewritten", "<a@éxample.com>", []string{}, []string{}},
+		{"encoded words not decoded", "=?UTF-8?Q?<a@x>?=", []string{}, []string{}},
+		{"incoming lists not capped", strings.Join(longTokens, " "), longIDs, longIDs},
+		{"empty", "", []string{}, []string{}},
+		{"comments only", "(no ancestry)", []string{}, []string{}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			raw := "In-Reply-To: " + tc.value + "\r\nReferences: " + tc.value + "\r\n\r\nreadable body\r\n"
+			assertThreadingParsers(t, raw, tc.inReplyTo, tc.references)
+		})
+	}
+	t.Run("absent", func(t *testing.T) {
+		assertThreadingParsers(t, "Subject: Hi\r\n\r\nreadable body\r\n", []string{}, []string{})
+	})
+}
+
+func TestParseRepeatedThreadingHeaders(t *testing.T) {
+	cases := []struct {
+		name       string
+		headers    string
+		references []string
+	}{
+		{"different IRT IDs", "In-Reply-To: <a@example.com>\r\nIn-Reply-To: <b@example.com>\r\n", []string{}},
+		{"same IRT ID", "In-Reply-To: <a@example.com>\r\nIn-Reply-To: <a@example.com>\r\n", []string{}},
+		{"empty second IRT", "In-Reply-To: <a@example.com>\r\nIn-Reply-To:\r\n", []string{}},
+		{"empty first IRT", "In-Reply-To:\r\nIn-Reply-To: <a@example.com>\r\n", []string{}},
+		{"References wire order", "References: <a@example.com>\r\nreferences: <b@example.com>\r\n", []string{"a@example.com", "b@example.com"}},
+		{"References duplicates", "References: <a@example.com>\r\nReferences: <a@example.com>\r\n", []string{"a@example.com", "a@example.com"}},
+		{"References empty field", "References:\r\nReferences: <b@example.com>\r\n", []string{"b@example.com"}},
+		{"References recover per field", "References: <a@x> junk\r\nReferences: <b@x> <bad> <c@x>\r\n", []string{"b@x", "c@x"}},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			assertThreadingParsers(t, tc.headers+"\r\nreadable body\r\n", []string{}, tc.references)
+		})
+	}
+}
+
+func assertThreadingParsers(t *testing.T, raw string, inReplyTo, references []string) {
+	t.Helper()
+	for _, parser := range []struct {
+		name  string
+		parse func([]byte) (*Message, error)
+	}{{"Parse", Parse}, {"ParseBody", ParseBody}} {
+		t.Run(parser.name, func(t *testing.T) {
+			msg, err := parser.parse([]byte(raw))
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			if !reflect.DeepEqual(msg.InReplyTo, inReplyTo) {
+				t.Errorf("InReplyTo = %#v, want %#v", msg.InReplyTo, inReplyTo)
+			}
+			if !reflect.DeepEqual(msg.References, references) {
+				t.Errorf("References = %#v, want %#v", msg.References, references)
+			}
+			if strings.TrimSpace(msg.Text) != "readable body" {
+				t.Errorf("body = %q, want readable body", msg.Text)
+			}
+		})
+	}
+}
 
 // multipart/related inside multipart/mixed is the shape a real message with an
 // inline image and a real attachment arrives in, and it is what the imap path
@@ -17,6 +110,7 @@ const multipartMessage = "Message-ID: <root@example.com>\r\n" +
 	"Date: Mon, 06 Jan 2020 10:00:00 +0000\r\n" +
 	"List-Unsubscribe: <https://example.com/u>\r\n" +
 	"List-Unsubscribe-Post: List-Unsubscribe=One-Click\r\n" +
+	"List-Id: Example News <news.example.com>\r\n" +
 	"MIME-Version: 1.0\r\n" +
 	"Content-Type: multipart/mixed; boundary=outer\r\n" +
 	"\r\n" +
@@ -80,6 +174,9 @@ func TestParseMultipart(t *testing.T) {
 	}
 	if !msg.ListUnsubscribePost {
 		t.Error("one-click unsubscribe was not detected")
+	}
+	if msg.ListID != "Example News <news.example.com>" {
+		t.Errorf("list id = %q", msg.ListID)
 	}
 	if msg.Size != int64(len(multipartMessage)) {
 		t.Errorf("size = %d, want %d", msg.Size, len(multipartMessage))
@@ -168,6 +265,48 @@ func TestParseBodyReadsAuthenticationHeaders(t *testing.T) {
 	}
 	if !strings.Contains(msg.AuthResults[0], "spf=fail") {
 		t.Errorf("first header = %q, want the receiving server's one first", msg.AuthResults[0])
+	}
+}
+
+// TestParseBodyReadsClaims: the sender headers the passport and the privacy
+// report keep, including a folded DKIM-Signature and repeated signers.
+func TestParseBodyReadsClaims(t *testing.T) {
+	raw := []byte("Return-Path: <bounce+abc@mail.example.com>\r\n" +
+		"Received-SPF: pass (mx.example.org: domain of bounce@mail.example.com designates 192.0.2.1)\r\n" +
+		"ARC-Authentication-Results: i=1; mx.example.org; dkim=pass header.d=example.com\r\n" +
+		"DKIM-Signature: v=1; a=rsa-sha256; c=relaxed/relaxed;\r\n\td=Example.com; s=s1;\r\n\th=from:to; bh=x; b=y\r\n" +
+		"DKIM-Signature: v=1; a=rsa-sha256; d=esp.test; s=k1; h=From:List-Unsubscribe:\r\n List-Unsubscribe-Post; b=z\r\n" +
+		"DKIM-Signature: v=1; d=esp.test; s=k2; b=z\r\n" +
+		"From: News <news@example.com>\r\n" +
+		"Sender: Esp Mailer <mailer@esp.test>\r\n" +
+		"Disposition-Notification-To: Tracker <Receipts@Example.com>\r\n" +
+		"Subject: Hi\r\n" +
+		"\r\n" +
+		"body\r\n")
+	msg, err := ParseBody(raw)
+	if err != nil {
+		t.Fatalf("ParseBody: %v", err)
+	}
+	c := msg.Claims
+	if c.ReturnPath != "bounce+abc@mail.example.com" || c.Sender != "mailer@esp.test" || c.ReadReceiptTo != "receipts@example.com" {
+		t.Errorf("addresses = %+v", c)
+	}
+	if strings.Join(c.Signers, " ") != "example.com esp.test" {
+		t.Errorf("Signers = %v, want each signing domain once", c.Signers)
+	}
+	if strings.Join(c.UnsubSigners, " ") != "esp.test" {
+		t.Errorf("UnsubSigners = %v, want only the signer covering both unsubscribe headers", c.UnsubSigners)
+	}
+	if !strings.HasPrefix(c.ReceivedSPF, "pass") || !strings.Contains(c.ARC, "dkim=pass") {
+		t.Errorf("ReceivedSPF = %q, ARC = %q", c.ReceivedSPF, c.ARC)
+	}
+
+	long := []byte("Received-SPF: " + strings.Repeat("é", 400) + "\r\nFrom: a@example.com\r\n\r\nbody\r\n")
+	if msg, err = ParseBody(long); err != nil {
+		t.Fatalf("ParseBody: %v", err)
+	}
+	if len(msg.Claims.ReceivedSPF) > claimCap || !utf8.ValidString(msg.Claims.ReceivedSPF) {
+		t.Errorf("a long value was kept at %d bytes or cut inside a character", len(msg.Claims.ReceivedSPF))
 	}
 }
 
@@ -313,5 +452,94 @@ func TestParseKeepsInlineDispositionImages(t *testing.T) {
 	}
 	if second := msg.Attachments[1]; second.ContentID != "second.png" || string(second.Content) != "world" {
 		t.Errorf("second attachment = %+v", second)
+	}
+}
+
+func TestParseAppleMailRichLinkImageIsNotTextBody(t *testing.T) {
+	jpeg := "/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP8="
+	raw := "From: a@icloud.com\r\n" +
+		"MIME-Version: 1.0 (Mac OS X Mail 16.0)\r\n" +
+		"Content-Type: multipart/alternative; boundary=alt\r\n" +
+		"\r\n" +
+		"--alt\r\n" +
+		"Content-Type: multipart/mixed; boundary=mix\r\n" +
+		"\r\n" +
+		"--mix\r\n" +
+		"Content-Disposition: inline; filename=preview.jpeg\r\n" +
+		"Content-Id: <preview@icloud.com>\r\n" +
+		"Content-Transfer-Encoding: base64\r\n" +
+		"\r\n" +
+		jpeg + "\r\n" +
+		"--mix\r\n" +
+		"Content-Type: text/plain; charset=us-ascii\r\n" +
+		"Content-Transfer-Encoding: 7bit\r\n" +
+		"\r\n" +
+		"Have a look https://example.com/\r\n" +
+		"--mix--\r\n" +
+		"--alt\r\n" +
+		"Content-Type: multipart/related; type=\"text/html\"; boundary=rel\r\n" +
+		"\r\n" +
+		"--rel\r\n" +
+		"Content-Type: text/html; charset=us-ascii\r\n" +
+		"\r\n" +
+		"<html><body>Have a look <img src=\"cid:preview@icloud.com\"></body></html>\r\n" +
+		"--rel\r\n" +
+		"Content-Type: image/jpeg;\r\n" +
+		"\tname=preview.jpeg\r\n" +
+		"Content-Disposition: inline;\r\n" +
+		"\tfilename=preview.jpeg\r\n" +
+		"Content-Id: <preview@icloud.com>\r\n" +
+		"Content-Transfer-Encoding: base64\r\n" +
+		"\r\n" +
+		jpeg + "\r\n" +
+		"--rel--\r\n" +
+		"--alt--\r\n"
+
+	msg, err := Parse([]byte(raw))
+	if err != nil {
+		t.Fatalf("parse: %v", err)
+	}
+	if msg.Text != "Have a look https://example.com/" {
+		t.Errorf("text = %q", msg.Text)
+	}
+	if !strings.Contains(msg.HTML, "cid:preview@icloud.com") {
+		t.Errorf("html = %q", msg.HTML)
+	}
+	if len(msg.Attachments) != 2 {
+		t.Errorf("got %d attachments, want 2", len(msg.Attachments))
+	}
+}
+
+func TestParseBinaryPartNeverBecomesTextBody(t *testing.T) {
+	cases := map[string]string{
+		"image first":     "Content-Type: image/jpeg\r\nContent-Disposition: inline\r\n",
+		"mixed case type": "Content-Type: Image/JPEG; name=x.jpg\r\nContent-Disposition: INLINE\r\n",
+		"malformed type":  "Content-Type: image/jpeg; name=\"x.jpg\r\nContent-Disposition: inline\r\n",
+		"no content type": "Content-Disposition: inline; filename=x.jpg\r\nContent-Id: <x@y>\r\n",
+		"mislabelled":     "Content-Type: text/plain\r\nContent-Disposition: inline\r\n",
+	}
+	for name, headers := range cases {
+		t.Run(name, func(t *testing.T) {
+			raw := "From: a@icloud.com\r\n" +
+				"MIME-Version: 1.0\r\n" +
+				"Content-Type: multipart/mixed; boundary=b\r\n" +
+				"\r\n" +
+				"--b\r\n" +
+				headers +
+				"Content-Transfer-Encoding: base64\r\n" +
+				"\r\n" +
+				"/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP8=\r\n" +
+				"--b--\r\n"
+			msg, err := Parse([]byte(raw))
+			if err != nil {
+				t.Fatalf("parse: %v", err)
+			}
+			if msg.Text != "" {
+				t.Errorf("binary leaked into text body: %q", msg.Text)
+			}
+			if len(msg.Attachments) != 1 {
+				t.Errorf("got %d attachments, want 1", len(msg.Attachments))
+			}
+		})
 	}
 }

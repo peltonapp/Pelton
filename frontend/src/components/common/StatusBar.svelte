@@ -5,7 +5,8 @@
   // honest, always-visible window into background activity.
   import { onDestroy, onMount } from 'svelte'
   import { IconSend, IconAlertTriangle, IconRefresh, IconCheck, IconDownload, IconBatteryEco, IconX, IconBug, IconWifiOff, IconMail } from '@tabler/icons-svelte'
-  import { outbox, syncing, lastSynced, syncFolder, syncServer, syncAccount, syncCounts } from '../../stores/outbox'
+  import { outbox, syncing, lastSynced, syncFolder, syncServer, syncAccount, syncCounts, syncPhase } from '../../stores/outbox'
+  import { buildSyncLabel } from '../../lib/syncstatus'
   import { online } from '../../stores/network'
   import { failedSyncs, showSyncFailure } from '../../stores/syncfailures'
   import { downloadProgress, attachmentProgress } from '../../stores/progress'
@@ -19,6 +20,7 @@
   import { prefs, setLowPowerMode } from '../../stores/prefs'
   import OutboxPanel from './OutboxPanel.svelte'
   import { devToolsAvailable } from '../../stores/devoverlays'
+  import { visualMode } from '../../stores/listselect'
   import { t } from '../../lib/i18n'
 
   // devMode is read once at startup: it's fixed for the lifetime of the
@@ -56,23 +58,15 @@
   // the sync line. Verbose names the mailbox, and the account and server behind
   // it, which is the difference between two identical "Syncing INBOX" lines and
   // knowing which mailbox is the slow one.
-  $: syncLabel = buildSyncLabel($prefs.verboseSync, $syncFolder, $syncAccount, $syncServer)
-
-  function buildSyncLabel(verbose: boolean, folder: string, account: string, server: string): string {
-    if (!verbose || folder === '') {
-      return $t('common.statusBar.syncing')
-    }
-    if (account !== '' && server !== '') {
-      return $t('common.statusBar.syncingMailboxFull')
-        .replace('{mailbox}', folder)
-        .replace('{account}', account)
-        .replace('{server}', server)
-    }
-    if (server !== '') {
-      return $t('common.statusBar.syncingMailboxOn').replace('{mailbox}', folder).replace('{server}', server)
-    }
-    return $t('common.statusBar.syncingMailbox').replace('{mailbox}', folder)
-  }
+  $: syncLabel = buildSyncLabel(
+    $prefs.verboseSync,
+    $syncPhase,
+    $syncFolder,
+    $syncAccount,
+    $syncServer,
+    $syncCounts,
+    $t,
+  )
 
   // a total of 0 means no folder has been reconciled yet, so there is nothing
   // honest to draw a proportion from and the bar sweeps instead.
@@ -176,13 +170,19 @@
     {#if $profiles.length > 1 && $currentProfile}
       <ProfileChip />
     {/if}
+    <!-- app vim mode has no other way to show that motions are extending a
+         selection rather than only moving. -->
+    {#if $visualMode}
+      <span class="dev-badge visual-badge" role="status">{$t('common.statusBar.visualMode')}</span>
+    {/if}
     {#if $prefs.statusUnread && inboxUnread > 0}
       <button type="button" class="outbox-btn unread" title={$t('common.statusBar.unreadTitle')} on:click={openInbox}>
         <IconMail size={13} stroke={1.7} />
         <span>{unreadLabel}</span>
       </button>
     {/if}
-    {#if pending.length > 0 || failed.length > 0}
+    <!-- the new design keeps the outbox in the top bar's activity popover. -->
+    {#if $prefs.design === 'classic' && (pending.length > 0 || failed.length > 0)}
       <button type="button" class="outbox-btn" class:has-failed={failed.length > 0} on:click={() => (panelOpen = !panelOpen)}>
         {#if pending.length > 0}
           <IconSend size={13} stroke={1.7} />
@@ -195,7 +195,7 @@
       </button>
     {/if}
 
-    {#if panelOpen}
+    {#if panelOpen && $prefs.design === 'classic'}
       <div class="popover">
         <OutboxPanel on:close={() => (panelOpen = false)} />
       </div>
@@ -286,7 +286,7 @@
           >
             <span class="bar-fill" style={determinate ? `width:${percent}%` : ''}></span>
           </span>
-          {#if determinate}
+          {#if determinate && $syncPhase !== 'bodies'}
             <span class="counts">{$syncCounts.done.toLocaleString()} / {$syncCounts.total.toLocaleString()}</span>
           {/if}
         {/if}
@@ -299,6 +299,13 @@
         <IconAlertTriangle size={13} stroke={1.8} />
         {failedLabel}
       </button>
+    {:else if $syncPhase === 'verify'}
+      <!-- the background folder check is not a sync the user waits on: no
+           spinner and no bar, just where it has got to. -->
+      <span class="sync">
+        <IconRefresh size={13} stroke={1.7} />
+        <span class="sync-text">{syncLabel}</span>
+      </span>
     {:else if $lastSynced}
       <span class="sync">
         <IconCheck size={13} stroke={1.7} />
@@ -513,6 +520,11 @@
   .nightly-badge {
     background: var(--nightly-bg);
     color: var(--nightly);
+  }
+
+  .visual-badge {
+    background: var(--selection-bg);
+    color: var(--accent);
   }
 
   .low-power:hover {

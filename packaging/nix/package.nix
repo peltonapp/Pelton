@@ -6,7 +6,6 @@
   pnpmConfigHook,
   pnpm_10,
   nodejs_22,
-  wails,
   gnumake,
   pkg-config,
   gtk3,
@@ -27,20 +26,13 @@ buildGoModule (finalAttrs: {
 
   proxyVendor = true;
 
-  vendorHash = "sha256-dWKTyp2YZWBwV9tlPtgaCKYcwVsIOfokvrldbBHYaqY=";
-
-  overrideModAttrs = {
-    preBuild = ''
-      make build-nix VERSION=${finalAttrs.version}
-    '';
-  };
+  vendorHash = "sha256-o82weFX6AfGONOAnQKijHiVMquA0V86f7XnSVMyCgIM=";
 
   nativeBuildInputs = [
     pkg-config
     pnpmConfigHook
     pnpm_10
     nodejs_22
-    wails
     gnumake
   ]
   ++ lib.optionals stdenv.hostPlatform.isLinux [
@@ -61,7 +53,7 @@ buildGoModule (finalAttrs: {
       src = "${finalAttrs.src}/frontend";
       pnpm = pnpm_10;
       fetcherVersion = 3;
-      hash = "sha256-mtT2tWiPEQCqvo9d904iVjhFg0RbvZ2920JmTWOzfkM=";
+      hash = "sha256-jA2jMjOc2O7/ydIOcCBg0IAibtcZvtkE3r7RqX16lt8=";
     };
     pnpmRoot = "frontend";
   };

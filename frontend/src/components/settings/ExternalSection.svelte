@@ -4,7 +4,7 @@
   // can connect to on loopback with a bearer token; future external integrations
   // live under the same category.
   import { onMount } from 'svelte'
-  import { BrowserOpenURL } from '../../../wailsjs/runtime/runtime'
+  import { openURL } from '../../lib/browser'
   import { IconCheck, IconCopy, IconRefresh, IconExternalLink } from '@tabler/icons-svelte'
   import ToggleSwitch from '../common/ToggleSwitch.svelte'
   import {
@@ -46,9 +46,9 @@
   let actions: AgentAction[] = []
   let permBusy = false
 
-  // the groups exist so the list reads as three kinds of risk rather than seven
-  // switches. Enforcement is per tool either way.
-  const groupOrder = ['organise', 'delete', 'send']
+  // the groups exist so the list reads as a few kinds of risk rather than a
+  // long row of switches. Enforcement is per tool either way.
+  const groupOrder = ['organise', 'delete', 'send', 'scripts']
   $: permissionGroups = groupOrder
     .map((name) => ({ name, tools: permissions.filter((p) => p.group === name) }))
     .filter((g) => g.tools.length > 0)
@@ -288,7 +288,14 @@
             <p class="hint">{$t(`mcp.group.${group.name}.hint`)}</p>
             {#each group.tools as tool (tool.tool)}
               <div class="perm-row">
-                <span class="row-label">{$t(`mcp.tool.${tool.tool}`)}</span>
+                {#if group.name === 'scripts'}
+                  <span class="row-label">
+                    {$t(`mcp.tool.${tool.tool}`)}
+                    <span class="tool-hint">{$t(`mcp.tool.${tool.tool}.hint`)}</span>
+                  </span>
+                {:else}
+                  <span class="row-label">{$t(`mcp.tool.${tool.tool}`)}</span>
+                {/if}
                 <ToggleSwitch
                   checked={tool.allowed}
                   label={$t(`mcp.tool.${tool.tool}`)}
@@ -355,7 +362,7 @@
         </div>
         <p class="hint">
           {$t('virustotal.apiKeyHint')}
-          <button type="button" class="link" on:click={() => BrowserOpenURL(apiKeyPage)}>
+          <button type="button" class="link" on:click={() => openURL(apiKeyPage)}>
             {$t('virustotal.getApiKey')}
             <IconExternalLink size={12} stroke={1.8} />
           </button>
@@ -421,6 +428,12 @@
     justify-content: space-between;
     gap: var(--space-3);
     padding: var(--space-1) 0;
+  }
+
+  .tool-hint {
+    display: block;
+    font-size: var(--fz-meta);
+    color: var(--text-secondary);
   }
 
   .ghost.small {

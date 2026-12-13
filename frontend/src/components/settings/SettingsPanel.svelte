@@ -3,7 +3,7 @@
   // category nav on the left and the selected category's controls on the right,
   // so the (many) preferences stay übersichtlich instead of one long scroll.
   // every control has a short hint/tooltip. no preference was removed in the
-  // reorganization — they are only grouped.
+  // reorganization - they are only grouped.
   import {
     IconX,
     IconSearch,
@@ -11,11 +11,16 @@
     IconFileExport,
     IconRefresh,
   } from '@tabler/icons-svelte'
-  import { createEventDispatcher, onMount } from 'svelte'
+  import { createEventDispatcher, onMount, tick } from 'svelte'
+  import { get } from 'svelte/store'
+  import { popupIsOpen } from '../../lib/popups'
+  import { recording } from '../../stores/shortcuts'
   import SegmentedSetting from './SegmentedSetting.svelte'
   import StepSlider from './StepSlider.svelte'
+  import { clampSyncParallel, syncParallelOptions } from '../../lib/syncparallel'
   import AccentPicker from './AccentPicker.svelte'
   import TechToggles from './TechToggles.svelte'
+  import OCRSettings from './OCRSettings.svelte'
   import ToastPositionPicker from './ToastPositionPicker.svelte'
   import ShortcutSettings from './ShortcutSettings.svelte'
   import SignaturesSection from './SignaturesSection.svelte'
@@ -46,6 +51,7 @@
     setTheme,
     setDensity,
     setCornerStyle,
+    setDesign,
     setUIScale,
     setMessageFontSize,
     setToastPosition,
@@ -62,6 +68,7 @@
     setAvatarStyle,
     setMultiSelectEnabled,
     setMarkReadOnOpen,
+    setOpenOnArrow,
     setSelectAllScope,
     setSearchSort,
     searchSortPref,
@@ -95,6 +102,8 @@
     setCloseAction,
     setStartHidden,
     setSyncMessageLimit,
+    setSyncMaxParallel,
+    setSyncFullReconcileDays,
     setSyncAutoBackfill,
     setDefaultEditorMode,
     setComposeAutocomplete,
@@ -103,6 +112,7 @@
     setEmptyStateImage,
     setEmptyStateFullscreen,
     setMenuBarInApp,
+    setWindowMaterial,
     setMenuBarNativeMinimal,
     setMenuBarIcons,
     setTimeFormat,
@@ -119,9 +129,12 @@
     setCrashLogs,
   } from '../../stores/prefs'
   import peltonLogo from '../../assets/images/icons/pelton-logo.png'
-  import { isMac } from '../../lib/i18n'
+  import { isMac, isWindows } from '../../lib/i18n'
+
+  // the native window material's product name, which is not translated.
+  // Linux has none and gets no setting.
+  const materialName = isMac ? 'Liquid Glass' : isWindows ? 'Mica' : ''
   import { downloadRange, cancelDownload, openLocalesFolder, saveLocaleTemplate, getLogStatus, openLogFolder, deleteLogs } from '../../lib/api'
-  import en from '../../lib/locales/en'
   import { downloadProgress } from '../../stores/progress'
   import { toastInfo, toastError, errorMessage } from '../../stores/toast'
   import { t } from '../../lib/i18n'
@@ -167,8 +180,9 @@
   // onSaveLocaleTemplate writes a ready-to-translate template: every English
   // string plus the meta fields a language file needs.
   async function onSaveLocaleTemplate(): Promise<void> {
-    const template = JSON.stringify({ name: 'My Language', author: '', base: 'en', strings: en }, null, 2)
     try {
+      const en = (await import('../../lib/locales/en')).default
+      const template = JSON.stringify({ name: 'My Language', author: '', base: 'en', strings: en }, null, 2)
       const path = await saveLocaleTemplate(template)
       if (path) {
         toastInfo($t('language.templateSaved'))
@@ -195,6 +209,7 @@
     { cat: 'appearance', label: $t('onboarding.accentTitle'), kw: 'accent color' },
     { cat: 'appearance', label: $t('settingsPanel.label.density'), kw: '' },
     { cat: 'appearance', label: $t('settingsPanel.label.corners'), kw: 'rounded square' },
+    ...(materialName ? [{ cat: 'appearance', label: materialName, kw: 'glass mica material translucent transparent blur' }] : []),
     { cat: 'appearance', label: $t('settingsPanel.label.interfaceScale'), kw: 'zoom scale size' },
     { cat: 'appearance', label: $t('settingsPanel.toggle.reduceMotion'), kw: 'animation' },
     { cat: 'appearance', label: $t('settingsPanel.toggle.handCursor'), kw: 'cursor pointer mouse arrow hand' },
@@ -213,6 +228,7 @@
     { cat: 'list', label: $t('settingsPanel.label.flaggedHighlight'), kw: 'flag highlight' },
     { cat: 'list', label: $t('settingsPanel.toggle.showMailboxEmail'), kw: 'account email' },
     { cat: 'list', label: $t('settingsPanel.toggle.markReadOnOpen'), kw: 'mark read seen unread open automatically' },
+    { cat: 'list', label: $t('settingsPanel.toggle.openOnArrow'), kw: 'arrow keys keyboard open select navigate enter' },
     { cat: 'list', label: $t('settingsPanel.toggle.multiSelect'), kw: 'select multiple' },
     { cat: 'list', label: $t('settingsPanel.toggle.indentGuides'), kw: 'sidebar folders' },
     { cat: 'list', label: $t('settingsPanel.toggle.flaggedCount'), kw: 'sidebar flagged count' },
@@ -233,6 +249,7 @@
     { cat: 'display', label: $t('settingsPanel.label.monoFont'), kw: 'font monospace code' },
     { cat: 'display', label: $t('settingsPanel.label.charsetFallback'), kw: 'encoding charset unicode gibberish mojibake utf8 latin' },
     { cat: 'display', label: $t('settings.lockPanes'), kw: 'panes layout lock' },
+    { cat: 'display', label: $t('settingsPanel.ocr.heading'), kw: 'ocr scan scanned pdf tesseract text recognition language' },
     { cat: 'composing', label: $t('settingsPanel.label.defaultEditor'), kw: 'editor html plain markdown' },
     { cat: 'composing', label: $t('settingsPanel.toggle.autocomplete'), kw: 'autocomplete recipients' },
     { cat: 'composing', label: $t('settingsPanel.toggle.chipRecipients'), kw: 'chips recipients' },
@@ -267,7 +284,9 @@
     { cat: 'power', label: $t('settingsPanel.toggle.syncProgressBar'), kw: 'sync progress bar percent count' },
     { cat: 'power', label: $t('settingsPanel.label.closeAction'), kw: 'close button tray background quit exit' },
     { cat: 'power', label: $t('settingsPanel.toggle.startHidden'), kw: 'start minimized hidden tray background launch login autostart' },
-    { cat: 'power', label: $t('settingsPanel.label.syncMessageLimit'), kw: 'sync limit messages older initial download' },
+    { cat: 'power', label: $t('settingsPanel.label.syncMaxParallel'), kw: 'parallel connections sync concurrent pool' },
+    { cat: 'power', label: $t('settingsPanel.label.syncFullReconcileDays'), kw: 'full check reconcile verify days sync' },
+    { cat: 'power', label: $t('settingsPanel.label.syncMessageLimit'), kw: 'sync limit messages older initial download bodies' },
     { cat: 'power', label: $t('settingsPanel.toggle.syncAutoBackfill'), kw: 'older mail backfill scroll load more' },
     { cat: 'power', label: $t('settingsPanel.toggle.offlineIndicator'), kw: 'offline' },
     { cat: 'power', label: $t('settingsPanel.toggle.flagColorSync'), kw: 'flag color sync' },
@@ -313,6 +332,16 @@
     settingsQuery = ''
   }
 
+  // a new category starts at the top: scrolled to the bottom of a long one,
+  // a short one would otherwise open past its end, which on WebKitGTK can
+  // also leave the pane unpainted until it is scrolled.
+  let contentEl: HTMLDivElement | undefined
+  $: void scrollToTop(active, settingsQ)
+  async function scrollToTop(..._deps: unknown[]): Promise<void> {
+    await tick()
+    contentEl?.scrollTo({ top: 0 })
+  }
+
   // auto-sync interval presets, in seconds (0 = off).
   $: autoSyncOptions = [
     { key: '0', label: $t('settingsPanel.unit.off') },
@@ -342,6 +371,22 @@
 
   function onSyncMessageLimit(event: CustomEvent<string>): void {
     setSyncMessageLimit(Number(event.detail))
+  }
+
+  function onSyncMaxParallel(event: CustomEvent<string>): void {
+    setSyncMaxParallel(Number(event.detail))
+  }
+
+  $: syncFullReconcileOptions = [
+    { key: '1', label: '1' },
+    { key: '3', label: '3' },
+    { key: '7', label: '7' },
+    { key: '14', label: '14' },
+    { key: '30', label: '30' },
+    { key: '0', label: $t('settingsPanel.syncFullReconcile.manual') },
+  ]
+  function onSyncFullReconcileDays(event: CustomEvent<string>): void {
+    setSyncFullReconcileDays(Number(event.detail))
   }
 
   // what the window's close button does.
@@ -780,8 +825,10 @@
     setDensity(event.detail as DensityPref)
   }
 
+  // escape closes the panel, unless an open dropdown or a shortcut being
+  // recorded wants it first.
   function onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && !popupIsOpen() && !get(recording)) {
       dispatch('close')
     }
   }
@@ -841,7 +888,7 @@
       {/if}
     </nav>
 
-    <div class="content">
+    <div class="content" bind:this={contentEl}>
       {#if settingsQ !== ''}
         <section>
           <h3>{$t('settings.search')}</h3>
@@ -890,6 +937,16 @@
       {:else if active === 'appearance'}
         <section>
           <h3>{$t('settingsPanel.category.appearance')}</h3>
+          <SegmentedSetting
+            label={$t('design.label')}
+            value={$prefs.design}
+            options={[
+              { key: 'new', label: $t('design.new') },
+              { key: 'classic', label: $t('design.classic') },
+            ]}
+            on:change={(e) => setDesign(e.detail === 'classic' ? 'classic' : 'new')}
+          />
+          <p class="hint">{$t('design.hint')}</p>
           {#if $prefs.themeId}
             <p class="hint">{$t('themes.baseLockedHint')}</p>
           {:else}
@@ -999,6 +1056,17 @@
             </div>
             <p class="hint">{$t('settingsPanel.hint.emptyStateFullscreen')}</p>
           </div>
+          {#if materialName}
+            <div class="toggle">
+              <span class="row-label">{materialName}</span>
+              <ToggleSwitch
+                checked={$prefs.windowMaterial}
+                label={materialName}
+                on:change={(e) => setWindowMaterial(e.detail)}
+              />
+            </div>
+            <p class="hint">{$t('settingsPanel.hint.windowMaterial')}</p>
+          {/if}
         </section>
       {:else if active === 'menubar'}
         <section>
@@ -1112,6 +1180,14 @@
               checked={$prefs.markReadOnOpen}
               label={$t('settingsPanel.toggle.markReadOnOpen')}
               on:change={(e) => setMarkReadOnOpen(e.detail)}
+            />
+          </div>
+          <div class="toggle">
+            <span class="row-label">{$t('settingsPanel.toggle.openOnArrow')}</span>
+            <ToggleSwitch
+              checked={$prefs.openOnArrow}
+              label={$t('settingsPanel.toggle.openOnArrow')}
+              on:change={(e) => setOpenOnArrow(e.detail)}
             />
           </div>
           <div class="toggle" title={$t('settingsPanel.hint.multiSelect')}>
@@ -1517,6 +1593,8 @@
             />
           </div>
           <p class="hint">{$t('settingsPanel.hint.statusUnread')}</p>
+          <h4 class="subhead">{$t('settingsPanel.ocr.heading')}</h4>
+          <OCRSettings />
         </section>
       {:else if active === 'gestures'}
         <section>
@@ -1615,6 +1693,15 @@
             {$t('settingsPanel.hint.syncProgressBarDetail')}
           </p>
           <StepSlider
+            label={$t('settingsPanel.label.syncMaxParallel')}
+            value={String(clampSyncParallel($prefs.syncMaxParallel))}
+            options={syncParallelOptions}
+            on:change={onSyncMaxParallel}
+          />
+          <p class="hint">
+            {$t('settingsPanel.hint.syncMaxParallel')}
+          </p>
+          <StepSlider
             label={$t('settingsPanel.label.syncMessageLimit')}
             value={String($prefs.syncMessageLimit)}
             options={syncLimitOptions}
@@ -1622,6 +1709,15 @@
           />
           <p class="hint">
             {$t('settingsPanel.hint.syncMessageLimit')}
+          </p>
+          <StepSlider
+            label={$t('settingsPanel.label.syncFullReconcileDays')}
+            value={String($prefs.syncFullReconcileDays)}
+            options={syncFullReconcileOptions}
+            on:change={onSyncFullReconcileDays}
+          />
+          <p class="hint">
+            {$t('settingsPanel.hint.syncFullReconcileDays')}
           </p>
           <div class="toggle" title={$t('settingsPanel.hint.syncAutoBackfill')}>
             <span class="row-label">{$t('settingsPanel.toggle.syncAutoBackfill')}</span>
