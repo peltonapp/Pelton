@@ -1314,6 +1314,24 @@ export function storageUsage(): Promise<{ mailBytes: number; freeBytes: number }
   return App.StorageUsage()
 }
 
+/** previewSummaryAvailable reports whether the device's own language model can write preview summaries. */
+export function previewSummaryAvailable(): Promise<boolean> {
+  return App.PreviewSummaryAvailable()
+}
+
+/**
+ * previewSummary returns the preview line the device wrote for a message in a
+ * language, '' when it has none. again has it written anew.
+ */
+export function previewSummary(id: number, language: string, again = false): Promise<string> {
+  return App.PreviewSummary(id, language, again)
+}
+
+/** removePreviewSummary takes a message's summary away until it is asked for again. */
+export function removePreviewSummary(id: number, language: string): Promise<void> {
+  return App.RemovePreviewSummary(id, language)
+}
+
 /** openBatterySettings opens Android's battery optimisation settings. */
 export function openBatterySettings(): Promise<void> {
   return App.OpenBatterySettings()
