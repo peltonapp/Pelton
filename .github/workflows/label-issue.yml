@@ -1,7 +1,7 @@
 name: Label issues
 
 # Issues carry no paths, so the area, priority and type are inferred from the
-# text by a small model (gpt-5-nano). The repo context it reasons from lives in
+# text by a small model (gpt-6-luna). The repo context it reasons from lives in
 # .github/labeler-context.md, which is the file to edit when classification
 # needs tuning.
 #
@@ -137,7 +137,7 @@ jobs:
             --arg title "$ISSUE_TITLE" \
             --arg body "$body" \
             '{
-              model: "gpt-5-nano",
+              model: "gpt-6-luna",
               messages: [
                 {
                   role: "system",
@@ -184,11 +184,15 @@ jobs:
               }
             }')
 
-          response=$(curl -sS --fail-with-body \
+          # a refused request prints what the API said, so the run shows why.
+          if ! response=$(curl -sS --fail-with-body \
             -H "Authorization: Bearer $OPENAI_API_KEY" \
             -H "Content-Type: application/json" \
             -d "$request" \
-            https://api.openai.com/v1/chat/completions)
+            https://api.openai.com/v1/chat/completions); then
+            echo "::error::the model request failed: $(printf '%s' "$response" | jq -r '.error.message // .' 2>/dev/null || printf '%s' "$response")"
+            exit 1
+          fi
 
           result=$(printf '%s' "$response" | jq -r '.choices[0].message.content')
           echo "model returned: $result"
