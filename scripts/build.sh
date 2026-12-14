@@ -66,6 +66,13 @@ darwin)
   # Glass setting needs. It rules out the Mac App Store, which Pelton does not
   # ship through.
   go build -tags "production private_mac_apis $gotags" -trimpath -ldflags "$ldflags -extldflags=-mmacosx-version-min=13.0" -o "$app/Contents/MacOS/$product" .
+  # the helper that writes preview summaries with the Mac's own language
+  # model (scripts/macsummary). Apple silicon only, as the model is; a machine
+  # without a Swift compiler builds an app that has no summaries.
+  if [ "$goarch" = "arm64" ] && command -v swiftc >/dev/null 2>&1; then
+    swiftc -O -target arm64-apple-macos13.0 mobile/ios/Pelton/PeltonSummary.swift scripts/macsummary/main.swift \
+      -o "$app/Contents/MacOS/pelton-summarize" || echo "warning: pelton-summarize did not build; this app has no preview summaries" >&2
+  fi
   meta "$product" build/darwin/Info.plist >"$app/Contents/Info.plist"
   icns=build/icons/pelton.icns
   if [ "$channel" = "nightly" ]; then

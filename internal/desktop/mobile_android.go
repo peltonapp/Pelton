@@ -260,6 +260,14 @@ func mobileViewFile(path string) bool {
 	return result != 0
 }
 
+// Android has no on-device model Pelton writes preview summaries with.
+
+func mobileSummaryAvailable() bool { return false }
+
+func mobileSummarize(string, string) (string, int) { return "", summaryNotNow }
+
+func mobileSummarizeStop() {}
+
 func nativeStartScan() {
 	callNative("startScan", func(cname *C.char) { C.peltonCallVoid(cname) })
 }
