@@ -6836,6 +6836,7 @@ const en: Record<string, string> = {
   'mobile.summary.mark': 'Summary written on this device',
   'mobile.summary.now': 'Summarise',
   'mobile.summary.remove': 'Remove summary',
+  'mobile.summary.stop': 'Stop summarising',
   'mobile.summary.writing': 'Writing a summary',
   'mobile.summary.none': 'This mail could not be summarised.',
   'mobile.legal.heading': 'Legal and support',

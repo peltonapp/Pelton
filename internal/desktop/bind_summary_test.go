@@ -31,6 +31,21 @@ func TestSummaryInstructionsNameTheLanguage(t *testing.T) {
 	}
 }
 
+func TestSummaryRunStopsOnlyItsOwnMail(t *testing.T) {
+	var run summaryRunning
+	run.start(7)
+	if run.stop(8) {
+		t.Error("stopped a mail the model is not writing about")
+	}
+	if !run.stop(7) || !run.end() {
+		t.Error("the running mail was not stopped")
+	}
+	run.start(9)
+	if run.end() {
+		t.Error("a new run started out stopped")
+	}
+}
+
 func TestCleanSummary(t *testing.T) {
 	cases := map[string]string{
 		"Your order has shipped.":               "Your order has shipped.",

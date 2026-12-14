@@ -21,6 +21,7 @@ void pelton_ios_set_badge(int count);
 int pelton_ios_preview_file(const char *path);
 int pelton_ios_summary_available(void);
 char *pelton_ios_summarize(const char *instructions, const char *mail, int *status);
+void pelton_ios_summarize_stop(void);
 */
 import "C"
 
@@ -186,6 +187,9 @@ func mobileSummarize(instructions, mail string) (string, int) {
 	defer C.free(unsafe.Pointer(out))
 	return C.GoString(out), int(status)
 }
+
+// mobileSummarizeStop stops the summary the model is writing.
+func mobileSummarizeStop() { C.pelton_ios_summarize_stop() }
 
 func nativeStartScan() { C.pelton_ios_start_scan() }
 

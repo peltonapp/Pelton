@@ -19,6 +19,8 @@ func mobileSummaryAvailable() bool { return false }
 
 func mobileSummarize(string, string) (string, int) { return "", summaryNotNow }
 
+func mobileSummarizeStop() {}
+
 func mobileOpenURL(string) {}
 
 func mobileStatusBar(uint8, uint8, uint8, bool) {}

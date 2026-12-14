@@ -1868,6 +1868,7 @@ const de: Record<string, string> = {
   'mobile.summary.mark': 'Auf diesem Gerät geschriebene Zusammenfassung',
   'mobile.summary.now': 'Zusammenfassen',
   'mobile.summary.remove': 'Zusammenfassung entfernen',
+  'mobile.summary.stop': 'Zusammenfassen abbrechen',
   'mobile.summary.writing': 'Zusammenfassung wird geschrieben',
   'mobile.summary.none': 'Diese Mail konnte nicht zusammengefasst werden.',
   'mobile.more': 'Mehr',

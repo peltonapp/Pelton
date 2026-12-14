@@ -51,12 +51,52 @@ func (a *App) PreviewSummaryAvailable() bool {
 	return mobileSummaryAvailable()
 }
 
+// summaryRun is the mail the model is writing about right now, and whether
+// the user stopped it.
+var summaryRun summaryRunning
+
+type summaryRunning struct {
+	mu      sync.Mutex
+	id      int64
+	stopped bool
+}
+
+func (r *summaryRunning) start(id int64) {
+	r.mu.Lock()
+	r.id, r.stopped = id, false
+	r.mu.Unlock()
+}
+
+// end closes the run and reports whether it was stopped.
+func (r *summaryRunning) end() bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.id = 0
+	return r.stopped
+}
+
+// stop marks the run of a message as stopped; false when the model is not
+// writing about that message.
+func (r *summaryRunning) stop(id int64) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.id != id {
+		return false
+	}
+	r.stopped = true
+	return true
+}
+
 // RemovePreviewSummary takes a message's summary away, so the list shows its
-// own first lines again. The empty summary that is kept stops it from being
-// written again until the user asks for it.
+// own first lines again, and stops the model when it is writing that summary
+// right now. The empty summary that is kept stops it from being written
+// again until the user asks for it.
 func (a *App) RemovePreviewSummary(id int64, language string) error {
 	if _, known := summaryLanguages[language]; !known {
 		language = "en"
+	}
+	if summaryRun.stop(id) {
+		mobileSummarizeStop()
 	}
 	return a.store.SavePreviewSummary(a.mailCtx(), id, language, "")
 }
@@ -104,9 +144,14 @@ func (a *App) PreviewSummary(id int64, language string, again bool) (string, err
 	}
 
 	summarising.Lock()
+	summaryRun.start(id)
 	text, status := mobileSummarize(summaryInstructions(language), prompt)
+	stopped := summaryRun.end()
 	summarising.Unlock()
-	a.log.Info("preview summary", "id", id, "status", status, "prompt", len(prompt), "summary", len(text))
+	a.log.Info("preview summary", "id", id, "status", status, "stopped", stopped, "prompt", len(prompt), "summary", len(text))
+	if stopped {
+		return "", nil
+	}
 
 	switch status {
 	case summaryWritten:

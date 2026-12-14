@@ -266,6 +266,8 @@ func mobileSummaryAvailable() bool { return false }
 
 func mobileSummarize(string, string) (string, int) { return "", summaryNotNow }
 
+func mobileSummarizeStop() {}
+
 func nativeStartScan() {
 	callNative("startScan", func(cname *C.char) { C.peltonCallVoid(cname) })
 }

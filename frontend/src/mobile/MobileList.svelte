@@ -27,7 +27,7 @@
   import { openMove } from '../stores/move'
   import MobileSheet, { type SheetAction } from './MobileSheet.svelte'
   import MobileHoldMenu from './MobileHoldMenu.svelte'
-  import { removeSummary, summaries, summariesOn, summariseNow } from './summaries'
+  import { removeSummary, summaries, summariesOn, summariseNow, summarising } from './summaries'
   import { buildFilter } from '../lib/searchquery'
   import { openDraft, triggerSync } from '../lib/api'
   import { openAndMark } from './open'
@@ -174,13 +174,15 @@
   }
 
   function rowActions(item: MessageSummary): SheetAction[] {
-    // a mail that has a summary offers its own first lines back instead.
-    const has = Boolean($summaries.get(item.id))
+    // a mail whose summary is being written offers to stop that, and one
+    // that has a summary offers its own first lines back.
     const summary: SheetAction[] = !$summariesOn
       ? []
-      : has
-        ? [{ label: $t('mobile.summary.remove'), icon: icons.sparkle, run: () => removeSummary(item.id) }]
-        : [{ label: $t('mobile.summary.now'), icon: icons.sparkle, run: () => void summarise(item) }]
+      : $summarising.has(item.id)
+        ? [{ label: $t('mobile.summary.stop'), icon: icons.sparkleOff, run: () => removeSummary(item.id) }]
+        : $summaries.get(item.id)
+          ? [{ label: $t('mobile.summary.remove'), icon: icons.sparkleOff, run: () => removeSummary(item.id) }]
+          : [{ label: $t('mobile.summary.now'), icon: icons.sparkle, run: () => void summarise(item) }]
     return [
       ...summary,
       { label: item.seen ? $t('shortcut.markUnread') : $t('shortcut.markRead'), icon: item.seen ? icons.markUnread : icons.markRead, run: () => void markSeen(item, !item.seen) },

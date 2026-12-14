@@ -37,8 +37,17 @@ import dot from '@phosphor-icons/core/assets/regular/dot-outline.svg?raw'
 import sent from '@phosphor-icons/core/assets/regular/paper-plane-tilt.svg?raw'
 import trash from '@phosphor-icons/core/assets/regular/trash.svg?raw'
 
+// the sparkle with a small cross at its corner, for taking a summary away or
+// stopping one that is being written. Drawn here: the set has no such icon.
+const sparkleOff =
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" fill="currentColor">' +
+  '<path d="M208,144a15.78,15.78,0,0,1-10.42,14.94L146,178l-19,51.62a15.92,15.92,0,0,1-29.88,0L78,178l-51.62-19a15.92,15.92,0,0,1,0-29.88L78,110l19-51.62a15.92,15.92,0,0,1,29.88,0L146,110l51.62,19A15.78,15.78,0,0,1,208,144Z"/>' +
+  '<path d="M180,28l56,56M236,28l-56,56" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"/>' +
+  '</svg>'
+
 /** The phone screens' icons, as raw svg for Ph. */
 export const icons = {
+  sparkleOff,
   archive,
   back,
   close,

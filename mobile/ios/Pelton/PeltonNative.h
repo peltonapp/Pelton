@@ -39,6 +39,7 @@ int pelton_ios_preview_file(const char *path);
 // Implemented in Swift, PeltonSummary.swift.
 int pelton_ios_summary_available(void);
 char *pelton_ios_summarize(const char *instructions, const char *mail, int *status);
+void pelton_ios_summarize_stop(void);
 
 // Exported by Go.
 extern int PeltonScanned(char *text);
