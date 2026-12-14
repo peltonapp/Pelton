@@ -21,6 +21,21 @@ export const summariesOn = writable(false)
 /** The summaries known so far, by message id. Empty means the mail has none. */
 export const summaries = writable<Map<number, string>>(new Map())
 
+/** The messages whose summary is being asked for right now. */
+export const summarising = writable<Set<number>>(new Set())
+
+function mark(id: number, on: boolean): void {
+  summarising.update((now) => {
+    const next = new Set(now)
+    if (on) {
+      next.add(id)
+    } else {
+      next.delete(id)
+    }
+    return next
+  })
+}
+
 // the rows waiting for a summary, and how many rows want each of them.
 const waiting: number[] = []
 const wanted = new Map<number, number>()
@@ -99,7 +114,9 @@ export function wantSummary(id: number): () => void {
  */
 export async function summariseNow(id: number): Promise<boolean> {
   const asked = language
+  mark(id, true)
   const text = await previewSummary(id, asked, true).catch(() => '')
+  mark(id, false)
   if (asked !== language) {
     return false
   }
@@ -123,7 +140,9 @@ async function work(): Promise<void> {
       }
       const asked = language
       const started = Date.now()
+      mark(id, true)
       const text = await previewSummary(id, asked).catch(() => '')
+      mark(id, false)
       wanted.delete(id)
       if (asked !== language) {
         continue
@@ -146,4 +165,5 @@ export function resetSummaries(): void {
   fresh.clear()
   working = false
   summaries.set(new Map())
+  summarising.set(new Set())
 }

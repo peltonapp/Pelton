@@ -15,7 +15,7 @@
   import { dragAxis, phoneDuration, swipeAction, swipeCommit, type SwipeAction } from './gesture'
   import { edgeWidth } from './edgeback'
   import { haptic } from './native'
-  import { summaries, summariesOn, takeFresh, wantSummary } from './summaries'
+  import { summaries, summariesOn, summarising, takeFresh, wantSummary } from './summaries'
 
   // the swipe action last felt as a tap, so crossing a threshold is felt once.
   let felt: SwipeAction | null = null
@@ -298,6 +298,9 @@
       <span class="top">
         <span class="from">{sender}</span>
         <span class="marks">
+          {#if $summarising.has(message.id)}
+            <span class="mark writing" role="status" aria-label={$t('mobile.summary.writing')}><Ph svg={icons.sparkle} size={9} /></span>
+          {/if}
           {#if message.hasAttachments}
             <span class="mark" title={$t('a11y.attachments')}><Ph svg={icons.paperclip} size={15} /></span>
           {/if}
@@ -558,6 +561,64 @@
 
   .written {
     font-style: italic;
+  }
+
+  /* a ring turns around a small sparkle while the summary is written. It
+     waits a moment, so a summary that was kept does not flash it. */
+  .mark.writing {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    color: var(--accent);
+    opacity: 0;
+    animation: writing-in 200ms ease-out 250ms forwards;
+  }
+
+  .mark.writing::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0deg, #ff5f6d 90deg, #ffb648 150deg, #4cd3a5 210deg, #4aa8ff 270deg, #b072ff 340deg, transparent 360deg);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    animation: writing-turn 900ms linear infinite;
+  }
+
+  .mark.writing :global(svg) {
+    animation: writing-pulse 900ms ease-in-out infinite alternate;
+  }
+
+  @keyframes writing-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes writing-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes writing-pulse {
+    from {
+      transform: scale(0.75);
+    }
+
+    to {
+      transform: scale(1.1);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mark.writing::before,
+    .mark.writing :global(svg) {
+      animation: none;
+    }
   }
 
   .spark {

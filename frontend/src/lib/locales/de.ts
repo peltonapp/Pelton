@@ -1867,6 +1867,7 @@ const de: Record<string, string> = {
   'mobile.summary.showHint': 'Die zwei Zeilen unter dem Betreff sagen, worum es in der Mail geht, statt ihre ersten Worte zu zeigen. Geschrieben auf diesem iPhone von Apple Intelligence, in der Sprache, auf die Pelton eingestellt ist; keine Mail verlässt das Gerät. Mails werden zusammengefasst, sobald du zu ihnen scrollst, und ihr Text wird dafür geladen.',
   'mobile.summary.mark': 'Auf diesem Gerät geschriebene Zusammenfassung',
   'mobile.summary.now': 'Zusammenfassen',
+  'mobile.summary.writing': 'Zusammenfassung wird geschrieben',
   'mobile.summary.none': 'Diese Mail konnte nicht zusammengefasst werden.',
   'mobile.more': 'Mehr',
   'mobile.move': 'Verschieben',
