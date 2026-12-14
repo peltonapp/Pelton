@@ -52,6 +52,7 @@
   import { loadList, listIsPaginated, messageList, refreshListHead } from './stores/messages'
   import { refreshListOnMailNew } from './lib/maillistrefresh'
   import { initProgress } from './stores/progress'
+  import { loadSummaries } from './mobile/summaries'
   import { composeSessions, openCompose, openComposeWith, initComposePrefs, openReply, openForward, requestComposeClose, setForcedComposeMode, updateCompose } from './stores/compose'
   import { routeComposeSessions } from './stores/composeroute'
   import {
@@ -803,6 +804,7 @@
     await initPrefs()
     await initSidebarState()
     await initComposePrefs()
+    void loadSummaries()
     warmUp([
       get(prefs).design === 'classic' ? loadClassicCompose : loadComposer,
       ...(get(prefs).design === 'classic' ? [] : [loadAttachmentsBrowser]),

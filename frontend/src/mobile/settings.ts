@@ -52,6 +52,7 @@ export const phoneHiddenSettings: ReadonlySet<string> = new Set([
   'swipe-right-long',
   'avatar-placement',
   'row-template',
+  'preview-summaries',
   'snippet',
   'preview-lines',
   'flag-highlight',
