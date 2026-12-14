@@ -49,6 +49,17 @@ func (a *App) PreviewSummary(id int64) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	if !m.BodyComplete {
+		// a mail whose text is still on the server is fetched first, as
+		// opening it would.
+		if err := a.fetchBodyJoined(m); err != nil {
+			a.log.Info("preview summary: no body", "id", id, "err", err)
+			return "", nil
+		}
+		if m, err = a.store.GetMessage(ctx, id); err != nil {
+			return "", err
+		}
+	}
 	prompt := summaryPrompt(m.FromName, m.Subject, quoteText(m.BodyPlain, m.BodyHTML))
 	if prompt == "" {
 		return "", nil
@@ -57,6 +68,7 @@ func (a *App) PreviewSummary(id int64) (string, error) {
 	summarising.Lock()
 	text, status := mobileSummarize(prompt)
 	summarising.Unlock()
+	a.log.Info("preview summary", "id", id, "status", status, "prompt", len(prompt), "summary", len(text))
 
 	switch status {
 	case summaryWritten:
