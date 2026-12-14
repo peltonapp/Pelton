@@ -588,10 +588,6 @@
     animation: writing-turn 900ms linear infinite;
   }
 
-  .mark.writing :global(svg) {
-    animation: writing-pulse 900ms ease-in-out infinite alternate;
-  }
-
   @keyframes writing-in {
     to {
       opacity: 1;
@@ -604,19 +600,8 @@
     }
   }
 
-  @keyframes writing-pulse {
-    from {
-      transform: scale(0.75);
-    }
-
-    to {
-      transform: scale(1.1);
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .mark.writing::before,
-    .mark.writing :global(svg) {
+    .mark.writing::before {
       animation: none;
     }
   }
@@ -648,10 +633,6 @@
     animation: summary-arrive 1.5s ease-out both;
   }
 
-  .written.arriving .spark {
-    animation: spark-arrive 1.5s ease-out both;
-  }
-
   @keyframes summary-arrive {
     from {
       background-position: 100% 0;
@@ -667,23 +648,8 @@
     }
   }
 
-  @keyframes spark-arrive {
-    from {
-      transform: scale(0.4) rotate(-40deg);
-    }
-
-    45% {
-      transform: scale(1.35) rotate(8deg);
-    }
-
-    to {
-      transform: none;
-    }
-  }
-
   @media (prefers-reduced-motion: reduce) {
-    .written.arriving,
-    .written.arriving .spark {
+    .written.arriving {
       animation-duration: 1ms;
     }
   }
