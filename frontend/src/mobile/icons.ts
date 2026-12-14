@@ -26,6 +26,7 @@ import markUnread from '@phosphor-icons/core/assets/regular/envelope-simple.svg?
 import move from '@phosphor-icons/core/assets/regular/folder-simple-dashed.svg?raw'
 import offline from '@phosphor-icons/core/assets/regular/cloud-slash.svg?raw'
 import paperclip from '@phosphor-icons/core/assets/regular/paperclip.svg?raw'
+import sparkle from '@phosphor-icons/core/assets/fill/sparkle-fill.svg?raw'
 import qrCode from '@phosphor-icons/core/assets/regular/qr-code.svg?raw'
 import reply from '@phosphor-icons/core/assets/regular/arrow-bend-up-left.svg?raw'
 import replyAll from '@phosphor-icons/core/assets/regular/arrow-bend-double-up-left.svg?raw'
@@ -57,6 +58,7 @@ export const icons = {
   move,
   offline,
   paperclip,
+  sparkle,
   picked,
   unpicked,
   qrCode,

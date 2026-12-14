@@ -25,6 +25,16 @@ const waiting: number[] = []
 const wanted = new Map<number, number>()
 let working = false
 
+// a kept summary comes back at once; one that took this long was written
+// just now, which the row shows with its arrival animation.
+const writtenMs = 250
+const fresh = new Set<number>()
+
+/** takeFresh reports, once, that a message's summary was written just now. */
+export function takeFresh(id: number): boolean {
+  return fresh.delete(id)
+}
+
 /** loadSummaries reads whether the device can summarise and the setting. */
 export async function loadSummaries(): Promise<void> {
   const available = await previewSummaryAvailable().catch(() => false)
@@ -82,9 +92,13 @@ async function work(): Promise<void> {
         wanted.delete(id)
         continue
       }
+      const asked = Date.now()
       const text = await previewSummary(id).catch(() => '')
       wanted.delete(id)
       const found = id
+      if (text !== '' && Date.now() - asked >= writtenMs) {
+        fresh.add(found)
+      }
       summaries.update((known) => new Map(known).set(found, text))
     }
   } finally {
@@ -96,6 +110,7 @@ async function work(): Promise<void> {
 export function resetSummaries(): void {
   waiting.length = 0
   wanted.clear()
+  fresh.clear()
   working = false
   summaries.set(new Map())
 }

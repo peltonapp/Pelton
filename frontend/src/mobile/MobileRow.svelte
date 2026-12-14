@@ -15,7 +15,7 @@
   import { dragAxis, phoneDuration, swipeAction, swipeCommit, type SwipeAction } from './gesture'
   import { edgeWidth } from './edgeback'
   import { haptic } from './native'
-  import { summaries, summariesOn, wantSummary } from './summaries'
+  import { summaries, summariesOn, takeFresh, wantSummary } from './summaries'
 
   // the swipe action last felt as a tap, so crossing a threshold is felt once.
   let felt: SwipeAction | null = null
@@ -43,6 +43,15 @@
   }
   $: askSummary($summariesOn, message.id)
   $: summary = $summariesOn ? ($summaries.get(message.id) ?? '') : ''
+  // a summary written while the row is on screen arrives with a sweep of
+  // colour; one that was already there just shows.
+  let arriving = false
+  function noteArrival(text: string, id: number): void {
+    if (text !== '' && takeFresh(id)) {
+      arriving = true
+    }
+  }
+  $: noteArrival(summary, message.id)
   onDestroy(() => dropWant())
 
   const dispatch = createEventDispatcher<{ open: MessageSummary; more: MessageSummary } & Record<SwipeAction, MessageSummary>>()
@@ -307,7 +316,10 @@
         {/if}
       </span>
       {#if summary}
-        <span class="snippet" title={$t('mobile.summary.mark')}><span class="written" aria-hidden="true">✦</span> {summary}</span>
+        <span class="snippet written" class:arriving title={$t('mobile.summary.mark')} on:animationend={() => (arriving = false)}>
+          <span class="spark" aria-hidden="true"><Ph svg={icons.sparkle} size={13} /></span>
+          {summary}
+        </span>
       {:else if message.snippet}
         <span class="snippet">{message.snippet}</span>
       {/if}
@@ -545,6 +557,73 @@
   }
 
   .written {
+    font-style: italic;
+  }
+
+  .spark {
+    display: inline-flex;
+    vertical-align: -0.1em;
     color: var(--accent);
+  }
+
+  /* the colours run once across the text as its summary arrives. */
+  .written.arriving {
+    background-image: linear-gradient(
+      100deg,
+      var(--text-tertiary) 0%,
+      var(--text-tertiary) 38%,
+      #ff5f6d 43%,
+      #ffb648 47%,
+      #4cd3a5 50%,
+      #4aa8ff 53%,
+      #b072ff 57%,
+      var(--text-tertiary) 62%,
+      var(--text-tertiary) 100%
+    );
+    background-size: 400% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: summary-arrive 1.5s ease-out both;
+  }
+
+  .written.arriving .spark {
+    animation: spark-arrive 1.5s ease-out both;
+  }
+
+  @keyframes summary-arrive {
+    from {
+      background-position: 100% 0;
+      opacity: 0.4;
+    }
+
+    25% {
+      opacity: 1;
+    }
+
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  @keyframes spark-arrive {
+    from {
+      transform: scale(0.4) rotate(-40deg);
+    }
+
+    45% {
+      transform: scale(1.35) rotate(8deg);
+    }
+
+    to {
+      transform: none;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .written.arriving,
+    .written.arriving .spark {
+      animation-duration: 1ms;
+    }
   }
 </style>
