@@ -12,6 +12,7 @@
   import { energySaving } from './energy'
   import { haptic, loadButtonHaptics, loadHaptics, setButtonHaptics, setHaptics } from './native'
   import { runButtonShown, setRunButton } from './runbutton'
+  import { newestLast, setNewestLast } from './newestlast'
   import { composeFormatShown, setComposeFormat } from './composeformat'
 
   /** The key of the settings page these rows sit above. */
@@ -116,6 +117,11 @@
   <Card title={$t('mobile.run.card')}>
     <Row label={$t('mobile.run.show')} hint={$t('mobile.run.showHint')}>
       <ToggleSwitch checked={$runButtonShown} label={$t('mobile.run.show')} on:change={(e) => setRunButton(e.detail)} />
+    </Row>
+  </Card>
+  <Card title={$t('mobile.order.card')}>
+    <Row label={$t('mobile.order.newestLast')} hint={$t('mobile.order.newestLastHint')}>
+      <ToggleSwitch checked={$newestLast} label={$t('mobile.order.newestLast')} on:change={(e) => setNewestLast(e.detail)} />
     </Row>
   </Card>
 {/if}
