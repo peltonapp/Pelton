@@ -294,6 +294,26 @@
     const eased = Math.min(1, Math.max(0, (top - start) / (span * 0.6)))
     dock = eased * eased * (3 - 2 * eased)
     scrolled = dock >= 1 || top > start + span
+    farDown = isFarDown()
+  }
+
+  // --- back to the top ---
+
+  // this many mails down the list, the way back up is offered beside the search field.
+  const farRows = 90
+  let farDown = false
+
+  function isFarDown(): boolean {
+    if (items.length <= farRows || !scroller) {
+      return false
+    }
+    const row = scroller.querySelector<HTMLElement>(`[data-row-id="${items[farRows].id}"]`)
+    return row !== null && row.getBoundingClientRect().top < scroller.getBoundingClientRect().top
+  }
+
+  function toTop(): void {
+    haptic('light')
+    scroller?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   onMount(() => {
@@ -736,6 +756,12 @@
         />
       </label>
     </form>
+    <!-- far down the list the search field gives up a little room for the way back up. -->
+    <span class="to-top" class:shown={farDown && !searchOpen}>
+      <button type="button" class="tool" tabindex={farDown && !searchOpen ? 0 : -1} aria-hidden={!(farDown && !searchOpen)} aria-label={$t('mobile.toTop')} on:click={toTop}>
+        <Ph svg={icons.toTop} size={24} />
+      </button>
+    </span>
     {#if $activeSearch !== null}
       <button type="button" class="tool" aria-label={$t('messageList.search.sortBy')} on:pointerdown|preventDefault on:click={() => (sorting = true)}>
         <Ph svg={icons.sort} size={22} />
@@ -882,6 +908,30 @@
 
   .tool:active {
     background: var(--surface-hover);
+  }
+
+  /* the arrow waits in its place behind the end of the search field. Far down
+     the list the field draws its end back and uncovers it, and covers it
+     again at the top. */
+  .to-top {
+    flex-shrink: 0;
+    display: inline-flex;
+    justify-content: center;
+    width: var(--target-min);
+    margin-inline-start: calc(-1 * (var(--target-min) + var(--space-2)));
+    pointer-events: none;
+    transition: margin var(--motion-slow) var(--ease-out);
+  }
+
+  .to-top.shown {
+    margin-inline-start: 0;
+    pointer-events: auto;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .to-top {
+      transition: none;
+    }
   }
 
   /* a pressed button's icon gives a little and springs back. */
@@ -1035,6 +1085,9 @@
     display: flex;
     align-items: center;
     margin: var(--space-2) var(--space-2);
+    /* above the arrow that waits behind its end. */
+    position: relative;
+    z-index: 1;
   }
 
   .field {
