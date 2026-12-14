@@ -1,0 +1,84 @@
+name: Nightly build problem
+description: Something is broken in a nightly build that works in the latest release, or is new in the nightly
+labels: ["nightly", "needs-triage"]
+type: Bug
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Nightly builds are made from the newest code and are expected to break now and then. A report helps most when it names the exact nightly. If the same problem is in the latest release too, please use the bug report form.
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: A clear description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to ...
+        2. Click on ...
+        3. See error
+    validations:
+      required: true
+  - type: input
+    id: nightly
+    attributes:
+      label: Nightly version
+      description: The date of the nightly, from Settings, About or the name of the file you downloaded.
+      placeholder: e.g. nightly-2026.12.14
+    validations:
+      required: true
+  - type: input
+    id: last_good
+    attributes:
+      label: Last nightly or release that worked
+      description: Leave empty if you do not know or it never worked.
+      placeholder: e.g. nightly-2026.12.10 or v2026.4.8
+  - type: dropdown
+    id: release_too
+    attributes:
+      label: Does the latest release have the same problem
+      options:
+        - "No, the release works"
+        - "Yes"
+        - I have not tried
+    validations:
+      required: true
+  - type: dropdown
+    id: os
+    attributes:
+      label: Operating system
+      options:
+        - macOS
+        - Windows
+        - Linux
+    validations:
+      required: true
+  - type: input
+    id: distro
+    attributes:
+      label: Linux distro and version
+      description: Only if you selected Linux above.
+      placeholder: e.g. Fedora 43
+  - type: dropdown
+    id: package
+    attributes:
+      label: Which nightly package
+      options:
+        - macOS .dmg
+        - Windows installer
+        - Windows portable .exe
+        - .deb
+        - .rpm
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs or screenshots
+      description: Paste any relevant logs, stack traces, or screenshots. Remove addresses and other personal details first.
