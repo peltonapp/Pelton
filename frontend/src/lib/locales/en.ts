@@ -6835,6 +6835,7 @@ const en: Record<string, string> = {
   'mobile.summary.showHint': 'The two lines under a subject say what the mail is about, in place of its first words. Written on this iPhone by Apple Intelligence, in the language Pelton is set to; no mail leaves the device. Mails are summarised as you scroll to them, which downloads their text.',
   'mobile.summary.mark': 'Summary written on this device',
   'mobile.summary.now': 'Summarise',
+  'mobile.summary.remove': 'Remove summary',
   'mobile.summary.writing': 'Writing a summary',
   'mobile.summary.none': 'This mail could not be summarised.',
   'mobile.legal.heading': 'Legal and support',

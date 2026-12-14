@@ -1327,6 +1327,11 @@ export function previewSummary(id: number, language: string, again = false): Pro
   return App.PreviewSummary(id, language, again)
 }
 
+/** removePreviewSummary takes a message's summary away until it is asked for again. */
+export function removePreviewSummary(id: number, language: string): Promise<void> {
+  return App.RemovePreviewSummary(id, language)
+}
+
 /** openBatterySettings opens Android's battery optimisation settings. */
 export function openBatterySettings(): Promise<void> {
   return App.OpenBatterySettings()

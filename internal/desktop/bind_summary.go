@@ -51,6 +51,16 @@ func (a *App) PreviewSummaryAvailable() bool {
 	return mobileSummaryAvailable()
 }
 
+// RemovePreviewSummary takes a message's summary away, so the list shows its
+// own first lines again. The empty summary that is kept stops it from being
+// written again until the user asks for it.
+func (a *App) RemovePreviewSummary(id int64, language string) error {
+	if _, known := summaryLanguages[language]; !known {
+		language = "en"
+	}
+	return a.store.SavePreviewSummary(a.mailCtx(), id, language, "")
+}
+
 // PreviewSummary returns the preview line the device's own language model
 // wrote for a message in the language Pelton is set to, writing it first
 // when there is none yet. Empty when the mail has nothing to summarise or the

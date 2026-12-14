@@ -3991,6 +3991,15 @@ export function RemoveOffline(id: number): $CancellablePromise<void> {
 }
 
 /**
+ * RemovePreviewSummary takes a message's summary away, so the list shows its
+ * own first lines again. The empty summary that is kept stops it from being
+ * written again until the user asks for it.
+ */
+export function RemovePreviewSummary(id: number, language: string): $CancellablePromise<void> {
+    return $Call.ByID(2274231394, id, language);
+}
+
+/**
  * RemoveProjectCard takes a card off its board with the links it held. The
  * task stays in its list.
  */

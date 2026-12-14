@@ -6,7 +6,7 @@
 // set to, and kept by the backend so each mail is summarised once.
 
 import { get, writable } from 'svelte/store'
-import { getSetting, previewSummary, previewSummaryAvailable, setSetting } from '../lib/api'
+import { getSetting, previewSummary, previewSummaryAvailable, removePreviewSummary, setSetting } from '../lib/api'
 import { locale } from '../lib/i18n'
 
 /** The key the setting is stored under. */
@@ -125,6 +125,13 @@ export async function summariseNow(id: number): Promise<boolean> {
     summaries.update((known) => new Map(known).set(id, text))
   }
   return text !== ''
+}
+
+/** removeSummary gives a message its own first lines back, and keeps them. */
+export function removeSummary(id: number): void {
+  fresh.delete(id)
+  summaries.update((known) => new Map(known).set(id, ''))
+  void removePreviewSummary(id, language).catch(() => {})
 }
 
 async function work(): Promise<void> {
