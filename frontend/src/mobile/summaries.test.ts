@@ -6,10 +6,20 @@ const api = vi.hoisted(() => ({
   previewSummaryAvailable: vi.fn(async () => true),
   getSetting: vi.fn(async () => ({ found: true, value: 'true' })),
   setSetting: vi.fn(async () => {}),
+  removePreviewSummary: vi.fn(async () => {}),
 }))
 vi.mock('../lib/api', () => api)
 
-import { loadSummaries, resetSummaries, summaries, summariesAvailable, summariesOn, wantSummary } from './summaries'
+import {
+  loadSummaries,
+  removeSummary,
+  resetSummaries,
+  summaries,
+  summariesAvailable,
+  summariesOn,
+  summariseNow,
+  wantSummary,
+} from './summaries'
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0))
 
@@ -26,6 +36,19 @@ describe('preview summaries', () => {
     await loadSummaries()
     expect(get(summariesAvailable)).toBe(false)
     expect(get(summariesOn)).toBe(false)
+  })
+
+  it('does not call a summary the user stopped a failure', async () => {
+    let finish = (_: string): void => {}
+    api.previewSummary.mockImplementationOnce(() => new Promise<string>((resolve) => (finish = resolve)))
+    const asked = summariseNow(4)
+    removeSummary(4)
+    finish('')
+    expect(await asked).toBe(true)
+    expect(get(summaries).get(4)).toBe('')
+
+    api.previewSummary.mockResolvedValueOnce('')
+    expect(await summariseNow(5)).toBe(false)
   })
 
   it('writes the summary of a row that asks and keeps it', async () => {

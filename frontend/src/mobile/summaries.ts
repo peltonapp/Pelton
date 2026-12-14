@@ -45,6 +45,8 @@ let working = false
 // just now, which the row shows with its arrival animation.
 const writtenMs = 250
 const fresh = new Set<number>()
+// mails whose summary the user stopped while it was being written.
+const stopped = new Set<number>()
 
 // summaries are in the language Pelton is set to, so another language starts
 // over.
@@ -110,13 +112,18 @@ export function wantSummary(id: number): () => void {
 
 /**
  * summariseNow writes the summary of one message anew because the user asked
- * for it, and reports whether there is one.
+ * for it. False when the mail could not be summarised; a summary the user
+ * stopped is not that.
  */
 export async function summariseNow(id: number): Promise<boolean> {
   const asked = language
+  stopped.delete(id)
   mark(id, true)
   const text = await previewSummary(id, asked, true).catch(() => '')
   mark(id, false)
+  if (stopped.delete(id)) {
+    return true
+  }
   if (asked !== language) {
     return false
   }
@@ -129,6 +136,9 @@ export async function summariseNow(id: number): Promise<boolean> {
 
 /** removeSummary gives a message its own first lines back, and keeps them. */
 export function removeSummary(id: number): void {
+  if (get(summarising).has(id)) {
+    stopped.add(id)
+  }
   fresh.delete(id)
   summaries.update((known) => new Map(known).set(id, ''))
   void removePreviewSummary(id, language).catch(() => {})
