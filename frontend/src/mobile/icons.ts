@@ -27,6 +27,7 @@ import move from '@phosphor-icons/core/assets/regular/folder-simple-dashed.svg?r
 import offline from '@phosphor-icons/core/assets/regular/cloud-slash.svg?raw'
 import paperclip from '@phosphor-icons/core/assets/regular/paperclip.svg?raw'
 import toTop from '@phosphor-icons/core/assets/regular/arrow-line-up.svg?raw'
+import toBottom from '@phosphor-icons/core/assets/regular/arrow-line-down.svg?raw'
 import qrCode from '@phosphor-icons/core/assets/regular/qr-code.svg?raw'
 import reply from '@phosphor-icons/core/assets/regular/arrow-bend-up-left.svg?raw'
 import replyAll from '@phosphor-icons/core/assets/regular/arrow-bend-double-up-left.svg?raw'
@@ -59,6 +60,7 @@ export const icons = {
   offline,
   paperclip,
   toTop,
+  toBottom,
   picked,
   unpicked,
   qrCode,
