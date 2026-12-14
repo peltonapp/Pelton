@@ -294,6 +294,26 @@
     const eased = Math.min(1, Math.max(0, (top - start) / (span * 0.6)))
     dock = eased * eased * (3 - 2 * eased)
     scrolled = dock >= 1 || top > start + span
+    farDown = isFarDown()
+  }
+
+  // --- back to the top ---
+
+  // this many mails down the list, the way back up is offered beside the search field.
+  const farRows = 90
+  let farDown = false
+
+  function isFarDown(): boolean {
+    if (items.length <= farRows || !scroller) {
+      return false
+    }
+    const row = scroller.querySelector<HTMLElement>(`[data-row-id="${items[farRows].id}"]`)
+    return row !== null && row.getBoundingClientRect().top < scroller.getBoundingClientRect().top
+  }
+
+  function toTop(): void {
+    haptic('light')
+    scroller?.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   onMount(() => {
@@ -736,6 +756,12 @@
         />
       </label>
     </form>
+    <!-- far down the list the search field gives up a little room for the way back up. -->
+    <span class="to-top" class:shown={farDown && !searchOpen}>
+      <button type="button" class="tool" tabindex={farDown && !searchOpen ? 0 : -1} aria-hidden={!(farDown && !searchOpen)} aria-label={$t('mobile.toTop')} on:click={toTop}>
+        <Ph svg={icons.toTop} size={24} />
+      </button>
+    </span>
     {#if $activeSearch !== null}
       <button type="button" class="tool" aria-label={$t('messageList.search.sortBy')} on:pointerdown|preventDefault on:click={() => (sorting = true)}>
         <Ph svg={icons.sort} size={22} />
@@ -882,6 +908,44 @@
 
   .tool:active {
     background: var(--surface-hover);
+  }
+
+  /* the slot opens beside the search field, which narrows to make room, and
+     the arrow rises into it; the gap it would add is taken back while shut. */
+  .to-top {
+    flex-shrink: 0;
+    display: inline-flex;
+    justify-content: center;
+    width: 0;
+    margin-inline-start: calc(-1 * var(--space-2));
+    overflow: hidden;
+    opacity: 0;
+    transition:
+      width var(--motion-slow, 320ms) var(--ease-spring),
+      margin var(--motion-slow, 320ms) var(--ease-spring),
+      opacity var(--motion-base) var(--ease-out);
+  }
+
+  .to-top.shown {
+    width: var(--target-min);
+    margin-inline-start: 0;
+    opacity: 1;
+  }
+
+  .to-top .tool {
+    transform: translateY(70%) scale(0.6);
+    transition: transform var(--motion-slow, 320ms) var(--ease-spring);
+  }
+
+  .to-top.shown .tool {
+    transform: none;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .to-top,
+    .to-top .tool {
+      transition: none;
+    }
   }
 
   /* a pressed button's icon gives a little and springs back. */
