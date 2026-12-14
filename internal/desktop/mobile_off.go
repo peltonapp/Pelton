@@ -15,6 +15,10 @@ func mobilePreviewDir() (string, error) { return "", nil }
 
 func mobileViewFile(string) bool { return false }
 
+func mobileSummaryAvailable() bool { return false }
+
+func mobileSummarize(string) (string, int) { return "", summaryNotNow }
+
 func mobileOpenURL(string) {}
 
 func mobileStatusBar(uint8, uint8, uint8, bool) {}

@@ -3665,6 +3665,24 @@ export function PreviewArchiveExportName(template: string, subfolders: string): 
 }
 
 /**
+ * PreviewSummary returns the preview line the device's own language model
+ * wrote for a message, writing it first when there is none yet. Empty when
+ * the mail has nothing to summarise or the model cannot do it; the list then
+ * keeps the mail's own first lines.
+ */
+export function PreviewSummary(id: number): $CancellablePromise<string> {
+    return $Call.ByID(4085883438, id);
+}
+
+/**
+ * PreviewSummaryAvailable reports whether this device can write preview
+ * summaries: an iPhone with Apple Intelligence turned on.
+ */
+export function PreviewSummaryAvailable(): $CancellablePromise<boolean> {
+    return $Call.ByID(1292816261);
+}
+
+/**
  * PreviewThemeImport opens a file dialog for a .peltontheme container and
  * returns everything the import modal shows. The file is parsed and fully
  * validated but not installed; ConfirmThemeImport does that after the user

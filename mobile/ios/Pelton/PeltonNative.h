@@ -36,6 +36,9 @@ void pelton_ios_finish_scan(void);
 void pelton_ios_ask_code(const char *title, const char *message);
 void pelton_ios_set_badge(int count);
 int pelton_ios_preview_file(const char *path);
+// Implemented in Swift, PeltonSummary.swift.
+int pelton_ios_summary_available(void);
+char *pelton_ios_summarize(const char *mail, int *status);
 
 // Exported by Go.
 extern int PeltonScanned(char *text);

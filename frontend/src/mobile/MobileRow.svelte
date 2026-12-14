@@ -15,6 +15,7 @@
   import { dragAxis, phoneDuration, swipeAction, swipeCommit, type SwipeAction } from './gesture'
   import { edgeWidth } from './edgeback'
   import { haptic } from './native'
+  import { summaries, summariesOn, wantSummary } from './summaries'
 
   // the swipe action last felt as a tap, so crossing a threshold is felt once.
   let felt: SwipeAction | null = null
@@ -32,6 +33,17 @@
   export let picking = false
   /** Whether this row is among the picked ones. */
   export let picked = false
+
+  // with summaries on, the row asks for its own once it is on screen and
+  // shows the mail's first lines until it is there.
+  let dropWant = (): void => {}
+  function askSummary(on: boolean, id: number): void {
+    dropWant()
+    dropWant = on ? wantSummary(id) : () => {}
+  }
+  $: askSummary($summariesOn, message.id)
+  $: summary = $summariesOn ? ($summaries.get(message.id) ?? '') : ''
+  onDestroy(() => dropWant())
 
   const dispatch = createEventDispatcher<{ open: MessageSummary; more: MessageSummary } & Record<SwipeAction, MessageSummary>>()
 
@@ -294,7 +306,9 @@
           <span class="count" title={$t('mobile.thread').replace('{count}', String(threadCount))}>{threadCount}</span>
         {/if}
       </span>
-      {#if message.snippet}
+      {#if summary}
+        <span class="snippet" title={$t('mobile.summary.mark')}><span class="written" aria-hidden="true">✦</span> {summary}</span>
+      {:else if message.snippet}
         <span class="snippet">{message.snippet}</span>
       {/if}
       {#if !message.seen}
@@ -528,5 +542,9 @@
     overflow: hidden;
     font-size: var(--fz-list);
     color: var(--text-tertiary);
+  }
+
+  .written {
+    color: var(--accent);
   }
 </style>
