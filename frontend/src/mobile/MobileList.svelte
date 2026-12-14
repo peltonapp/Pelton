@@ -910,40 +910,26 @@
     background: var(--surface-hover);
   }
 
-  /* the slot opens beside the search field, which narrows to make room, and
-     the arrow rises into it; the gap it would add is taken back while shut. */
+  /* the arrow waits in its place behind the end of the search field. Far down
+     the list the field draws its end back and uncovers it, and covers it
+     again at the top. */
   .to-top {
     flex-shrink: 0;
     display: inline-flex;
     justify-content: center;
-    width: 0;
-    margin-inline-start: calc(-1 * var(--space-2));
-    overflow: hidden;
-    opacity: 0;
-    transition:
-      width var(--motion-slow, 320ms) var(--ease-spring),
-      margin var(--motion-slow, 320ms) var(--ease-spring),
-      opacity var(--motion-base) var(--ease-out);
+    width: var(--target-min);
+    margin-inline-start: calc(-1 * (var(--target-min) + var(--space-2)));
+    pointer-events: none;
+    transition: margin var(--motion-slow) var(--ease-out);
   }
 
   .to-top.shown {
-    width: var(--target-min);
     margin-inline-start: 0;
-    opacity: 1;
-  }
-
-  .to-top .tool {
-    transform: translateY(70%) scale(0.6);
-    transition: transform var(--motion-slow, 320ms) var(--ease-spring);
-  }
-
-  .to-top.shown .tool {
-    transform: none;
+    pointer-events: auto;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .to-top,
-    .to-top .tool {
+    .to-top {
       transition: none;
     }
   }
@@ -1099,6 +1085,9 @@
     display: flex;
     align-items: center;
     margin: var(--space-2) var(--space-2);
+    /* above the arrow that waits behind its end. */
+    position: relative;
+    z-index: 1;
   }
 
   .field {
