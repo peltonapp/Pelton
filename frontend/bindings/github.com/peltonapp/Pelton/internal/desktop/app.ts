@@ -3666,12 +3666,13 @@ export function PreviewArchiveExportName(template: string, subfolders: string): 
 
 /**
  * PreviewSummary returns the preview line the device's own language model
- * wrote for a message, writing it first when there is none yet. Empty when
- * the mail has nothing to summarise or the model cannot do it; the list then
- * keeps the mail's own first lines.
+ * wrote for a message in the language Pelton is set to, writing it first
+ * when there is none yet. Empty when the mail has nothing to summarise or the
+ * model cannot do it; the list then keeps the mail's own first lines. again
+ * is the user asking for this one mail: it is written anew, however short.
  */
-export function PreviewSummary(id: number): $CancellablePromise<string> {
-    return $Call.ByID(4085883438, id);
+export function PreviewSummary(id: number, language: string, again: boolean): $CancellablePromise<string> {
+    return $Call.ByID(4085883438, id, language, again);
 }
 
 /**

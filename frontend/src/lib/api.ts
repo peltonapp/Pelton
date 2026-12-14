@@ -1319,9 +1319,12 @@ export function previewSummaryAvailable(): Promise<boolean> {
   return App.PreviewSummaryAvailable()
 }
 
-/** previewSummary returns the preview line the device wrote for a message, '' when it has none. */
-export function previewSummary(id: number): Promise<string> {
-  return App.PreviewSummary(id)
+/**
+ * previewSummary returns the preview line the device wrote for a message in a
+ * language, '' when it has none. again has it written anew.
+ */
+export function previewSummary(id: number, language: string, again = false): Promise<string> {
+  return App.PreviewSummary(id, language, again)
 }
 
 /** openBatterySettings opens Android's battery optimisation settings. */

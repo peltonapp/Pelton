@@ -7,15 +7,7 @@ import FoundationModels
 // The preview line the phone's list can show for a mail, written by the
 // language model that ships with iOS (Apple Intelligence). The model runs on
 // the phone, so the mail's text goes nowhere. Called from Go
-// (internal/desktop/mobile_ios.go).
-
-private let summaryInstructions = """
-You write the preview line a mail app shows under a mail's subject. \
-Say in one sentence of at most 25 words what the mail tells or asks its reader. \
-Write in the language the mail is written in. \
-Give the sentence only: no greeting, no quotation marks, no label in front, \
-and do not begin with "This mail" or "The sender".
-"""
+// (internal/desktop/mobile_ios.go), which also writes the instructions.
 
 // what a summary attempt came to, as pelton_ios_summarize reports it.
 private let summaryWritten: Int32 = 0
@@ -40,25 +32,28 @@ public func peltonSummaryAvailable() -> Int32 {
   return 0
 }
 
-/// Writes the preview line for a mail. The result is a C string the caller
-/// frees, or NULL with status saying whether the model turned the mail down
-/// for good (1) or could not answer right now (2). Waits for the model, so
-/// it is not for the main thread.
+/// Has the model answer a mail under the given instructions. The result is a
+/// C string the caller frees, or NULL with status saying whether the model
+/// turned the mail down for good (1) or could not answer right now (2).
+/// Waits for the model, so it is not for the main thread.
 @_cdecl("pelton_ios_summarize")
-public func peltonSummarize(_ mail: UnsafePointer<CChar>, _ status: UnsafeMutablePointer<Int32>) -> UnsafeMutablePointer<CChar>? {
+public func peltonSummarize(
+  _ instructions: UnsafePointer<CChar>, _ mail: UnsafePointer<CChar>, _ status: UnsafeMutablePointer<Int32>
+) -> UnsafeMutablePointer<CChar>? {
   status.pointee = summaryNotNow
   #if canImport(FoundationModels)
   if #available(iOS 26.0, *) {
     guard case .available = SystemLanguageModel.default.availability else {
       return nil
     }
+    let rules = String(cString: instructions)
     let prompt = String(cString: mail)
     let result = SummaryResult()
     let done = DispatchSemaphore(value: 0)
     Task.detached(priority: .utility) {
       do {
         // the model on the phone itself, never one that runs elsewhere.
-        let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: summaryInstructions)
+        let session = LanguageModelSession(model: SystemLanguageModel.default, instructions: rules)
         let options = GenerationOptions(temperature: 0.2, maximumResponseTokens: 80)
         let response = try await session.respond(to: prompt, options: options)
         result.text = response.content.trimmingCharacters(in: .whitespacesAndNewlines)

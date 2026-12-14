@@ -17,7 +17,7 @@ func mobileViewFile(string) bool { return false }
 
 func mobileSummaryAvailable() bool { return false }
 
-func mobileSummarize(string) (string, int) { return "", summaryNotNow }
+func mobileSummarize(string, string) (string, int) { return "", summaryNotNow }
 
 func mobileOpenURL(string) {}
 

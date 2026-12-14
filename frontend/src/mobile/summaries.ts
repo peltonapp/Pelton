@@ -2,11 +2,12 @@
 // device's own language model (Apple Intelligence) in place of a mail's first
 // lines. It is off until turned on, and only offered where the device has
 // such a model. A row asks for its summary when it comes on screen; they are
-// written one at a time, the row asked last first, and kept by the backend
-// so each mail is summarised once.
+// written one at a time, the row asked last first, in the language Pelton is
+// set to, and kept by the backend so each mail is summarised once.
 
 import { get, writable } from 'svelte/store'
 import { getSetting, previewSummary, previewSummaryAvailable, setSetting } from '../lib/api'
+import { locale } from '../lib/i18n'
 
 /** The key the setting is stored under. */
 export const summariesKey = 'phone_preview_summaries'
@@ -29,6 +30,17 @@ let working = false
 // just now, which the row shows with its arrival animation.
 const writtenMs = 250
 const fresh = new Set<number>()
+
+// summaries are in the language Pelton is set to, so another language starts
+// over.
+let language = get(locale)
+locale.subscribe((next) => {
+  if (next !== language) {
+    language = next
+    fresh.clear()
+    summaries.set(new Map())
+  }
+})
 
 /** takeFresh reports, once, that a message's summary was written just now. */
 export function takeFresh(id: number): boolean {
@@ -81,6 +93,23 @@ export function wantSummary(id: number): () => void {
   }
 }
 
+/**
+ * summariseNow writes the summary of one message anew because the user asked
+ * for it, and reports whether there is one.
+ */
+export async function summariseNow(id: number): Promise<boolean> {
+  const asked = language
+  const text = await previewSummary(id, asked, true).catch(() => '')
+  if (asked !== language) {
+    return false
+  }
+  if (text !== '') {
+    fresh.add(id)
+    summaries.update((known) => new Map(known).set(id, text))
+  }
+  return text !== ''
+}
+
 async function work(): Promise<void> {
   if (working) {
     return
@@ -92,11 +121,15 @@ async function work(): Promise<void> {
         wanted.delete(id)
         continue
       }
-      const asked = Date.now()
-      const text = await previewSummary(id).catch(() => '')
+      const asked = language
+      const started = Date.now()
+      const text = await previewSummary(id, asked).catch(() => '')
       wanted.delete(id)
+      if (asked !== language) {
+        continue
+      }
       const found = id
-      if (text !== '' && Date.now() - asked >= writtenMs) {
+      if (text !== '' && Date.now() - started >= writtenMs) {
         fresh.add(found)
       }
       summaries.update((known) => new Map(known).set(found, text))

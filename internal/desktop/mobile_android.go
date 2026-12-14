@@ -264,7 +264,7 @@ func mobileViewFile(path string) bool {
 
 func mobileSummaryAvailable() bool { return false }
 
-func mobileSummarize(string) (string, int) { return "", summaryNotNow }
+func mobileSummarize(string, string) (string, int) { return "", summaryNotNow }
 
 func nativeStartScan() {
 	callNative("startScan", func(cname *C.char) { C.peltonCallVoid(cname) })

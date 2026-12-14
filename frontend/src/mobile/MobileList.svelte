@@ -27,6 +27,7 @@
   import { openMove } from '../stores/move'
   import MobileSheet, { type SheetAction } from './MobileSheet.svelte'
   import MobileHoldMenu from './MobileHoldMenu.svelte'
+  import { summariesOn, summariseNow } from './summaries'
   import { buildFilter } from '../lib/searchquery'
   import { openDraft, triggerSync } from '../lib/api'
   import { openAndMark } from './open'
@@ -165,8 +166,17 @@
   // where the held row is on screen, for the menu that opens at it.
   let actionsAt: DOMRect | null = null
 
+  // with preview summaries on, a row's actions offer one for that mail now.
+  async function summarise(item: MessageSummary): Promise<void> {
+    if (!(await summariseNow(item.id))) {
+      toastError($t('mobile.summary.none'))
+    }
+  }
+
   function rowActions(item: MessageSummary): SheetAction[] {
+    const summary: SheetAction[] = $summariesOn ? [{ label: $t('mobile.summary.now'), icon: icons.sparkle, run: () => void summarise(item) }] : []
     return [
+      ...summary,
       { label: item.seen ? $t('shortcut.markUnread') : $t('shortcut.markRead'), icon: item.seen ? icons.markUnread : icons.markRead, run: () => void markSeen(item, !item.seen) },
       { label: item.flagged ? $t('messageList.unflag') : $t('messageList.flag'), icon: item.flagged ? icons.flagFilled : icons.flag, run: () => void markFlagged(item, !item.flagged) },
       { label: $t('detail.moveDialog.title'), icon: icons.move, run: () => openMove(item) },
