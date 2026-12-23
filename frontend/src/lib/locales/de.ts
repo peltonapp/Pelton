@@ -1846,6 +1846,7 @@ const de: Record<string, string> = {
   'mobile.background.systemDecides': 'Das Telefon entscheidet, wie oft Pelton nachsehen darf, solange es geschlossen ist. Beim Öffnen von Pelton sind die Mails immer aktuell.',
   'mobile.background.title': 'Im Hintergrund',
   'mobile.cancel': 'Abbrechen',
+  'mobile.toTop': 'Zurück nach oben',
   'mobile.trackers.title': 'Blockierte Zählpixel',
   'mobile.trackers.note': 'Das ist aus dem Aufbau der Bilder geraten und kann daneben liegen. Sie bleiben blockiert, bis du sie laden lässt.',
   'mobile.energy.note': 'Der Stromsparmodus ist an, deshalb wird seltener nach Mails gesehen.',
