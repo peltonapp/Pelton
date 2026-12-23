@@ -3677,7 +3677,7 @@ export function PreviewSummary(id: number, language: string, again: boolean): $C
 
 /**
  * PreviewSummaryAvailable reports whether this device can write preview
- * summaries: an iPhone with Apple Intelligence turned on.
+ * summaries: an iPhone or a Mac with Apple Intelligence turned on.
  */
 export function PreviewSummaryAvailable(): $CancellablePromise<boolean> {
     return $Call.ByID(1292816261);
