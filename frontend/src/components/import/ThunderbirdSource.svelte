@@ -14,7 +14,7 @@
   import backIcon from '@phosphor-icons/core/assets/duotone/arrow-left-duotone.svg?raw'
   import folderIcon from '@phosphor-icons/core/assets/duotone/folder-open-duotone.svg?raw'
   import { findThunderbirdProfiles, chooseThunderbirdProfile, importThunderbirdAccounts } from '../../lib/api'
-  import { loadSidebar } from '../../stores/accounts'
+  import { refreshSidebar } from '../../stores/accounts'
   import { promptForMissingPasswords } from '../../stores/passwordprompt'
   import { toastError, toastSuccess, errorMessage } from '../../stores/toast'
   import { formatBytes } from '../../lib/format'
@@ -125,7 +125,7 @@
       // offered a second time.
       profiles = await findThunderbirdProfiles()
       chosen = profiles.find((p) => p.path === chosen?.path) ?? chosen
-      await loadSidebar()
+      await refreshSidebar()
       toastSuccess(`${created} ${get(t)('import.accountsAdded')}`)
       // an imported mailbox arrives without its password and cannot sync until
       // it has one, so it is asked for while the user is still setting up.

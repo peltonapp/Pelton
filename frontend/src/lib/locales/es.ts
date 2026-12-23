@@ -1684,7 +1684,7 @@ const es: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'Solo para depurar la sincronización. Esto escribe algo sobre tu correo en el disco.',
   'settingsPanel.hint.logMessageMetadataDetail': 'Normalmente el registro solo contiene números de mensaje y recuentos, nada identificable. Con esta opción también anota el asunto, el remitente y la fecha de cada mensaje guardado. Los cuerpos y los adjuntos nunca se registran.',
   'settingsPanel.toggle.crashLogs': 'Escribir un informe de fallo',
-  'settingsPanel.toggle.syncProgressBar': 'Barra de progreso',
+  'settingsPanel.toggle.syncProgressBar': 'Progreso de la sincronización',
   'settingsPanel.hint.crashLogs': 'Si Pelton falla, queda un archivo con la pila, la versión y lo que estaba haciendo, y se ofrece en el siguiente arranque. No incluye contenido de correo.',
   'settingsPanel.label.logFolder': 'Carpeta de registros',
   'settingsPanel.hint.logSize': 'Ahora mismo ocupa {size}. Los registros antiguos se van descartando, así que esto no puede crecer sin límite.',

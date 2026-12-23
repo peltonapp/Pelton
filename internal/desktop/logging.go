@@ -8,7 +8,6 @@ import (
 	"path/filepath"
 	"slices"
 	"sync/atomic"
-	"time"
 
 	"github.com/peltonapp/Pelton/internal/logging"
 	"github.com/peltonapp/Pelton/internal/storage"
@@ -67,23 +66,6 @@ func goSafe(activity string, fn func()) {
 // them. A plain counter rather than a sync.WaitGroup: work keeps starting
 // while something waits, which a WaitGroup does not allow.
 var backgroundWork atomic.Int64
-
-// waitForBackgroundWork waits for every goroutine goSafe started to return,
-// giving up after timeout and reporting whether they all finished.
-//
-// The long-lived ones (the idle loops, the outbox worker, the pollers) only
-// return when their context is cancelled, so cancel it first or this waits out
-// the whole timeout.
-func waitForBackgroundWork(timeout time.Duration) bool {
-	deadline := time.Now().Add(timeout)
-	for backgroundWork.Load() > 0 {
-		if time.Now().After(deadline) {
-			return false
-		}
-		time.Sleep(time.Millisecond)
-	}
-	return true
-}
 
 // logDir is the directory logs and crash reports are written to.
 //

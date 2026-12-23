@@ -9,6 +9,7 @@
 
 import { writable, get } from 'svelte/store'
 import type { MessageSummary } from '../lib/types'
+import { trackpadHaptic } from '../lib/trackpadhaptic'
 
 /** A drag in progress. */
 export interface MailDrag {
@@ -180,6 +181,9 @@ function setHovered(next: HTMLElement | null): void {
   hovered?.classList.remove(overClass)
   next?.classList.add(overClass)
   hovered = next
+  if (next) {
+    trackpadHaptic('alignment')
+  }
 }
 
 function hintFor(items: MessageSummary[], shift: boolean, alt: boolean): string {

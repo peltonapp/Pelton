@@ -5583,6 +5583,16 @@ export function ToggleMaximiseWindow(): $CancellablePromise<void> {
 }
 
 /**
+ * TrackpadHaptic gives a short tap on a Mac's Force Touch trackpad:
+ * "alignment" for something reaching a mark, "level" for passing into a
+ * further stage, "generic" for anything else. An unknown kind, and any kind
+ * off a Mac, does nothing.
+ */
+export function TrackpadHaptic(kind: string): $CancellablePromise<void> {
+    return $Call.ByID(1617634057, kind);
+}
+
+/**
  * TrafficLights reports where the window buttons sit in the main window, or
  * in the compose window opened with the given token. The token
  * outboxWindowToken names the send activity window.

@@ -344,12 +344,6 @@ func (r AuthRecord) SendingDomain(from string) string {
 	return ""
 }
 
-// Registrable exposes the registrable-domain reading to other packages, so
-// they compare organisations the way the checks here do.
-func Registrable(domain string) string {
-	return registrable(domainOf(domain))
-}
-
 // FoldName reduces a display name to the form the display-name check compares.
 func FoldName(name string) string {
 	return foldName(name)

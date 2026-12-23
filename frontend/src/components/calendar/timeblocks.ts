@@ -126,11 +126,6 @@ export function blockKey(id: number): string {
   return `0|block:${id}`
 }
 
-/** The occurrence key a proposal is drawn under. */
-export function proposalKey(key: string): string {
-  return `0|proposal:${key}`
-}
-
 function entry(start: string, end: string, summary: string): Omit<Occurrence, 'recurrenceId'> {
   return {
     eventId: 0,
