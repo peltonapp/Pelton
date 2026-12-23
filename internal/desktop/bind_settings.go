@@ -819,6 +819,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		ListWidth:            a.intSetting(settingListWidth, defaultListWidth),
 		SendDelaySeconds:     a.intSetting(settingSendDelay, 0),
 		FlagHighlight:        a.stringSetting(settingFlagHighlight, defaultFlagHighlight),
+		UnreadEmphasis:       a.boolSetting(settingUnreadEmphasis, false),
 		ShowShortcutHints:    a.boolSetting(settingShortcutHints, true),
 		TrackpadHaptics:      a.boolSetting(settingTrackpadHaptics, true),
 		TrackpadHapticsHover: a.boolSetting(settingTrackpadHover, false),
