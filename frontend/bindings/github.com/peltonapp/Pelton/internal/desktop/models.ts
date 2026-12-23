@@ -15397,13 +15397,11 @@ export class UIPrefsDTO {
     "swipeRightAction": string;
 
     /**
-     * The new design's swipes act by distance: a short swipe and a long one in
-     * each direction, each an action id or "none".
+     * The new design's swipes: one action in each direction, an action id or
+     * "none".
      */
     "swipeLeftShort": string;
-    "swipeLeftLong": string;
     "swipeRightShort": string;
-    "swipeRightLong": string;
 
     /**
      * RowActions shows quick buttons over a hovered row in the new design;
@@ -16124,14 +16122,8 @@ export class UIPrefsDTO {
         if (!("swipeLeftShort" in $$source)) {
             this["swipeLeftShort"] = "";
         }
-        if (!("swipeLeftLong" in $$source)) {
-            this["swipeLeftLong"] = "";
-        }
         if (!("swipeRightShort" in $$source)) {
             this["swipeRightShort"] = "";
-        }
-        if (!("swipeRightLong" in $$source)) {
-            this["swipeRightLong"] = "";
         }
         if (!("rowActions" in $$source)) {
             this["rowActions"] = false;

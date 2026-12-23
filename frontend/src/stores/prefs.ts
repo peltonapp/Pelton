@@ -67,9 +67,7 @@ const defaults: UIPrefs = {
   swipeLeftAction: 'delete',
   swipeRightAction: 'unread',
   swipeLeftShort: 'archive',
-  swipeLeftLong: 'delete',
   swipeRightShort: 'read',
-  swipeRightLong: 'snooze',
   rowActions: true,
   rowActionList: 'archive,delete,done,snooze,pin',
   htmlColors: 'auto',
@@ -697,8 +695,8 @@ export function setSwipeRightAction(action: string): void {
   void setSetting(SettingKeys.swipeRightAction, action)
 }
 
-/** The four swipe slots of the new design. */
-export type SwipeSlot = 'swipeLeftShort' | 'swipeLeftLong' | 'swipeRightShort' | 'swipeRightLong'
+/** The two swipe slots of the new design, one for each direction. */
+export type SwipeSlot = 'swipeLeftShort' | 'swipeRightShort'
 
 /** Sets what one swipe of the new design does: a row action id or 'none'. */
 export function setSwipeSlot(slot: SwipeSlot, action: string): void {

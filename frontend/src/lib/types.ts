@@ -1022,12 +1022,9 @@ export interface UIPrefs {
   swipeEnabled: boolean
   swipeLeftAction: string
   swipeRightAction: string
-  // the new design's swipes: a short and a long one each way, each a row
-  // action id or 'none'.
+  // the new design's swipes: one each way, a row action id or 'none'.
   swipeLeftShort: string
-  swipeLeftLong: string
   swipeRightShort: string
-  swipeRightLong: string
   // quick buttons over a hovered row in the new design, and which ones in
   // what order (comma separated row action ids, five at most).
   rowActions: boolean
