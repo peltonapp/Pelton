@@ -6843,6 +6843,7 @@ const en: Record<string, string> = {
   'mobile.energy.note':'Battery saver is on, so mail is checked less often.',
   'mobile.summary.card': 'Apple Intelligence',
   'mobile.summary.show': 'Summarise previews',
+  'list.summary.hint': 'The preview says what the mail is about, in place of its first words. Written on this Mac by Apple Intelligence, in the language Pelton is set to; no mail leaves the computer. Mails are summarised as you scroll to them, which downloads their text.',
   'mobile.summary.showHint': 'The two lines under a subject say what the mail is about, in place of its first words. Written on this iPhone by Apple Intelligence, in the language Pelton is set to; no mail leaves the device. Mails are summarised as you scroll to them, which downloads their text.',
   'mobile.summary.mark': 'Summary written on this device',
   'mobile.summary.now': 'Summarise',

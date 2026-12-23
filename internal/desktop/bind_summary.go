@@ -46,7 +46,7 @@ var summaryLanguages = map[string]string{
 }
 
 // PreviewSummaryAvailable reports whether this device can write preview
-// summaries: an iPhone with Apple Intelligence turned on.
+// summaries: an iPhone or a Mac with Apple Intelligence turned on.
 func (a *App) PreviewSummaryAvailable() bool {
 	return mobileSummaryAvailable()
 }

@@ -3,6 +3,7 @@
   // follow every choice below, and most choices are made by picture.
   import { getContext } from 'svelte'
   import { pickContext } from '../../../mobile/pick'
+  import { setSummaries, summariesAvailable, summariesOn } from '../../../mobile/summaries'
   import Card from '../ui/Card.svelte'
   import Row from '../ui/Row.svelte'
   import ChoiceCards from '../ui/ChoiceCards.svelte'
@@ -223,6 +224,16 @@
       on:change={(e) => setRowShowSnippet(e.detail)}
     />
   </Row>
+  {#if $summariesAvailable}
+    <Row id="preview-summaries" label={$t('mobile.summary.show')} hint={$t('list.summary.hint')} disabled={!snippetCapable || !$prefs.rowShowSnippet}>
+      <ToggleSwitch
+        checked={$summariesOn}
+        disabled={!snippetCapable || !$prefs.rowShowSnippet}
+        label={$t('mobile.summary.show')}
+        on:change={(e) => setSummaries(e.detail)}
+      />
+    </Row>
+  {/if}
   <Row id="preview-lines" label={$t('settingsPanel.label.previewLines')} disabled={!snippetCapable || !$prefs.rowShowSnippet}>
     <ListPreview slot="preview" />
     <Segmented

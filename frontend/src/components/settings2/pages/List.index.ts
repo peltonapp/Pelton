@@ -4,6 +4,7 @@ const entries: SettingsIndexEntry[] = [
   { page: 'list', id: 'avatar-placement', labelKey: 'list.avatarPlacement.label', keywords: 'avatar picture photo sender column inline hidden show hide' },
   { page: 'list', id: 'row-template', labelKey: 'settingsPanel.label.rowLayout', keywords: 'rows template relaxed comfortable compact single line density height' },
   { page: 'list', id: 'snippet', labelKey: 'settingsPanel.toggle.showMessagePreview', keywords: 'preview snippet excerpt text body' },
+  { page: 'list', id: 'preview-summaries', labelKey: 'mobile.summary.show', keywords: 'summary summarise summarize ai apple intelligence preview on device' },
   { page: 'list', id: 'preview-lines', labelKey: 'settingsPanel.label.previewLines', keywords: 'preview snippet lines one two three' },
   { page: 'list', id: 'threaded-list', labelKey: 'list.threaded.label', keywords: 'threads threaded conversation group replies thread view' },
   { page: 'list', id: 'after-move', labelKey: 'list.afterMove.label', keywords: 'done archive delete move next newer older advance auto inbox zero triage' },
