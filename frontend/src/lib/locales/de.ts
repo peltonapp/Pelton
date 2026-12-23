@@ -1398,6 +1398,8 @@ const de: Record<string, string> = {
   'settingsPanel.toggle.showMessagePreview': 'Nachrichtenvorschau anzeigen',
   'settingsPanel.label.previewLines': 'Vorschauzeilen',
   'settingsPanel.label.flaggedHighlight': 'Markierungshervorhebung',
+  'settingsPanel.toggle.unreadEmphasis': 'Ungelesene Mails hervorheben',
+  'settingsPanel.hint.unreadEmphasis': 'Färbt ungelesene Zeilen in der Liste ein und setzt ihren Betreff fett.',
   'settingsPanel.hint.barIconFlag': '„Balken + Symbol" zeigt einen Balken am linken Rand zusammen mit dem Markierungssymbol.',
   'settingsPanel.toggle.showMailboxEmail': 'Postfach-E-Mail-Adresse statt Name anzeigen',
   'settingsPanel.hint.multiSelect': 'Cmd/Strg-Klick oder Umschalt-Klick auf Zeilen, um mehrere gleichzeitig auszuwählen. Per Tastatur erweitert Umschalt+Auf/Ab die Auswahl, und die Leertaste fügt die markierte Zeile hinzu oder entfernt sie.',

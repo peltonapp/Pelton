@@ -937,6 +937,8 @@ export interface UIPrefs {
   sendDelaySeconds: number
   // flagHighlight controls how flagged rows stand out: flag, left, both, off.
   flagHighlight: string
+  // unreadEmphasis tints unread rows in the list. Off by default.
+  unreadEmphasis: boolean
   // showShortcutHints toggles the keyboard shortcut shown beside a context-menu
   // entry that has one. On by default.
   showShortcutHints: boolean

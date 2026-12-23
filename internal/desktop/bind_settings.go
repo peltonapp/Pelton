@@ -39,6 +39,7 @@ const (
 	settingListWidth          = "list_width"
 	settingSendDelay          = "send_delay_seconds"
 	settingFlagHighlight      = "flag_highlight"
+	settingUnreadEmphasis     = "unread_emphasis"
 	settingShortcutHints      = "show_shortcut_hints"
 	settingTrackpadHaptics    = "trackpad_haptics"
 	settingTrackpadHover      = "trackpad_haptics_hover"
@@ -391,6 +392,9 @@ type UIPrefsDTO struct {
 	// FlagHighlight controls how flagged messages stand out in the list:
 	// flag (icon only), left, right, both (colored edge bars), or off.
 	FlagHighlight string `json:"flagHighlight"`
+	// UnreadEmphasis tints unread rows in the list so they stand out more
+	// than by weight alone. Off by default.
+	UnreadEmphasis bool `json:"unreadEmphasis"`
 	// ShowShortcutHints shows inline keyboard shortcut chips in the ui. Off by
 	// default to keep the interface clean.
 	ShowShortcutHints bool `json:"showShortcutHints"`
@@ -815,6 +819,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		ListWidth:            a.intSetting(settingListWidth, defaultListWidth),
 		SendDelaySeconds:     a.intSetting(settingSendDelay, 0),
 		FlagHighlight:        a.stringSetting(settingFlagHighlight, defaultFlagHighlight),
+		UnreadEmphasis:       a.boolSetting(settingUnreadEmphasis, false),
 		ShowShortcutHints:    a.boolSetting(settingShortcutHints, true),
 		TrackpadHaptics:      a.boolSetting(settingTrackpadHaptics, true),
 		TrackpadHapticsHover: a.boolSetting(settingTrackpadHover, false),

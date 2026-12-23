@@ -15221,6 +15221,12 @@ export class UIPrefsDTO {
     "flagHighlight": string;
 
     /**
+     * UnreadEmphasis tints unread rows in the list so they stand out more
+     * than by weight alone. Off by default.
+     */
+    "unreadEmphasis": boolean;
+
+    /**
      * ShowShortcutHints shows inline keyboard shortcut chips in the ui. Off by
      * default to keep the interface clean.
      */
@@ -16010,6 +16016,9 @@ export class UIPrefsDTO {
         }
         if (!("flagHighlight" in $$source)) {
             this["flagHighlight"] = "";
+        }
+        if (!("unreadEmphasis" in $$source)) {
+            this["unreadEmphasis"] = false;
         }
         if (!("showShortcutHints" in $$source)) {
             this["showShortcutHints"] = false;

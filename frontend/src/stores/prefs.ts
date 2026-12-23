@@ -7,7 +7,7 @@
 import { writable } from 'svelte/store'
 import type { QuickComposeStatus, UIPrefs, ThemePref, DensityPref, EditorMode, ViewsPlacement, CloseAction, LogLevel, SelectAllScope, SearchKind, SearchSortPref, DesignPref, LayoutMode, NavStyle, RailSide, PaneStyle, AvatarPlacement, ContactsView, ComposeOpenIn, ReaderWidth, AfterMove, AfterReplySend, FollowUpInterval, ProjectsView, NoteEditorMode, ChatNotifyMode, HtmlColors, AutoconfigLookup, KeySources } from '../lib/types'
 import { getUIPrefs, setSetting, SettingKeys, systemColorScheme, setWindowTheme, getThemeApply, setQuickCompose, enableAutoEncrypt } from '../lib/api'
-import { applyTheme, applyDensity, applyAccent, applyScale, applyReduceMotion, applyHandCursor, setThemeSchedule, applyUIFont, applyMonoFont, applyCorners, applyDesign, watchSystemTheme, setSystemSchemeOverride, resolveTheme } from '../theme/theme'
+import { applyTheme, applyDensity, applyUnreadEmphasis,applyAccent, applyScale, applyReduceMotion, applyHandCursor, setThemeSchedule, applyUIFont, applyMonoFont, applyCorners, applyDesign, watchSystemTheme, setSystemSchemeOverride, resolveTheme } from '../theme/theme'
 import { applyUserTheme } from '../theme/usertheme'
 import { uiFontStack, monoFontStack } from '../lib/fonts'
 import { setLocale } from '../lib/i18n'
@@ -30,6 +30,7 @@ const defaults: UIPrefs = {
   listWidth: 380,
   sendDelaySeconds: 0,
   flagHighlight: 'flag',
+  unreadEmphasis: false,
   showShortcutHints: true,
   trackpadHaptics: true,
   trackpadHapticsHover: false,
@@ -201,6 +202,7 @@ function applyAll(p: UIPrefs): void {
   applyTheme(p.theme as ThemePref)
   syncWindowChrome(p.theme as ThemePref)
   applyDensity(p.density as DensityPref)
+  applyUnreadEmphasis(p.unreadEmphasis)
   applyAccent(p.accent)
   applyScale(p.uiScale)
   applyReduceMotion(p.reduceMotion)
@@ -1121,6 +1123,13 @@ export function setSendDelay(seconds: number): void {
 export function setFlagHighlight(style: string): void {
   prefs.update((p) => ({ ...p, flagHighlight: style }))
   void setSetting(SettingKeys.flagHighlight, style)
+}
+
+// setUnreadEmphasis turns the tint on unread rows on or off.
+export function setUnreadEmphasis(value: boolean): void {
+  prefs.update((p) => ({ ...p, unreadEmphasis: value }))
+  applyUnreadEmphasis(value)
+  void setSetting(SettingKeys.unreadEmphasis, String(value))
 }
 
 // setShortcutHints toggles the inline keyboard shortcut chips.
