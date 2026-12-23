@@ -1183,7 +1183,8 @@ func TestPlanBatch(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			got := strings.Join(PlanBatch(tt.ids, size, tt.count, tt.budget), "")
+			batch, _ := PlanBatchFull(tt.ids, size, tt.count, tt.budget)
+			got := strings.Join(batch, "")
 			if got != tt.want {
 				t.Fatalf("batch %q, want %q", got, tt.want)
 			}

@@ -31,6 +31,8 @@ const defaults: UIPrefs = {
   sendDelaySeconds: 0,
   flagHighlight: 'flag',
   showShortcutHints: true,
+  trackpadHaptics: true,
+  trackpadHapticsHover: false,
   coachHints: true,
   coachHold: true,
   showTips: true,
@@ -65,9 +67,7 @@ const defaults: UIPrefs = {
   swipeLeftAction: 'delete',
   swipeRightAction: 'unread',
   swipeLeftShort: 'archive',
-  swipeLeftLong: 'delete',
   swipeRightShort: 'read',
-  swipeRightLong: 'snooze',
   rowActions: true,
   rowActionList: 'archive,delete,done,snooze,pin',
   htmlColors: 'auto',
@@ -695,8 +695,8 @@ export function setSwipeRightAction(action: string): void {
   void setSetting(SettingKeys.swipeRightAction, action)
 }
 
-/** The four swipe slots of the new design. */
-export type SwipeSlot = 'swipeLeftShort' | 'swipeLeftLong' | 'swipeRightShort' | 'swipeRightLong'
+/** The two swipe slots of the new design, one for each direction. */
+export type SwipeSlot = 'swipeLeftShort' | 'swipeRightShort'
 
 /** Sets what one swipe of the new design does: a row action id or 'none'. */
 export function setSwipeSlot(slot: SwipeSlot, action: string): void {
@@ -1127,6 +1127,18 @@ export function setFlagHighlight(style: string): void {
 export function setShortcutHints(value: boolean): void {
   prefs.update((p) => ({ ...p, showShortcutHints: value }))
   void setSetting(SettingKeys.shortcutHints, String(value))
+}
+
+// setTrackpadHaptics turns the Mac trackpad taps on or off.
+export function setTrackpadHaptics(value: boolean): void {
+  prefs.update((p) => ({ ...p, trackpadHaptics: value }))
+  void setSetting(SettingKeys.trackpadHaptics, String(value))
+}
+
+// setTrackpadHapticsHover turns the tap on hovering something pressable on or off.
+export function setTrackpadHapticsHover(value: boolean): void {
+  prefs.update((p) => ({ ...p, trackpadHapticsHover: value }))
+  void setSetting(SettingKeys.trackpadHapticsHover, String(value))
 }
 
 /** Turns the hint that names the key after a mouse action on or off. */

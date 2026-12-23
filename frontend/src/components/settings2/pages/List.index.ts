@@ -26,10 +26,8 @@ const entries: SettingsIndexEntry[] = [
   { page: 'list', id: 'row-actions', labelKey: 'rowActions.toggle', keywords: 'hover quick actions buttons row archive delete done snooze pin' },
   { page: 'list', id: 'row-action-list', labelKey: 'rowActions.choose', keywords: 'hover quick actions buttons order reorder choose' },
   { page: 'list', id: 'swipe-enabled', labelKey: 'settingsPanel.toggle.swipeEnabled', keywords: 'swipe gesture trackpad' },
-  { page: 'list', id: 'swipe-left-short', labelKey: 'swipe.leftShort', keywords: 'swipe left short gesture trackpad action' },
-  { page: 'list', id: 'swipe-left-long', labelKey: 'swipe.leftLong', keywords: 'swipe left long gesture trackpad action' },
-  { page: 'list', id: 'swipe-right-short', labelKey: 'swipe.rightShort', keywords: 'swipe right short gesture trackpad action' },
-  { page: 'list', id: 'swipe-right-long', labelKey: 'swipe.rightLong', keywords: 'swipe right long gesture trackpad action' },
+  { page: 'list', id: 'swipe-left-short', labelKey: 'swipe.leftShort', keywords: 'swipe left gesture trackpad action' },
+  { page: 'list', id: 'swipe-right-short', labelKey: 'swipe.rightShort', keywords: 'swipe right gesture trackpad action' },
 ]
 
 export default entries

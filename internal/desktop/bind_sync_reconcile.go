@@ -361,13 +361,6 @@ func freshSince(toFetch []string, lastSeen uint32, before map[string]struct{}) [
 	return out
 }
 
-// execFullReconcile re-lists one folder in full, in one call. The task runs
-// it a page per unit (fullCheckUnit).
-func (a *App) execFullReconcile(ctx context.Context, account storage.Account, folder storage.Folder) error {
-	_, err := a.fullCheckUnit(ctx, account, folder, &fullCheck{pager: &psync.StubPager{}})
-	return err
-}
-
 // fullCheckUnit lists one page of a folder's full check and reports whether
 // more is left. The bodies the check found are left to the folder's body
 // generator in the normal lane. A folder that was deleted or excluded

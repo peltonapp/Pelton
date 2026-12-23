@@ -40,6 +40,8 @@ const (
 	settingSendDelay          = "send_delay_seconds"
 	settingFlagHighlight      = "flag_highlight"
 	settingShortcutHints      = "show_shortcut_hints"
+	settingTrackpadHaptics    = "trackpad_haptics"
+	settingTrackpadHover      = "trackpad_haptics_hover"
 	settingAccountEmail       = "show_account_email"
 	settingRemoteAlways       = "remote_images_always"
 	// settingBlockTrackers keeps images that look like tracking pixels blocked
@@ -88,11 +90,9 @@ const (
 	settingSwipeEnabled       = "swipe_enabled"
 	settingSwipeLeft          = "swipe_left_action"
 	settingSwipeRight         = "swipe_right_action"
-	// the new design's swipes: a short and a long one in each direction.
+	// the new design's swipes: one action in each direction.
 	settingSwipeLeftShort  = "swipe_left_short"
-	settingSwipeLeftLong   = "swipe_left_long"
 	settingSwipeRightShort = "swipe_right_short"
-	settingSwipeRightLong  = "swipe_right_long"
 	// the quick buttons over a hovered row in the new design, and which ones
 	// in what order, comma separated.
 	settingRowActions    = "row_actions"
@@ -394,6 +394,12 @@ type UIPrefsDTO struct {
 	// ShowShortcutHints shows inline keyboard shortcut chips in the ui. Off by
 	// default to keep the interface clean.
 	ShowShortcutHints bool `json:"showShortcutHints"`
+	// TrackpadHaptics gives a tap on a Mac's trackpad when a swipe passes a
+	// mark or carried mail comes over a place that takes it. On by default.
+	TrackpadHaptics bool `json:"trackpadHaptics"`
+	// TrackpadHapticsHover also taps when the pointer comes onto a button, a
+	// row or a menu entry. Off by default.
+	TrackpadHapticsHover bool `json:"trackpadHapticsHover"`
 	// CoachHints shows a short hint naming the key after an action done by
 	// mouse, in the new design.
 	CoachHints bool `json:"coachHints"`
@@ -483,12 +489,10 @@ type UIPrefsDTO struct {
 	SwipeEnabled     bool   `json:"swipeEnabled"`
 	SwipeLeftAction  string `json:"swipeLeftAction"`
 	SwipeRightAction string `json:"swipeRightAction"`
-	// The new design's swipes act by distance: a short swipe and a long one in
-	// each direction, each an action id or "none".
+	// The new design's swipes: one action in each direction, an action id or
+	// "none".
 	SwipeLeftShort  string `json:"swipeLeftShort"`
-	SwipeLeftLong   string `json:"swipeLeftLong"`
 	SwipeRightShort string `json:"swipeRightShort"`
-	SwipeRightLong  string `json:"swipeRightLong"`
 	// RowActions shows quick buttons over a hovered row in the new design;
 	// RowActionList names them in order, comma separated, five at most.
 	RowActions    bool   `json:"rowActions"`
@@ -798,45 +802,47 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		return UIPrefsDTO{}, err
 	}
 	return UIPrefsDTO{
-		Theme:               a.stringSetting(storage.SettingTheme, defaultTheme),
-		Accent:              a.stringSetting(settingAccent, defaultAccent),
-		Density:             a.stringSetting(settingDensity, defaultDensity),
-		ShowMailboxBadge:    a.boolSetting(settingShowBadge, true),
-		ShowDateTime:        a.boolSetting(settingShowDateTime, true),
-		ShowPGP:             a.boolSetting(settingShowPGP, true),
-		ShowAuth:            a.boolSetting(settingShowAuth, true),
-		ToastPosition:       a.stringSetting(settingToastPosition, defaultToastPosition),
-		PaneLocked:          a.boolSetting(settingPaneLocked, false),
-		SidebarWidth:        a.intSetting(settingSidebarWidth, defaultSidebarWidth),
-		ListWidth:           a.intSetting(settingListWidth, defaultListWidth),
-		SendDelaySeconds:    a.intSetting(settingSendDelay, 0),
-		FlagHighlight:       a.stringSetting(settingFlagHighlight, defaultFlagHighlight),
-		ShowShortcutHints:   a.boolSetting(settingShortcutHints, true),
-		CoachHints:          a.boolSetting(settingCoachHints, true),
-		CoachHold:           a.boolSetting(settingCoachHold, true),
-		ShowTips:            a.boolSetting(settingShowTips, true),
-		HarvestAddresses:    a.harvestAddresses(),
-		ShowAccountEmail:    a.boolSetting(settingAccountEmail, false),
-		AlwaysLoadImages:    a.boolSetting(settingRemoteAlways, false),
-		BlockTrackingPixels: a.blockTrackers(),
-		AvatarSource:        a.stringSetting(settingAvatarSource, defaultAvatarSource),
-		AvatarStyle:         a.stringSetting(settingAvatarStyle, defaultAvatarStyle),
-		MultiSelectEnabled:  a.boolSetting(settingMultiSelect, true),
-		ShowSelectedCount:   a.boolSetting(settingSelectedCount, true),
-		SelectAllScope:      a.stringSetting(settingSelectAllScope, "offer"),
-		SelectAllUnified:    a.boolSetting(settingSelectAllUnified, false),
-		SearchSortText:      a.stringSetting(settingSearchSortText, defaultSearchSort),
-		SearchSortDated:     a.stringSetting(settingSearchSortDated, defaultSearchSort),
-		SearchSortFiltered:  a.stringSetting(settingSearchSortFiltered, defaultSearchSort),
-		SidebarIndentGuides: a.boolSetting(settingIndentGuides, false),
-		RowTemplate:         a.stringSetting(settingRowTemplate, defaultRowTemplate),
-		RowShowAvatar:       a.boolSetting(settingRowAvatar, true),
-		RowShowSnippet:      a.boolSetting(settingRowSnippet, true),
-		PreviewLines:        a.intSetting(settingPreviewLines, defaultPreviewLines),
-		UIScale:             a.stringSetting(settingUIScale, defaultUIScale),
-		MessageFontSize:     a.intSetting(settingMessageFont, defaultMessageFont),
-		ShowFlaggedCount:    a.boolSetting(settingFlaggedCount, true),
-		ViewsPlacement:      a.stringSetting(settingViewsPlacement, "hidden"),
+		Theme:                a.stringSetting(storage.SettingTheme, defaultTheme),
+		Accent:               a.stringSetting(settingAccent, defaultAccent),
+		Density:              a.stringSetting(settingDensity, defaultDensity),
+		ShowMailboxBadge:     a.boolSetting(settingShowBadge, true),
+		ShowDateTime:         a.boolSetting(settingShowDateTime, true),
+		ShowPGP:              a.boolSetting(settingShowPGP, true),
+		ShowAuth:             a.boolSetting(settingShowAuth, true),
+		ToastPosition:        a.stringSetting(settingToastPosition, defaultToastPosition),
+		PaneLocked:           a.boolSetting(settingPaneLocked, false),
+		SidebarWidth:         a.intSetting(settingSidebarWidth, defaultSidebarWidth),
+		ListWidth:            a.intSetting(settingListWidth, defaultListWidth),
+		SendDelaySeconds:     a.intSetting(settingSendDelay, 0),
+		FlagHighlight:        a.stringSetting(settingFlagHighlight, defaultFlagHighlight),
+		ShowShortcutHints:    a.boolSetting(settingShortcutHints, true),
+		TrackpadHaptics:      a.boolSetting(settingTrackpadHaptics, true),
+		TrackpadHapticsHover: a.boolSetting(settingTrackpadHover, false),
+		CoachHints:           a.boolSetting(settingCoachHints, true),
+		CoachHold:            a.boolSetting(settingCoachHold, true),
+		ShowTips:             a.boolSetting(settingShowTips, true),
+		HarvestAddresses:     a.harvestAddresses(),
+		ShowAccountEmail:     a.boolSetting(settingAccountEmail, false),
+		AlwaysLoadImages:     a.boolSetting(settingRemoteAlways, false),
+		BlockTrackingPixels:  a.blockTrackers(),
+		AvatarSource:         a.stringSetting(settingAvatarSource, defaultAvatarSource),
+		AvatarStyle:          a.stringSetting(settingAvatarStyle, defaultAvatarStyle),
+		MultiSelectEnabled:   a.boolSetting(settingMultiSelect, true),
+		ShowSelectedCount:    a.boolSetting(settingSelectedCount, true),
+		SelectAllScope:       a.stringSetting(settingSelectAllScope, "offer"),
+		SelectAllUnified:     a.boolSetting(settingSelectAllUnified, false),
+		SearchSortText:       a.stringSetting(settingSearchSortText, defaultSearchSort),
+		SearchSortDated:      a.stringSetting(settingSearchSortDated, defaultSearchSort),
+		SearchSortFiltered:   a.stringSetting(settingSearchSortFiltered, defaultSearchSort),
+		SidebarIndentGuides:  a.boolSetting(settingIndentGuides, false),
+		RowTemplate:          a.stringSetting(settingRowTemplate, defaultRowTemplate),
+		RowShowAvatar:        a.boolSetting(settingRowAvatar, true),
+		RowShowSnippet:       a.boolSetting(settingRowSnippet, true),
+		PreviewLines:         a.intSetting(settingPreviewLines, defaultPreviewLines),
+		UIScale:              a.stringSetting(settingUIScale, defaultUIScale),
+		MessageFontSize:      a.intSetting(settingMessageFont, defaultMessageFont),
+		ShowFlaggedCount:     a.boolSetting(settingFlaggedCount, true),
+		ViewsPlacement:       a.stringSetting(settingViewsPlacement, "hidden"),
 
 		FlagColorSync:              a.boolSetting(settingFlagColorSync, false),
 		ShowOfflineIndicator:       a.boolSetting(settingShowOffline, true),
@@ -847,9 +853,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		SwipeLeftAction:            a.stringSetting(settingSwipeLeft, "delete"),
 		SwipeRightAction:           a.stringSetting(settingSwipeRight, "unread"),
 		SwipeLeftShort:             a.stringSetting(settingSwipeLeftShort, "archive"),
-		SwipeLeftLong:              a.stringSetting(settingSwipeLeftLong, "delete"),
 		SwipeRightShort:            a.stringSetting(settingSwipeRightShort, "read"),
-		SwipeRightLong:             a.stringSetting(settingSwipeRightLong, "snooze"),
 		RowActions:                 a.boolSetting(settingRowActions, true),
 		RowActionList:              a.stringSetting(settingRowActionList, "archive,delete,done,snooze,pin"),
 		HTMLColors:                 a.stringSetting(settingHTMLColors, "auto"),

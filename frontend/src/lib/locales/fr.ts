@@ -1684,7 +1684,7 @@ const fr: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'Uniquement pour déboguer la synchronisation. Cela écrit quelque chose sur votre courrier sur le disque.',
   'settingsPanel.hint.logMessageMetadataDetail': 'Le journal ne contient normalement que des numéros de message et des compteurs, rien d\'identifiant. Avec cette option, il enregistre aussi l\'objet, l\'expéditeur et la date de chaque message stocké. Les contenus et les pièces jointes ne sont jamais journalisés.',
   'settingsPanel.toggle.crashLogs': 'Écrire un rapport de plantage',
-  'settingsPanel.toggle.syncProgressBar': 'Barre de progression',
+  'settingsPanel.toggle.syncProgressBar': 'Progression de la synchronisation',
   'settingsPanel.hint.crashLogs': 'Si Pelton plante, un fichier avec la pile, la version et l\'action en cours est conservé et proposé au démarrage suivant. Aucun contenu de courrier n\'y figure.',
   'settingsPanel.label.logFolder': 'Dossier des journaux',
   'settingsPanel.hint.logSize': 'Occupe actuellement {size}. Les anciens journaux sont supprimés au fil de l\'eau, le dossier ne grossit donc pas sans fin.',

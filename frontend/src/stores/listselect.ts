@@ -120,15 +120,6 @@ export function selectAll(ids: number[]): void {
   selectedIds.set(new Set(ids))
 }
 
-// deselect removes one id without touching the anchor, used after a bulk action
-// consumes part of the selection.
-export function deselect(id: number): void {
-  const next = new Set(get(selectedIds))
-  if (next.delete(id)) {
-    selectedIds.set(next)
-  }
-}
-
 // startVisual begins a visual selection at the cursor row, on top of whatever is
 // already selected, so ending one range, moving past some rows and starting
 // another skips the rows in between.

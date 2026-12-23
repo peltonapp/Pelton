@@ -76,15 +76,10 @@ func skeleton(domain string) string {
 	return strings.NewReplacer("-", "", ".", "").Replace(s)
 }
 
-// lookalike reports whether candidate is trying to pass as known: the same
-// string to the eye, the same name under another suffix, the known domain
-// buried in a longer one, or one small edit away. An exact match is not a
-// lookalike, it is the real thing, and so is a subdomain of it.
-func lookalike(candidate, known string) bool {
-	return lookalikeStrength(candidate, known) > 0
-}
-
-// lookalikeStrength grades the resemblance. A domain that reads as the known
+// lookalikeStrength grades how much candidate is trying to pass as known: the
+// same string to the eye, the same name under another suffix, or one small edit
+// away. An exact match is not a lookalike, it is the real thing, and so is a
+// subdomain of it; those grade 0. A domain that reads as the known
 // one, character for character, is a different thing from the same name under
 // another suffix: plenty of organisations own both the .com and the .org, so
 // that one is worth mentioning and not worth accusing anybody over.
