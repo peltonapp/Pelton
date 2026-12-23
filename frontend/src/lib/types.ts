@@ -1113,6 +1113,9 @@ export interface UIPrefs {
   // afterReplySend is what plain Send does with the conversation a reply or
   // forward answered, once it is on its way.
   afterReplySend: AfterReplySend
+  // replyQuoteHtml quotes an html mail with its formatting in the rich
+  // editor; off quotes it as plain text.
+  replyQuoteHtml: boolean
   // sendRemindAfter is when Send and remind sets its reminder.
   sendRemindAfter: FollowUpInterval
   // warnMissingAttachment asks before sending a message whose text speaks of

@@ -2433,6 +2433,7 @@ export const SettingKeys = {
   threadedList: 'threaded_list',
   afterMove: 'after_move',
   afterReplySend: 'after_reply_send',
+  replyQuoteHtml: 'reply_quote_html',
   sendRemindAfter: 'send_remind_after',
   warnMissingAttachment: 'warn_missing_attachment',
   warnEmptySubject: 'warn_empty_subject',

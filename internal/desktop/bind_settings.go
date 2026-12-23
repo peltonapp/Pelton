@@ -194,6 +194,7 @@ const (
 	// what plain Send does after a reply or forward is sent in the new
 	// composer: "nothing" or "archive" the conversation it answered.
 	settingAfterReplySend = "after_reply_send"
+	settingReplyQuoteHTML = "reply_quote_html"
 	// when Send and remind sets its reminder: "tomorrow", "threeDays" or
 	// "week".
 	settingSendRemindAfter = "send_remind_after"
@@ -593,6 +594,9 @@ type UIPrefsDTO struct {
 	// AfterReplySend is what plain Send does after a reply or forward goes
 	// out: nothing or archive.
 	AfterReplySend string `json:"afterReplySend"`
+	// ReplyQuoteHTML quotes an html mail with its formatting in a reply or
+	// forward written in the rich editor; off quotes it as plain text.
+	ReplyQuoteHTML bool `json:"replyQuoteHtml"`
 	// SendRemindAfter is when Send and remind sets its reminder: tomorrow,
 	// threeDays or week.
 	SendRemindAfter string `json:"sendRemindAfter"`
@@ -894,6 +898,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		ThreadedList:               a.boolSetting(settingThreadedList, true),
 		AfterMove:                  a.stringSetting(settingAfterMove, "older"),
 		AfterReplySend:             a.stringSetting(settingAfterReplySend, "nothing"),
+		ReplyQuoteHTML:             a.boolSetting(settingReplyQuoteHTML, true),
 		SendRemindAfter:            a.stringSetting(settingSendRemindAfter, "threeDays"),
 		WarnMissingAttachment:      a.boolSetting(settingWarnMissingAttachment, true),
 		WarnEmptySubject:           a.boolSetting(settingWarnEmptySubject, true),
