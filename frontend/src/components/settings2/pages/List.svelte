@@ -169,11 +169,9 @@
     ...$swipeScripts.map((s) => ({ value: scriptRowAction(s.scriptId), label: s.name })),
   ]
 
-  const swipeSlots: { key: SwipeSlot; id: string; label: string; dir: 'left' | 'right'; long: boolean }[] = [
-    { key: 'swipeLeftShort', id: 'swipe-left-short', label: 'swipe.leftShort', dir: 'left', long: false },
-    { key: 'swipeLeftLong', id: 'swipe-left-long', label: 'swipe.leftLong', dir: 'left', long: true },
-    { key: 'swipeRightShort', id: 'swipe-right-short', label: 'swipe.rightShort', dir: 'right', long: false },
-    { key: 'swipeRightLong', id: 'swipe-right-long', label: 'swipe.rightLong', dir: 'right', long: true },
+  const swipeSlots: { key: SwipeSlot; id: string; label: string; dir: 'left' | 'right' }[] = [
+    { key: 'swipeLeftShort', id: 'swipe-left-short', label: 'swipe.leftShort', dir: 'left' },
+    { key: 'swipeRightShort', id: 'swipe-right-short', label: 'swipe.rightShort', dir: 'right' },
   ]
 
   function swipeLabel(action: string): string {
@@ -442,14 +440,9 @@
     />
   </Row>
   {#each swipeSlots as slot (slot.key)}
-    <Row id={slot.id} label={$t(slot.label)} hint={slot.long ? $t('swipe.longHint') : ''} disabled={!$prefs.swipeEnabled}>
+    <Row id={slot.id} label={$t(slot.label)} disabled={!$prefs.swipeEnabled}>
       <span slot="preview">
-        <SwipeSkeleton
-          direction={slot.dir}
-          action={$prefs[slot.key]}
-          label={swipeLabel($prefs[slot.key])}
-          reach={slot.long ? 0.68 : 0.34}
-        />
+        <SwipeSkeleton direction={slot.dir} action={$prefs[slot.key]} label={swipeLabel($prefs[slot.key])} reach={0.34} />
       </span>
       <Select
         disabled={!$prefs.swipeEnabled}

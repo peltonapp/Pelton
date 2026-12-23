@@ -19,7 +19,7 @@
   import MobileCompose from './MobileCompose.svelte'
   import MobileOutbox from './MobileOutbox.svelte'
   import { initPrefs, prefs } from '../stores/prefs'
-  import { loadSidebar, refreshSidebar, sidebar } from '../stores/accounts'
+  import { refreshSidebar, sidebar } from '../stores/accounts'
   import { applyStartupSelection, openMessageId, revealMessage, selection } from '../stores/selection'
   import { activeSearch, clearSearch } from '../stores/search'
   import { refreshListHead, usePhoneSearch } from '../stores/messages'
@@ -61,6 +61,7 @@
   import { haptic, loadButtonHaptics, loadHaptics, pressHaptic, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
   import { loadRunButton } from './runbutton'
+  import { loadNewestLast } from './newestlast'
   import { loadComposeFormat } from './composeformat'
   import { vaultDialog } from '../stores/vaultdialog'
   import { loadVaultDialogs } from '../lib/lazyload'
@@ -111,6 +112,7 @@
     usePhoneSearch()
     void loadButtonHaptics()
     void loadRunButton()
+    void loadNewestLast()
     void loadComposeFormat()
     // a tapped notification can arrive the moment the page runs, before the
     // mailboxes are known; it is held until they are.
@@ -139,7 +141,7 @@
     prefs.update((p) => ({ ...p, showShortcutHints: false }))
     await initComposePrefs()
     void loadSignatures()
-    await loadSidebar()
+    await refreshSidebar()
     const data = get(sidebar).data
     if (data) {
       await applyStartupSelection(get(prefs).startupSelection, data)

@@ -6,9 +6,6 @@
 import { addDays, dayKey, daysBetween, layoutRow, monthGrid, startOfDay, type Placed, type RowSpan } from './caldate'
 import type { Occurrence } from './types'
 
-/** The busy levels a day can have, 0 for nothing and 4 for the busiest. */
-export const busyLevels = 4
-
 /** The most lines of multi-day bars drawn under a week of a month. */
 export const maxBarLanes = 2
 
@@ -54,7 +51,7 @@ export function aggregateYear(list: Placed<Occurrence>[], year: number): DayInde
 }
 
 /**
- * How busy a day with n entries is, 0 to busyLevels: none, one, two or three,
+ * How busy a day with n entries is, 0 to 4: none, one, two or three,
  * four or five, six or more.
  */
 export function busyLevel(n: number): number {

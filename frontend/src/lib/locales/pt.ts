@@ -1677,7 +1677,7 @@ const pt: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'Apenas para depuração de sincronização. Isto escreve algo sobre o seu correio no disco.',
   'settingsPanel.hint.logMessageMetadataDetail': 'O registo normalmente regista números de mensagem e contagens, nada identificável. Com isto ligado também regista o assunto, remetente e data de cada mensagem que uma sincronização armazena. Corpos e anexos nunca são registados de qualquer forma.',
   'settingsPanel.toggle.crashLogs': 'Escrever um relatório de crash',
-  'settingsPanel.toggle.syncProgressBar': 'Barra de progresso de sincronização',
+  'settingsPanel.toggle.syncProgressBar': 'Progresso da sincronização',
   'settingsPanel.hint.crashLogs': 'Se o Pelton crashar, deixe um ficheiro com a stack, a versão e o que estava a fazer, e ofereça-o no próximo arranque. Nenhum conteúdo de correio vai nele.',
   'settingsPanel.label.logFolder': 'Pasta de registos',
   'settingsPanel.hint.logSize': 'Atualmente a usar {size}. Registos mais antigos são rotacionados, portanto isto não pode crescer sem limite.',

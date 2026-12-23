@@ -48,6 +48,7 @@
   import { projectColor } from '../../lib/projectlogic'
   import { highlightTerms } from '../../stores/search'
   import { idleSwipe, swipeWheel, swipeOutcome, swiping, anySwipe, swipeTuning, type SwipeState } from '../../lib/swipe'
+  import { swipeStageHaptic, trackpadHaptic } from '../../lib/trackpadhaptic'
   import { isRowAction, placedRowActions, placedSwipeAction, rowActionApplies, rowActionView, type RowActionId, type RowActionView } from '../../lib/rowactions'
   import { placed } from '../../lib/scriptplacements'
   import { scriptEntryName } from '../../lib/scriptmark'
@@ -162,9 +163,8 @@
   // trackpad swipes. lib/swipe.ts reads the wheel events: it decides the axis,
   // follows a horizontal swipe, ignores the momentum tail and says what the
   // swipe comes to. a trackpad has no release event, so the gesture ends once
-  // the events stop for a moment. the new design has a short and a long swipe
-  // each way; the classic one keeps a single action per direction past a
-  // deliberate commit line.
+  // the events stop for a moment. each direction has one action; the classic
+  // design asks for a longer swipe before it acts.
   let wrapEl: HTMLDivElement
   let wrapWidth = 320
   let gesture: SwipeState = idleSwipe
@@ -177,27 +177,21 @@
   $: swipeActions = newDesign
     ? {
         leftShort: placedSwipeAction($prefs.swipeLeftShort, $swipeScripts),
-        leftLong: placedSwipeAction($prefs.swipeLeftLong, $swipeScripts),
+        leftLong: 'none',
         rightShort: placedSwipeAction($prefs.swipeRightShort, $swipeScripts),
-        rightLong: placedSwipeAction($prefs.swipeRightLong, $swipeScripts),
+        rightLong: 'none',
       }
     : { leftShort: $prefs.swipeLeftAction, leftLong: 'none', rightShort: $prefs.swipeRightAction, rightLong: 'none' }
   $: tuning = newDesign ? swipeTuning : { ...swipeTuning, shortFraction: 0.6 }
   $: swipeOn = $prefs.swipeEnabled && anySwipe(swipeActions)
   $: outcome = swipeOutcome(offset, wrapWidth, swipeActions, rtl, tuning)
-  // the action the uncovered side stands for, named before the first mark is
-  // reached too: the first one further along that does something.
+  // the action the uncovered side stands for, named before the mark is
+  // reached too.
   $: previewAction = outcome.action !== 'none' ? outcome.action : nextAction(offset)
 
   function nextAction(at: number): string {
     const sign = at < 0 ? -1 : 1
-    for (const reach of [tuning.shortFraction, tuning.longFraction]) {
-      const ahead = swipeOutcome(sign * wrapWidth * reach, wrapWidth, swipeActions, rtl, tuning)
-      if (ahead.action !== 'none') {
-        return ahead.action
-      }
-    }
-    return 'none'
+    return swipeOutcome(sign * wrapWidth * tuning.shortFraction, wrapWidth, swipeActions, rtl, tuning).action
   }
 
   $: classicMeta = {
@@ -239,6 +233,15 @@
     }
     event.preventDefault()
     settling = false
+    if (gesture.phase === 'horizontal') {
+      const tap = swipeStageHaptic(
+        swipeOutcome(offset, wrapWidth, swipeActions, rtl, tuning).stage,
+        swipeOutcome(gesture.offset, wrapWidth, swipeActions, rtl, tuning).stage,
+      )
+      if (tap) {
+        trackpadHaptic(tap)
+      }
+    }
     offset = gesture.offset
     clearTimeout(releaseTimer)
     releaseTimer = setTimeout(release, tuning.gapMs)
@@ -334,7 +337,6 @@
       class:right-edge={offset < 0}
       class:armed={outcome.stage !== 'none'}
       class:danger={swipeView?.danger}
-      class:long={outcome.stage === 'long'}
       aria-hidden="true"
     >
       {#if swipeView}
@@ -583,9 +585,8 @@
     justify-content: flex-end;
   }
 
-  /* the new design's reveal stays quiet until the swipe passes its first
-     mark and fills once it has, so the point where letting go acts is plain
-     to see. a long swipe changes the action and lands the mark again. */
+  /* the new design's reveal stays quiet until the swipe passes its mark and
+     fills once it has, so the point where letting go acts is plain to see. */
   .reveal.new {
     background: var(--surface-sunken);
     color: var(--text-tertiary);

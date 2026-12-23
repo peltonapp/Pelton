@@ -94,9 +94,7 @@ beforeEach(() => {
     rowActionList: 'archive,read,pin',
     swipeEnabled: true,
     swipeLeftShort: 'archive',
-    swipeLeftLong: 'none',
     swipeRightShort: 'read',
-    swipeRightLong: 'none',
   }))
 })
 

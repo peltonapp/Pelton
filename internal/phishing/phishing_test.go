@@ -327,8 +327,8 @@ func TestLookalike(t *testing.T) {
 		{"ab.com", "ac.com", false},
 	}
 	for _, tt := range tests {
-		if got := lookalike(tt.candidate, tt.known); got != tt.want {
-			t.Errorf("lookalike(%q, %q) = %t, want %t", tt.candidate, tt.known, got, tt.want)
+		if got := lookalikeStrength(tt.candidate, tt.known) > 0; got != tt.want {
+			t.Errorf("lookalikeStrength(%q, %q) > 0 = %t, want %t", tt.candidate, tt.known, got, tt.want)
 		}
 	}
 }

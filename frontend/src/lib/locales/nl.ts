@@ -1684,7 +1684,7 @@ const nl: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'Alleen om synchronisatie te debuggen. Hiermee komt er iets over je e-mail op schijf te staan.',
   'settingsPanel.hint.logMessageMetadataDetail': 'Normaal staan er alleen berichtnummers en tellers in het logboek, niets herkenbaars. Met deze optie komen ook het onderwerp, de afzender en de datum van elk opgeslagen bericht erbij. Inhoud en bijlagen worden nooit gelogd.',
   'settingsPanel.toggle.crashLogs': 'Crashrapport schrijven',
-  'settingsPanel.toggle.syncProgressBar': 'Voortgangsbalk bij synchroniseren',
+  'settingsPanel.toggle.syncProgressBar': 'Voortgang bij synchroniseren',
   'settingsPanel.hint.crashLogs': 'Als Pelton crasht, blijft er een bestand achter met de stack, de versie en waar het mee bezig was. Bij de volgende start wordt het aangeboden. Er staat geen e-mailinhoud in.',
   'settingsPanel.label.logFolder': 'Logmap',
   'settingsPanel.hint.logSize': 'Gebruikt nu {size}. Oudere logboeken vallen af, dus dit kan niet eindeloos groeien.',

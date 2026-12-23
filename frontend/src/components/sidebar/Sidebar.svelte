@@ -14,9 +14,9 @@
   import EmptyState from '../common/EmptyState.svelte'
   import PieProgress from '../common/PieProgress.svelte'
   import mailboxIcon from '@phosphor-icons/core/assets/duotone/tray-duotone.svg?raw'
-  import { sidebar, loadSidebar } from '../../stores/accounts'
+  import { sidebar, refreshSidebar } from '../../stores/accounts'
   import { views, openViewEditor, editViewInEditor } from '../../stores/views'
-  import { syncing } from '../../stores/outbox'
+  import { syncing, syncCounts } from '../../stores/outbox'
   import { prefs, setPaneLocked } from '../../stores/prefs'
   import { openContextMenu } from '../../stores/contextmenu'
   import { openSettingsAt } from '../../stores/settingsnav'
@@ -59,7 +59,7 @@
       toastError(errorMessage(err))
     }
     // reload either way, so the sections end up showing what was actually stored.
-    await loadSidebar()
+    await refreshSidebar()
   }
 
   // the folder pane's own menu, in the new design: what you would otherwise
@@ -95,12 +95,16 @@
     <button
       type="button"
       class="sync-btn"
-      class:spinning={$syncing}
+      class:spinning={$syncing && $prefs.design === 'classic'}
       aria-label={$t('shortcut.sync')}
       title={$t('shortcut.sync')}
       on:click={() => dispatch('sync')}
     >
-      <IconRefresh size={16} stroke={1.8} />
+      {#if $syncing && $prefs.design !== 'classic'}
+        <PieProgress value={$syncCounts.total > 0 ? Math.min(1, $syncCounts.done / $syncCounts.total) : null} busy={$syncCounts.total > 0} size={16} />
+      {:else}
+        <IconRefresh size={16} stroke={1.8} />
+      {/if}
     </button>
     {#if $prefs.design !== 'classic'}
       <button
@@ -124,7 +128,7 @@
         <div class="loading"><PieProgress size={20} label={$t('sidebar.loading.mailboxes')} /></div>
       {/if}
     {:else if $sidebar.status === 'error'}
-      <ErrorState message={$sidebar.error} onRetry={loadSidebar} />
+      <ErrorState message={$sidebar.error} onRetry={refreshSidebar} />
     {:else if $sidebar.data}
       {#if $sidebar.data.accounts.length === 0 && $prefs.design !== 'classic'}
         <EmptyState

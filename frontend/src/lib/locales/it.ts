@@ -1692,7 +1692,7 @@ const it: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'Solo per il debug della sincronizzazione. Questa opzione scrive dati sulla tua posta su disco.',
   'settingsPanel.hint.logMessageMetadataDetail': 'Il log normalmente registra numeri e conteggi dei messaggi, senza informazioni identificative. Con questa opzione attiva registra anche l\'oggetto, il mittente e la data di ciascun messaggio memorizzato durante la sincronizzazione. Corpo e allegati non vengono mai registrati in nessun caso.',
   'settingsPanel.toggle.crashLogs': 'Scrivi un rapporto di crash',
-  'settingsPanel.toggle.syncProgressBar': 'Barra di avanzamento della sincronizzazione',
+  'settingsPanel.toggle.syncProgressBar': 'Avanzamento della sincronizzazione',
   'settingsPanel.hint.crashLogs': 'Se Pelton si chiude in modo anomalo, salva un file con lo stack, la versione e l\'operazione in corso, proponendolo al prossimo avvio. Nessun contenuto di posta viene incluso.',
   'settingsPanel.label.logFolder': 'Cartella dei log',
   'settingsPanel.hint.logSize': 'Attualmente vengono occupati {size}. I log più vecchi vengono rimossi periodicamente, quindi lo spazio non può crescere all\'infinito.',

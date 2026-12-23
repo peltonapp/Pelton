@@ -942,6 +942,12 @@ export interface UIPrefs {
   // showShortcutHints toggles the keyboard shortcut shown beside a context-menu
   // entry that has one. On by default.
   showShortcutHints: boolean
+  // trackpadHaptics gives a tap on a Mac's trackpad when a swipe passes a mark
+  // or carried mail comes over a place that takes it. On by default.
+  trackpadHaptics: boolean
+  // trackpadHapticsHover also taps when the pointer comes onto something
+  // that can be pressed. Off by default.
+  trackpadHapticsHover: boolean
   // coachHints shows a short hint naming the key after an action done by
   // mouse, in the new design. On by default.
   coachHints: boolean
@@ -1018,12 +1024,9 @@ export interface UIPrefs {
   swipeEnabled: boolean
   swipeLeftAction: string
   swipeRightAction: string
-  // the new design's swipes: a short and a long one each way, each a row
-  // action id or 'none'.
+  // the new design's swipes: one each way, a row action id or 'none'.
   swipeLeftShort: string
-  swipeLeftLong: string
   swipeRightShort: string
-  swipeRightLong: string
   // quick buttons over a hovered row in the new design, and which ones in
   // what order (comma separated row action ids, five at most).
   rowActions: boolean
