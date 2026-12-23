@@ -39,6 +39,8 @@ export const phoneHiddenSettings: ReadonlySet<string> = new Set([
   'restore-tabs',
   'start-hidden',
   'close-action',
+  'trackpad-haptics',
+  'trackpad-haptics-hover',
   'themes',
   'density',
   'interface-scale',
