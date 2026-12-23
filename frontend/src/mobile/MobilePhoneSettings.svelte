@@ -12,6 +12,7 @@
   import { energySaving } from './energy'
   import { haptic, loadButtonHaptics, loadHaptics, setButtonHaptics, setHaptics } from './native'
   import { runButtonShown, setRunButton } from './runbutton'
+  import { setSummaries, summariesAvailable, summariesOn } from './summaries'
   import { newestLast, setNewestLast } from './newestlast'
   import { composeFormatShown, setComposeFormat } from './composeformat'
 
@@ -119,6 +120,13 @@
       <ToggleSwitch checked={$runButtonShown} label={$t('mobile.run.show')} on:change={(e) => setRunButton(e.detail)} />
     </Row>
   </Card>
+  {#if $summariesAvailable}
+    <Card title={$t('mobile.summary.card')}>
+      <Row label={$t('mobile.summary.show')} hint={$t('mobile.summary.showHint')}>
+        <ToggleSwitch checked={$summariesOn} label={$t('mobile.summary.show')} on:change={(e) => setSummaries(e.detail)} />
+      </Row>
+    </Card>
+  {/if}
   <Card title={$t('mobile.order.card')}>
     <Row label={$t('mobile.order.newestLast')} hint={$t('mobile.order.newestLastHint')}>
       <ToggleSwitch checked={$newestLast} label={$t('mobile.order.newestLast')} on:change={(e) => setNewestLast(e.detail)} />

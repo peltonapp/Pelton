@@ -61,6 +61,7 @@
   import { haptic, loadButtonHaptics, loadHaptics, pressHaptic, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
   import { loadRunButton } from './runbutton'
+  import { loadSummaries } from './summaries'
   import { loadNewestLast } from './newestlast'
   import { loadComposeFormat } from './composeformat'
   import { vaultDialog } from '../stores/vaultdialog'
@@ -112,6 +113,7 @@
     usePhoneSearch()
     void loadButtonHaptics()
     void loadRunButton()
+    void loadSummaries()
     void loadNewestLast()
     void loadComposeFormat()
     // a tapped notification can arrive the moment the page runs, before the
