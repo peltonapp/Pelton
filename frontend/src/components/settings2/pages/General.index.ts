@@ -8,6 +8,8 @@ const entries: SettingsIndexEntry[] = [
   { page: 'general', id: 'restore-tabs', labelKey: 'settingsPanel.toggle.restoreTabs', keywords: 'reopen tabs launch restore' },
   { page: 'general', id: 'start-hidden', labelKey: 'settingsPanel.toggle.startHidden', keywords: 'start minimized hidden tray background launch login autostart' },
   { page: 'general', id: 'close-action', labelKey: 'settingsPanel.label.closeAction', keywords: 'close button tray background quit exit' },
+  { page: 'general', id: 'trackpad-haptics', labelKey: 'settingsPanel.toggle.trackpadHaptics', keywords: 'haptic feedback trackpad touchpad tap vibration force touch swipe drag mac' },
+  { page: 'general', id: 'trackpad-haptics-hover', labelKey: 'settingsPanel.toggle.trackpadHapticsHover', keywords: 'haptic feedback hover pointer buttons rows trackpad touchpad tap mac' },
 ]
 
 export default entries

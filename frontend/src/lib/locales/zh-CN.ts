@@ -1684,7 +1684,7 @@ const zhCN: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': '仅用于调试同步。这会把关于你邮件的信息写入磁盘。',
   'settingsPanel.hint.logMessageMetadataDetail': '日志通常只记录邮件编号和数量，不含任何身份信息。开启后，还会记录同步所存储每封邮件的主题、发件人和日期。无论哪种情况，正文和附件都绝不记录。',
   'settingsPanel.toggle.crashLogs': '写入崩溃报告',
-  'settingsPanel.toggle.syncProgressBar': '同步进度条',
+  'settingsPanel.toggle.syncProgressBar': '同步进度',
   'settingsPanel.hint.crashLogs': '如果 Pelton 崩溃，会留下一个包含调用栈、版本和当时操作的文件，并在下次启动时提供给你。其中不含任何邮件内容。',
   'settingsPanel.label.logFolder': '日志文件夹',
   'settingsPanel.hint.logSize': '当前占用 {size}。较早的日志会被轮换清除，因此不会无限增长。',

@@ -4,23 +4,24 @@ import "testing"
 
 func TestFolderClaims(t *testing.T) {
 	var c folderClaims
-	if !c.claim(7) {
+	tok := c.claimTok(7)
+	if tok == 0 {
 		t.Fatal("first claim of a free folder failed")
 	}
 	if c.claim(7) {
 		t.Fatal("a held folder was claimed twice")
 	}
-	if c.claimOrMark(7) {
-		t.Fatal("claimOrMark took a held folder")
+	if c.claimOrMarkTok(7) != 0 {
+		t.Fatal("claimOrMarkTok took a held folder")
 	}
 	// the mark keeps the folder held for one rerun, then frees it.
-	if !c.release(7) {
+	if !c.releaseOwned(7, tok) {
 		t.Fatal("release after a mark did not ask for a rerun")
 	}
 	if !c.held(7) {
 		t.Fatal("a folder asked to rerun was let go")
 	}
-	if c.release(7) {
+	if c.releaseOwned(7, tok) {
 		t.Fatal("a second release asked for another rerun")
 	}
 	if c.held(7) {
@@ -28,7 +29,7 @@ func TestFolderClaims(t *testing.T) {
 	}
 	// drop forgets a mark without a rerun.
 	c.claim(8)
-	c.claimOrMark(8)
+	c.claimOrMarkTok(8)
 	c.drop(8)
 	if c.held(8) || c.len() != 0 {
 		t.Fatalf("drop left %d claims", c.len())

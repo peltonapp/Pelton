@@ -259,11 +259,6 @@ export async function setAllowUnasked(id: number, fn: string, allow: boolean): P
   replace(await api.setScriptAllowUnasked(id, fn, allow))
 }
 
-/** Sets what a mail script does with mail that arrived while Pelton was closed. */
-export async function setCatchUp(id: number, mode: string, cap: number): Promise<void> {
-  replace(await api.setScriptCatchUp(id, mode, cap))
-}
-
 /** Stores the values of a script's settings. */
 export async function setSettings(id: number, values: Record<string, unknown>): Promise<void> {
   replace(await api.setScriptSettings(id, values))
