@@ -1684,7 +1684,7 @@ const ru: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'Only for debugging sync. This writes something about your mail to disk.',
   'settingsPanel.hint.logMessageMetadataDetail': 'The log normally records message numbers and counts, nothing identifying. With this on it also records the subject, sender and date of each message a sync stores. Bodies and attachments are never logged either way.',
   'settingsPanel.toggle.crashLogs': 'Создать отчёт о сбое',
-  'settingsPanel.toggle.syncProgressBar': 'Синхронизировать панель прогресса',
+  'settingsPanel.toggle.syncProgressBar': 'Ход синхронизации',
   'settingsPanel.hint.crashLogs': 'If Pelton crashes, leave a file with the stack, the version and what it was doing, and offer it on the next launch. No mail content goes in it.',
   'settingsPanel.label.logFolder': 'Каталог отчётов',
   'settingsPanel.hint.logSize': 'В настоящее время используется {size}. Старые логи хранятся здесь, поэтому они не могут превысить лимит.',
