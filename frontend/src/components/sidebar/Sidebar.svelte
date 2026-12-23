@@ -14,7 +14,7 @@
   import EmptyState from '../common/EmptyState.svelte'
   import PieProgress from '../common/PieProgress.svelte'
   import mailboxIcon from '@phosphor-icons/core/assets/duotone/tray-duotone.svg?raw'
-  import { sidebar, loadSidebar } from '../../stores/accounts'
+  import { sidebar, refreshSidebar } from '../../stores/accounts'
   import { views, openViewEditor, editViewInEditor } from '../../stores/views'
   import { syncing } from '../../stores/outbox'
   import { prefs, setPaneLocked } from '../../stores/prefs'
@@ -59,7 +59,7 @@
       toastError(errorMessage(err))
     }
     // reload either way, so the sections end up showing what was actually stored.
-    await loadSidebar()
+    await refreshSidebar()
   }
 
   // the folder pane's own menu, in the new design: what you would otherwise
@@ -124,7 +124,7 @@
         <div class="loading"><PieProgress size={20} label={$t('sidebar.loading.mailboxes')} /></div>
       {/if}
     {:else if $sidebar.status === 'error'}
-      <ErrorState message={$sidebar.error} onRetry={loadSidebar} />
+      <ErrorState message={$sidebar.error} onRetry={refreshSidebar} />
     {:else if $sidebar.data}
       {#if $sidebar.data.accounts.length === 0 && $prefs.design !== 'classic'}
         <EmptyState

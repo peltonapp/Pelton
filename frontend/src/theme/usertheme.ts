@@ -34,11 +34,6 @@ export function applyUserTheme(theme: ThemeApply | null): void {
   setIconOverrides(theme.icons)
 }
 
-// hasUserTheme reports whether a custom theme is currently injected.
-export function hasUserTheme(): boolean {
-  return document.getElementById(styleId) !== null
-}
-
 // legibleBlock lifts the theme's text tokens to aa contrast in the new design
 // only; the classic design keeps the theme's colors as they are.
 function legibleBlock(theme: ThemeApply): string {

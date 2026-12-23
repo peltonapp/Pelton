@@ -42,7 +42,7 @@
 
   import { initPrefs, prefs, setPaneWidths, setListHeight, setLowPowerMode } from './stores/prefs'
   import { applyScale } from './theme/theme'
-  import { loadSidebar, refreshSidebar, sidebar } from './stores/accounts'
+  import { refreshSidebar, sidebar } from './stores/accounts'
   import { refreshCountsSoon } from './stores/sidebarcounts'
   import { initSidebarState } from './stores/sidebarstate'
   import { loadSignatures } from './stores/signatures'
@@ -838,7 +838,7 @@
     }
     void loadProfiles()
     initProgress()
-    await loadSidebar()
+    await refreshSidebar()
     // the sidebar data has to be here first: a configured or remembered folder
     // is only honoured if it still exists (#187).
     const sidebarData = get(sidebar).data
@@ -2416,7 +2416,7 @@
     clearSelection()
     await loadProfiles()
     await initPrefs()
-    await loadSidebar()
+    await refreshSidebar()
     const data = get(sidebar).data
     if (data) {
       await applyStartupSelection(get(prefs).startupSelection, data)
