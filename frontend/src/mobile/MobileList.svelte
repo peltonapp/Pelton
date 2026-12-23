@@ -3,7 +3,8 @@
   // another was picked) or a search over it. It runs on the same stores as the
   // desktop list: the selection says what to list, the messages store loads
   // and pages it, and the search store says what is being searched for.
-  import { createEventDispatcher, onDestroy, onMount } from 'svelte'
+  import { afterUpdate, beforeUpdate, createEventDispatcher, onDestroy, onMount } from 'svelte'
+  import { newestLast } from './newestlast'
   import { fade, slide } from 'svelte/transition'
   import Ph from '../components/common/Ph.svelte'
   import Spinner from '../components/common/Spinner.svelte'
@@ -61,7 +62,7 @@
     if (action === 'none') {
       return
     }
-    scroller?.scrollTo({ top: 0 })
+    toStart($newestLast && !search)
     if (moved && search) {
       clearSearch()
       void loadList(sel)
@@ -76,6 +77,53 @@
 
   // rows are keyed by id, so a repeated id would draw a row more than once.
   $: items = uniqueById($messageList.data?.items ?? [])
+
+  // --- newest at the bottom ---
+
+  // the list can read the way a chat does: the newest mail at the bottom,
+  // where the list opens, and older mail above it. A search keeps its own order.
+  $: reversed = $newestLast && !$activeSearch
+  $: rows = reversed ? [...items].reverse() : items
+
+  // the list is to open at its newest end once its rows are drawn.
+  let pinToEnd = false
+
+  function toStart(atEnd: boolean): void {
+    pinToEnd = atEnd
+    if (!atEnd) {
+      scroller?.scrollTo({ top: 0 })
+    }
+  }
+  $: toStart(reversed)
+
+  function endGap(): number {
+    return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight
+  }
+
+  // what the list looked like before a change, to keep the reader's place
+  // when older mail lands above it.
+  let before = { height: 0, top: 0, atEnd: true, newest: 0 }
+  beforeUpdate(() => {
+    if (scroller && reversed) {
+      before = { height: scroller.scrollHeight, top: scroller.scrollTop, atEnd: endGap() < 40, newest: before.newest }
+    }
+  })
+  afterUpdate(() => {
+    if (!scroller || !reversed) {
+      return
+    }
+    const newest = rows[rows.length - 1]?.id ?? 0
+    const grew = scroller.scrollHeight - before.height
+    if (pinToEnd) {
+      scroller.scrollTop = scroller.scrollHeight
+      pinToEnd = busy || rows.length === 0
+    } else if (grew !== 0 && before.atEnd) {
+      scroller.scrollTop = scroller.scrollHeight
+    } else if (grew !== 0 && newest === before.newest) {
+      scroller.scrollTop = before.top + grew
+    }
+    before.newest = newest
+  })
 
   // a row or two archived or deleted folds away; a whole list replaced by
   // another mailbox or a search just changes.
@@ -287,7 +335,7 @@
 
   function onScroll(): void {
     // while a refresh holds the content down, the title is that much further from the bar.
-    const top = scroller.scrollTop - (refreshing ? pullCommit : 0)
+    const top = scroller.scrollTop - (refreshing && !reversed ? pullCommit : 0)
     const span = titleEl?.offsetHeight || 40
     // the swap starts once half the large title is under the bar and ends as its last line goes.
     const start = (titleEl?.offsetTop ?? 0) + span * 0.5
@@ -307,13 +355,19 @@
     if (items.length <= farRows || !scroller) {
       return false
     }
+    // the mail this many away from the newest has gone past the edge the newest are at.
     const row = scroller.querySelector<HTMLElement>(`[data-row-id="${items[farRows].id}"]`)
-    return row !== null && row.getBoundingClientRect().top < scroller.getBoundingClientRect().top
+    if (row === null) {
+      return false
+    }
+    return reversed
+      ? row.getBoundingClientRect().bottom > scroller.getBoundingClientRect().bottom
+      : row.getBoundingClientRect().top < scroller.getBoundingClientRect().top
   }
 
   function toTop(): void {
     haptic('light')
-    scroller?.scrollTo({ top: 0, behavior: 'smooth' })
+    scroller?.scrollTo({ top: reversed ? scroller.scrollHeight : 0, behavior: 'smooth' })
   }
 
   onMount(() => {
@@ -326,7 +380,7 @@
           nearEnd()
         }
       },
-      { root: scroller, rootMargin: '0px 0px 1800px 0px' },
+      { root: scroller, rootMargin: '1800px 0px 1800px 0px' },
     )
     observer.observe(sentinel)
   })
@@ -372,7 +426,10 @@
   // which the observer does not report again; ask once more after each page.
   $: if (!busy && items.length > 0 && sentinel && scroller) {
     queueMicrotask(() => {
-      if (sentinel.getBoundingClientRect().top < scroller.getBoundingClientRect().bottom + 1800) {
+      const near = reversed
+        ? sentinel.getBoundingClientRect().bottom > scroller.getBoundingClientRect().top - 1800
+        : sentinel.getBoundingClientRect().top < scroller.getBoundingClientRect().bottom + 1800
+      if (near) {
         nearEnd()
       }
     })
@@ -413,7 +470,23 @@
       pickAt(...touchMiddle(event))
       return
     }
-    pullStart =scroller.scrollTop <= 0 && !refreshing ? event.touches[0].clientY : null
+    pullStart = atPullEdge() && !refreshing ? event.touches[0].clientY : null
+    placePull()
+  }
+
+  // the edge the newest mail is at is the one a pull refreshes from: the top,
+  // or the bottom when the newest are there.
+  function atPullEdge(): boolean {
+    return reversed ? endGap() <= 1 : scroller.scrollTop <= 0
+  }
+
+  // with the newest at the bottom the indicator waits under the last mail.
+  let pullEl: HTMLDivElement
+  let pullTop = 0
+  function placePull(): void {
+    if (reversed && scroller && pullEl) {
+      pullTop = scroller.scrollHeight - pullEl.offsetHeight
+    }
   }
 
   function onTouchMove(event: TouchEvent): void {
@@ -432,8 +505,8 @@
     if (pullStart === null) {
       return
     }
-    const dy = event.touches[0].clientY - pullStart
-    if (dy <= 0 || scroller.scrollTop > 0) {
+    const dy = reversed ? pullStart - event.touches[0].clientY : event.touches[0].clientY - pullStart
+    if (dy <= 0 || !atPullEdge()) {
       pull = 0
       return
     }
@@ -534,6 +607,7 @@
 
   async function refresh(): Promise<void> {
     refreshing = true
+    placePull()
     finished = new Set()
     partial = new Map()
     syncing.set(true)
@@ -609,7 +683,13 @@
     on:touchend={onTouchEnd}
     on:touchcancel={onTouchEnd}
   >
-    <div class="pull" style:opacity={refreshing ? '1' : String(Math.min(1, pull / pullCommit))} aria-live="polite">
+    <div
+      class="pull"
+      bind:this={pullEl}
+      style:top={reversed ? `${pullTop}px` : undefined}
+      style:opacity={refreshing ? '1' : String(Math.min(1, pull / pullCommit))}
+      aria-live="polite"
+    >
       <!-- one fixed frame for both states: the pie and the two lines keep their places whatever the text says. -->
       {#if refreshing}
         <PieProgress value={syncShare} busy size={22} label={$t('mobile.refreshing')} />
@@ -627,7 +707,12 @@
     </div>
 
     <!-- the content moves down with the pull, so nothing is laid out again while the finger moves. -->
-    <div class="content" class:dragging={pullStart !== null} style:transform={refreshing ? `translateY(${pullCommit}px)` : pull > 0 ? `translateY(${pull}px)` : undefined}>
+    <div
+      class="content"
+      class:reversed
+      class:dragging={pullStart !== null}
+      style:transform={refreshing ? `translateY(${reversed ? -pullCommit : pullCommit}px)` : pull > 0 ? `translateY(${reversed ? -pull : pull}px)` : undefined}
+    >
     <div class="head">
       <h1 bind:this={titleEl}>{title}</h1>
       <!-- one line under the title: what is unread, then whether mail is coming in. -->
@@ -664,7 +749,7 @@
       </div>
     {:else}
       <div class="rows" role="list">
-        {#each items as item (item.id)}
+        {#each rows as item (item.id)}
           <div role="listitem" data-row-id={item.id} out:slide={{ duration: rowsLeaving ? phoneDuration(200) : 0 }}>
             <MobileRow
               message={item}
@@ -758,8 +843,15 @@
     </form>
     <!-- far down the list the search field gives up a little room for the way back up. -->
     <span class="to-top" class:shown={farDown && !searchOpen}>
-      <button type="button" class="tool" tabindex={farDown && !searchOpen ? 0 : -1} aria-hidden={!(farDown && !searchOpen)} aria-label={$t('mobile.toTop')} on:click={toTop}>
-        <Ph svg={icons.toTop} size={24} />
+      <button
+        type="button"
+        class="tool"
+        tabindex={farDown && !searchOpen ? 0 : -1}
+        aria-hidden={!(farDown && !searchOpen)}
+        aria-label={reversed ? $t('mobile.toNewest') : $t('mobile.toTop')}
+        on:click={toTop}
+      >
+        <Ph svg={reversed ? icons.toBottom : icons.toTop} size={24} />
       </button>
     </span>
     {#if $activeSearch !== null}
@@ -1048,6 +1140,32 @@
 
   .content.dragging {
     transition: none;
+  }
+
+  /* newest at the bottom: older mail loads above the rows, so the end of the
+     list sits between the title and them. */
+  .content.reversed {
+    display: flex;
+    flex-direction: column;
+    min-height: 100%;
+  }
+
+  .content.reversed .end {
+    order: 1;
+    padding: var(--space-2) 0;
+  }
+
+  .content.reversed .rows,
+  .content.reversed .state {
+    order: 2;
+  }
+
+  .content.reversed .rows {
+    margin-top: auto;
+  }
+
+  .to-top .tool :global(svg) {
+    transition: transform var(--motion-base) var(--ease-spring);
   }
 
   .head {

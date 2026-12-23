@@ -61,6 +61,7 @@
   import { haptic, loadButtonHaptics, loadHaptics, pressHaptic, notifyPermission, scanTransfer, transferAvailable } from './native'
   import { icons } from './icons'
   import { loadRunButton } from './runbutton'
+  import { loadNewestLast } from './newestlast'
   import { loadComposeFormat } from './composeformat'
   import { vaultDialog } from '../stores/vaultdialog'
   import { loadVaultDialogs } from '../lib/lazyload'
@@ -111,6 +112,7 @@
     usePhoneSearch()
     void loadButtonHaptics()
     void loadRunButton()
+    void loadNewestLast()
     void loadComposeFormat()
     // a tapped notification can arrive the moment the page runs, before the
     // mailboxes are known; it is held until they are.
