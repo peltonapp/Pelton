@@ -430,6 +430,8 @@
   // allow-same-origin lets us measure the content height from the parent.
   let frame: HTMLIFrameElement
   let frameHeight = 320
+  // the least height the frame is given in the styles below.
+  const frameMinHeight = 120
   let resizeObserver: ResizeObserver | null = null
 
   // measuring documentElement/body.scrollHeight is unreliable here: per spec
@@ -459,8 +461,11 @@
   }
 
   // the width the mail is laid out at when that is wider than its room, and
-  // the room. The frame is then that wide and zoomed out, so the whole mail
-  // is in view and takes only the space it is drawn in.
+  // the room. The frame is then that wide and drawn smaller inside a box of
+  // the size it is drawn at, so the whole mail is in view and takes only that
+  // space. It is scaled with a transform: a zoom on a frame shrinks the
+  // frame's box in WebKit, not the mail in it.
+  let fitBox: HTMLElement
   let fitWidth = 0
   let fitRoom = 0
   let fitFor = -1
@@ -510,7 +515,7 @@
   // page; the place under the fingers stays under them.
   function setPinch(next: number, at: { x: number; y: number } = { x: 0.5, y: 0.5 }): void {
     const zoom = Math.min(pinchMax, Math.max(1, next))
-    const pan = frame?.parentElement
+    const pan = fitBox?.parentElement
     if (zoom === pinch || !pan) {
       return
     }
@@ -543,7 +548,7 @@
       return
     }
     doc.documentElement.dataset.peltonPinch = '1'
-    // one zoom step per frame, the newest: every step lays the mail out again.
+    // one zoom step per frame, the newest.
     let next: { zoom: number; at: { x: number; y: number } } | null = null
     const zoomTo = (zoom: number, at: { x: number; y: number }): void => {
       const waiting = next !== null
@@ -639,7 +644,7 @@
 
   function fitToRoom(): void {
     const root = frame?.contentDocument?.documentElement
-    const room = frame?.parentElement?.clientWidth ?? 0
+    const room = fitBox?.parentElement?.clientWidth ?? 0
     if (!fit || !root || room <= 0) {
       return
     }
@@ -679,10 +684,14 @@
   }
 
   $: fitScale = fitWidth > 0 && fitRoom > 0 ? fitRoom / fitWidth : 1
-  $: frameStyle =
-    fitScale < 1 || pinch > 1
-      ? `height:${frameHeight}px;width:${fitWidth || fitRoom}px;zoom:calc(${fitScale * pinch} / var(--ui-scale, 1))`
-      : `height:${frameHeight}px`
+  $: fitDrawn = fitScale * pinch
+  $: fitScaled = fit && (fitScale < 1 || pinch > 1)
+  $: frameStyle = fitScaled
+    ? `height:${frameHeight}px;width:${fitWidth || fitRoom}px;transform:scale(${fitDrawn});transform-origin:0 0`
+    : `height:${frameHeight}px`
+  $: boxStyle = fitScaled
+    ? `width:${(fitWidth || fitRoom) * fitDrawn}px;height:${Math.max(frameHeight, frameMinHeight) * fitDrawn}px`
+    : ''
 
   // readyBody returns the iframe's body only once it's our own rendered
   // srcdoc, not the iframe's transient initial blank document.
@@ -714,8 +723,8 @@
     measure()
     resizeObserver = new ResizeObserver(() => measure())
     resizeObserver.observe(body)
-    if (fit && frame.parentElement) {
-      resizeObserver.observe(frame.parentElement)
+    if (fit && fitBox?.parentElement) {
+      resizeObserver.observe(fitBox.parentElement)
     }
     // a fresh srcdoc replaces the document, so any badges from the previous
     // render are gone and have to be put back.
@@ -1613,20 +1622,22 @@
   {/if}
   <!-- a new frame per message: swapping one frame's srcdoc could leave WebKit
        painting the previous message's document under the new header. -->
-  {#key detail.id}
-    <iframe
-      class="body-frame"
-      class:adapted
-      class:sheet
-      class:loading={!frameLoaded}
-      title={$t('detail.mailBody.iframeTitle')}
-      sandbox="allow-same-origin allow-scripts allow-popups allow-top-navigation-by-user-activation"
-      bind:this={frame}
-      on:load={onFrameLoad}
-      style={frameStyle}
-      {srcdoc}
-    ></iframe>
-  {/key}
+  <div class="fit-box" class:fitting={fit} class:scaled={fitScaled} style={boxStyle} bind:this={fitBox}>
+    {#key detail.id}
+      <iframe
+        class="body-frame"
+        class:adapted
+        class:sheet
+        class:loading={!frameLoaded}
+        title={$t('detail.mailBody.iframeTitle')}
+        sandbox="allow-same-origin allow-scripts allow-popups allow-top-navigation-by-user-activation"
+        bind:this={frame}
+        on:load={onFrameLoad}
+        style={frameStyle}
+        {srcdoc}
+      ></iframe>
+    {/key}
+  </div>
 {:else}
   <!-- dir="auto" for the same reason as the html document above: a plain-text
        message written right to left reads that way, whatever the interface is
@@ -2006,6 +2017,27 @@
        around/before the html mail content in dark mode. */
     background: #ffffff;
     zoom: calc(1 / var(--ui-scale, 1));
+  }
+
+  /* the box around the frame only exists for mail that is fitted to its room
+     (the phone); elsewhere the frame lays out as if it were not there. */
+  .fit-box {
+    display: contents;
+  }
+
+  .fit-box.fitting {
+    display: block;
+  }
+
+  /* a mail drawn smaller or larger than it is laid out: the box has the size
+     it is drawn at and the frame is scaled from its top left corner. */
+  .fit-box.scaled {
+    direction: ltr;
+    overflow: hidden;
+  }
+
+  .fit-box.scaled .body-frame {
+    max-width: none;
   }
 
   /* adapted mail is drawn on the theme's own surface. */
