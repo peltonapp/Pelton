@@ -446,6 +446,14 @@
     background: var(--selection-bg);
   }
 
+  :global(:root[data-unread-emphasis]) .row.unread:not(.selected) {
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-raised));
+  }
+
+  :global(:root[data-unread-emphasis]) .row.unread .subject-text {
+    font-weight: var(--fw-semibold);
+  }
+
   .row.settling {
     transition:
       transform var(--motion-slow) var(--ease-out),

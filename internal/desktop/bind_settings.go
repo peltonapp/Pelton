@@ -39,6 +39,7 @@ const (
 	settingListWidth          = "list_width"
 	settingSendDelay          = "send_delay_seconds"
 	settingFlagHighlight      = "flag_highlight"
+	settingUnreadEmphasis     = "unread_emphasis"
 	settingShortcutHints      = "show_shortcut_hints"
 	settingTrackpadHaptics    = "trackpad_haptics"
 	settingTrackpadHover      = "trackpad_haptics_hover"
@@ -193,6 +194,7 @@ const (
 	// what plain Send does after a reply or forward is sent in the new
 	// composer: "nothing" or "archive" the conversation it answered.
 	settingAfterReplySend = "after_reply_send"
+	settingReplyQuoteHTML = "reply_quote_html"
 	// when Send and remind sets its reminder: "tomorrow", "threeDays" or
 	// "week".
 	settingSendRemindAfter = "send_remind_after"
@@ -391,6 +393,9 @@ type UIPrefsDTO struct {
 	// FlagHighlight controls how flagged messages stand out in the list:
 	// flag (icon only), left, right, both (colored edge bars), or off.
 	FlagHighlight string `json:"flagHighlight"`
+	// UnreadEmphasis tints unread rows in the list so they stand out more
+	// than by weight alone. Off by default.
+	UnreadEmphasis bool `json:"unreadEmphasis"`
 	// ShowShortcutHints shows inline keyboard shortcut chips in the ui. Off by
 	// default to keep the interface clean.
 	ShowShortcutHints bool `json:"showShortcutHints"`
@@ -589,6 +594,9 @@ type UIPrefsDTO struct {
 	// AfterReplySend is what plain Send does after a reply or forward goes
 	// out: nothing or archive.
 	AfterReplySend string `json:"afterReplySend"`
+	// ReplyQuoteHTML quotes an html mail with its formatting in a reply or
+	// forward written in the rich editor; off quotes it as plain text.
+	ReplyQuoteHTML bool `json:"replyQuoteHtml"`
 	// SendRemindAfter is when Send and remind sets its reminder: tomorrow,
 	// threeDays or week.
 	SendRemindAfter string `json:"sendRemindAfter"`
@@ -815,6 +823,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		ListWidth:            a.intSetting(settingListWidth, defaultListWidth),
 		SendDelaySeconds:     a.intSetting(settingSendDelay, 0),
 		FlagHighlight:        a.stringSetting(settingFlagHighlight, defaultFlagHighlight),
+		UnreadEmphasis:       a.boolSetting(settingUnreadEmphasis, false),
 		ShowShortcutHints:    a.boolSetting(settingShortcutHints, true),
 		TrackpadHaptics:      a.boolSetting(settingTrackpadHaptics, true),
 		TrackpadHapticsHover: a.boolSetting(settingTrackpadHover, false),
@@ -889,6 +898,7 @@ func (a *App) GetUIPrefs() (UIPrefsDTO, error) {
 		ThreadedList:               a.boolSetting(settingThreadedList, true),
 		AfterMove:                  a.stringSetting(settingAfterMove, "older"),
 		AfterReplySend:             a.stringSetting(settingAfterReplySend, "nothing"),
+		ReplyQuoteHTML:             a.boolSetting(settingReplyQuoteHTML, true),
 		SendRemindAfter:            a.stringSetting(settingSendRemindAfter, "threeDays"),
 		WarnMissingAttachment:      a.boolSetting(settingWarnMissingAttachment, true),
 		WarnEmptySubject:           a.boolSetting(settingWarnEmptySubject, true),

@@ -13,6 +13,7 @@ const entries: SettingsIndexEntry[] = [
   { page: 'list', id: 'split-inbox', labelKey: 'settings.list.splitInbox', keywords: 'split inbox tabs important newsletters notifications other superhuman' },
   { page: 'list', id: 'split-tabs', labelKey: 'settings.list.splitTabs', keywords: 'split inbox tabs order saved views' },
   { page: 'list', id: 'flag-highlight', labelKey: 'settingsPanel.label.flaggedHighlight', keywords: 'flag flagged highlight bar icon star mark' },
+  { page: 'list', id: 'unread-emphasis', labelKey: 'settingsPanel.toggle.unreadEmphasis', keywords: 'unread new mail highlight stand out noticeable tint bold emphasis' },
   { page: 'list', id: 'date-time', labelKey: 'settingsPanel.dateTime', keywords: 'date time timestamp show hide' },
   { page: 'list', id: 'multi-select', labelKey: 'settingsPanel.toggle.multiSelect', keywords: 'select multiple bulk checkbox' },
   { page: 'list', id: 'selected-count', labelKey: 'settingsPanel.toggle.showSelectedCount', keywords: 'selection count number selected' },

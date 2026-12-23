@@ -826,6 +826,18 @@
     background: var(--surface-raised);
   }
 
+  :global(:root[data-unread-emphasis]) .row.unread:not(.selected):not(.checked) {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  :global(:root[data-unread-emphasis]) .row.unread:not(.selected):not(.checked):hover {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+
+  :global(:root[data-unread-emphasis]) .row.unread .subject {
+    font-weight: var(--fw-semibold);
+  }
+
   /* the left edge bar: warning color for a flag, or the label color when set. */
   .row.bar-left::before {
     content: '';

@@ -15221,6 +15221,12 @@ export class UIPrefsDTO {
     "flagHighlight": string;
 
     /**
+     * UnreadEmphasis tints unread rows in the list so they stand out more
+     * than by weight alone. Off by default.
+     */
+    "unreadEmphasis": boolean;
+
+    /**
      * ShowShortcutHints shows inline keyboard shortcut chips in the ui. Off by
      * default to keep the interface clean.
      */
@@ -15600,6 +15606,12 @@ export class UIPrefsDTO {
      * out: nothing or archive.
      */
     "afterReplySend": string;
+
+    /**
+     * ReplyQuoteHTML quotes an html mail with its formatting in a reply or
+     * forward written in the rich editor; off quotes it as plain text.
+     */
+    "replyQuoteHtml": boolean;
 
     /**
      * SendRemindAfter is when Send and remind sets its reminder: tomorrow,
@@ -16011,6 +16023,9 @@ export class UIPrefsDTO {
         if (!("flagHighlight" in $$source)) {
             this["flagHighlight"] = "";
         }
+        if (!("unreadEmphasis" in $$source)) {
+            this["unreadEmphasis"] = false;
+        }
         if (!("showShortcutHints" in $$source)) {
             this["showShortcutHints"] = false;
         }
@@ -16229,6 +16244,9 @@ export class UIPrefsDTO {
         }
         if (!("afterReplySend" in $$source)) {
             this["afterReplySend"] = "";
+        }
+        if (!("replyQuoteHtml" in $$source)) {
+            this["replyQuoteHtml"] = false;
         }
         if (!("sendRemindAfter" in $$source)) {
             this["sendRemindAfter"] = "";
