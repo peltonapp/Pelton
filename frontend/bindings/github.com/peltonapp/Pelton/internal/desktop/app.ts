@@ -3992,8 +3992,9 @@ export function RemoveOffline(id: number): $CancellablePromise<void> {
 
 /**
  * RemovePreviewSummary takes a message's summary away, so the list shows its
- * own first lines again. The empty summary that is kept stops it from being
- * written again until the user asks for it.
+ * own first lines again, and stops the model when it is writing that summary
+ * right now. The empty summary that is kept stops it from being written
+ * again until the user asks for it.
  */
 export function RemovePreviewSummary(id: number, language: string): $CancellablePromise<void> {
     return $Call.ByID(2274231394, id, language);
