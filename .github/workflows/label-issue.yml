@@ -163,7 +163,7 @@ jobs:
                         description: "every area the issue touches; empty when none fit",
                         items: {
                           type: "string",
-                          enum: ["area: backend", "area: frontend", "area: localization", "area: packaging", "area: ci"]
+                          enum: ["area: backend", "area: frontend", "area: localization", "area: packaging", "area: ci", "area: mobile"]
                         }
                       },
                       priority: {
@@ -232,6 +232,7 @@ jobs:
               'area: localization',
               'area: packaging',
               'area: ci',
+              'area: mobile',
             ]
             const managed = new Set(AREAS)
 
