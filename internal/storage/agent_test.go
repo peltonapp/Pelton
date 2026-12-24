@@ -109,3 +109,37 @@ func TestAgentProposalLifecycle(t *testing.T) {
 		t.Fatalf("second delete err = %v, want ErrProposalNotFound", err)
 	}
 }
+
+func TestAgentProposalReplyThreading(t *testing.T) {
+	t.Parallel()
+	db := newTestDB(t)
+	ctx := context.Background()
+	acctID, err := db.CreateAccount(ctx, &Account{Email: "me@example.com"})
+	if err != nil {
+		t.Fatalf("create account: %v", err)
+	}
+
+	id, err := db.CreateAgentProposal(ctx, AgentProposal{
+		AccountID:  acctID,
+		To:         "ada@example.com",
+		Subject:    "Re: Plans",
+		Body:       "Sounds good.",
+		InReplyTo:  "<parent@example.com>",
+		References: []string{"<root@example.com>", "<parent@example.com>"},
+		ReplyToID:  42,
+	})
+	if err != nil {
+		t.Fatalf("create reply proposal: %v", err)
+	}
+
+	got, err := db.GetAgentProposal(ctx, id)
+	if err != nil {
+		t.Fatalf("get: %v", err)
+	}
+	if got.InReplyTo != "<parent@example.com>" || got.ReplyToID != 42 {
+		t.Errorf("got InReplyTo=%q ReplyToID=%d", got.InReplyTo, got.ReplyToID)
+	}
+	if len(got.References) != 2 || got.References[0] != "<root@example.com>" || got.References[1] != "<parent@example.com>" {
+		t.Errorf("got References=%v", got.References)
+	}
+}

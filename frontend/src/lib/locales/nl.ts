@@ -1090,6 +1090,7 @@ const nl: Record<string, string> = {
   'agent.discard': 'Weggooien',
   'agent.sent': 'Verstuurd.',
   'agent.discarded': 'Weggegooid.',
+  'agent.inReplyTo': 'Als antwoord op',
   'mcp.tokenHint': 'Een agent moet dit token meesturen om te verbinden. Houd het privé; opnieuw genereren trekt de toegang in.',
   'mcp.save': 'Opslaan',
   'mcp.saved': 'Poort opgeslagen.',

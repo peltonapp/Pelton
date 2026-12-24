@@ -1050,6 +1050,7 @@ const pl: Record<string, string> = {
   'agent.discard': 'Odrzuć',
   'agent.sent': 'Wysłano.',
   'agent.discarded': 'Odrzucono.',
+  'agent.inReplyTo': 'W odpowiedzi na',
   'mcp.tokenHint': 'Agent musi wysłać ten token, aby się połączyć. Trzymaj go w tajemnicy; wygeneruj ponownie, aby cofnąć dostęp.',
   'mcp.save': 'Zapisz',
   'mcp.saved': 'Zapisano port.',

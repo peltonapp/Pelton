@@ -1090,6 +1090,7 @@ const fr: Record<string, string> = {
   'agent.discard': 'Jeter',
   'agent.sent': 'Envoyé.',
   'agent.discarded': 'Jeté.',
+  'agent.inReplyTo': 'En réponse à',
   'mcp.tokenHint': 'Un agent doit envoyer ce jeton pour se connecter. Gardez-le privé ; le régénérer révoque l\'accès.',
   'mcp.save': 'Enregistrer',
   'mcp.saved': 'Port enregistré.',

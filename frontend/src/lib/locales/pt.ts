@@ -1086,6 +1086,7 @@ const pt: Record<string, string> = {
   'agent.discard': 'Descartar',
   'agent.sent': 'Enviado.',
   'agent.discarded': 'Descartado.',
+  'agent.inReplyTo': 'Em resposta a',
   'mcp.tokenHint': 'Um agente deve enviar este token para ligar. Mantenha-o privado; regenere-o para revogar o acesso.',
   'mcp.save': 'Guardar',
   'mcp.saved': 'Porta guardada.',
