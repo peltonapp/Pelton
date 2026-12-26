@@ -7,7 +7,7 @@
 import { writable } from 'svelte/store'
 import type { QuickComposeStatus, UIPrefs, ThemePref, DensityPref, EditorMode, ViewsPlacement, CloseAction, LogLevel, SelectAllScope, SearchKind, SearchSortPref, DesignPref, LayoutMode, NavStyle, RailSide, PaneStyle, AvatarPlacement, ContactsView, ComposeOpenIn, ReaderWidth, AfterMove, AfterReplySend, FollowUpInterval, ProjectsView, NoteEditorMode, ChatNotifyMode, HtmlColors, AutoconfigLookup, KeySources } from '../lib/types'
 import { getUIPrefs, setSetting, SettingKeys, systemColorScheme, setWindowTheme, getThemeApply, setQuickCompose, enableAutoEncrypt } from '../lib/api'
-import { applyTheme, applyDensity, applyAccent, applyScale, applyReduceMotion, applyHandCursor, setThemeSchedule, applyUIFont, applyMonoFont, applyCorners, applyDesign, watchSystemTheme, setSystemSchemeOverride, resolveTheme } from '../theme/theme'
+import { applyTheme, applyDensity, applyUnreadEmphasis,applyAccent, applyScale, applyReduceMotion, applyHandCursor, setThemeSchedule, applyUIFont, applyMonoFont, applyCorners, applyDesign, watchSystemTheme, setSystemSchemeOverride, resolveTheme } from '../theme/theme'
 import { applyUserTheme } from '../theme/usertheme'
 import { uiFontStack, monoFontStack } from '../lib/fonts'
 import { setLocale } from '../lib/i18n'
@@ -30,7 +30,10 @@ const defaults: UIPrefs = {
   listWidth: 380,
   sendDelaySeconds: 0,
   flagHighlight: 'flag',
+  unreadEmphasis: false,
   showShortcutHints: true,
+  trackpadHaptics: true,
+  trackpadHapticsHover: false,
   coachHints: true,
   coachHold: true,
   showTips: true,
@@ -65,9 +68,7 @@ const defaults: UIPrefs = {
   swipeLeftAction: 'delete',
   swipeRightAction: 'unread',
   swipeLeftShort: 'archive',
-  swipeLeftLong: 'delete',
   swipeRightShort: 'read',
-  swipeRightLong: 'snooze',
   rowActions: true,
   rowActionList: 'archive,delete,done,snooze,pin',
   htmlColors: 'auto',
@@ -103,6 +104,7 @@ const defaults: UIPrefs = {
   threadedList: true,
   afterMove: 'older',
   afterReplySend: 'nothing',
+  replyQuoteHtml: true,
   sendRemindAfter: 'threeDays',
   warnMissingAttachment: true,
   warnEmptySubject: true,
@@ -201,6 +203,7 @@ function applyAll(p: UIPrefs): void {
   applyTheme(p.theme as ThemePref)
   syncWindowChrome(p.theme as ThemePref)
   applyDensity(p.density as DensityPref)
+  applyUnreadEmphasis(p.unreadEmphasis)
   applyAccent(p.accent)
   applyScale(p.uiScale)
   applyReduceMotion(p.reduceMotion)
@@ -434,6 +437,12 @@ export function setAfterMove(afterMove: AfterMove): void {
 export function setAfterReplySend(afterReplySend: AfterReplySend): void {
   prefs.update((p) => ({ ...p, afterReplySend }))
   void setSetting(SettingKeys.afterReplySend, afterReplySend)
+}
+
+/** Picks whether a reply quotes an html mail with its formatting. */
+export function setReplyQuoteHtml(value: boolean): void {
+  prefs.update((p) => ({ ...p, replyQuoteHtml: value }))
+  void setSetting(SettingKeys.replyQuoteHtml, String(value))
 }
 
 /** Picks when Send and remind sets its reminder. */
@@ -695,8 +704,8 @@ export function setSwipeRightAction(action: string): void {
   void setSetting(SettingKeys.swipeRightAction, action)
 }
 
-/** The four swipe slots of the new design. */
-export type SwipeSlot = 'swipeLeftShort' | 'swipeLeftLong' | 'swipeRightShort' | 'swipeRightLong'
+/** The two swipe slots of the new design, one for each direction. */
+export type SwipeSlot = 'swipeLeftShort' | 'swipeRightShort'
 
 /** Sets what one swipe of the new design does: a row action id or 'none'. */
 export function setSwipeSlot(slot: SwipeSlot, action: string): void {
@@ -1123,10 +1132,29 @@ export function setFlagHighlight(style: string): void {
   void setSetting(SettingKeys.flagHighlight, style)
 }
 
+// setUnreadEmphasis turns the tint on unread rows on or off.
+export function setUnreadEmphasis(value: boolean): void {
+  prefs.update((p) => ({ ...p, unreadEmphasis: value }))
+  applyUnreadEmphasis(value)
+  void setSetting(SettingKeys.unreadEmphasis, String(value))
+}
+
 // setShortcutHints toggles the inline keyboard shortcut chips.
 export function setShortcutHints(value: boolean): void {
   prefs.update((p) => ({ ...p, showShortcutHints: value }))
   void setSetting(SettingKeys.shortcutHints, String(value))
+}
+
+// setTrackpadHaptics turns the Mac trackpad taps on or off.
+export function setTrackpadHaptics(value: boolean): void {
+  prefs.update((p) => ({ ...p, trackpadHaptics: value }))
+  void setSetting(SettingKeys.trackpadHaptics, String(value))
+}
+
+// setTrackpadHapticsHover turns the tap on hovering something pressable on or off.
+export function setTrackpadHapticsHover(value: boolean): void {
+  prefs.update((p) => ({ ...p, trackpadHapticsHover: value }))
+  void setSetting(SettingKeys.trackpadHapticsHover, String(value))
 }
 
 /** Turns the hint that names the key after a mouse action on or off. */

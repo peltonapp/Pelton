@@ -19,6 +19,9 @@ void pelton_ios_finish_scan(void);
 void pelton_ios_ask_code(const char *title, const char *message);
 void pelton_ios_set_badge(int count);
 int pelton_ios_preview_file(const char *path);
+int pelton_ios_summary_available(void);
+char *pelton_ios_summarize(const char *instructions, const char *mail, int *status);
+void pelton_ios_summarize_stop(void);
 */
 import "C"
 
@@ -162,6 +165,31 @@ func mobileViewFile(path string) bool {
 	defer C.free(unsafe.Pointer(cpath))
 	return C.pelton_ios_preview_file(cpath) != 0
 }
+
+// mobileSummaryAvailable reports whether the phone's own language model
+// (Apple Intelligence) is there and ready.
+func mobileSummaryAvailable() bool {
+	return C.pelton_ios_summary_available() != 0
+}
+
+// mobileSummarize has the phone's own language model write the preview line
+// of a mail, and says what the attempt came to. It waits for the model.
+func mobileSummarize(instructions, mail string) (string, int) {
+	crules := C.CString(instructions)
+	defer C.free(unsafe.Pointer(crules))
+	cmail := C.CString(mail)
+	defer C.free(unsafe.Pointer(cmail))
+	var status C.int
+	out := C.pelton_ios_summarize(crules, cmail, &status)
+	if out == nil {
+		return "", int(status)
+	}
+	defer C.free(unsafe.Pointer(out))
+	return C.GoString(out), int(status)
+}
+
+// mobileSummarizeStop stops the summary the model is writing.
+func mobileSummarizeStop() { C.pelton_ios_summarize_stop() }
 
 func nativeStartScan() { C.pelton_ios_start_scan() }
 

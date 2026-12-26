@@ -1684,7 +1684,7 @@ const tr: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'Yalnızca eşitleme hatalarını ayıklamak için. Bu, postanızla ilgili bir şeyi diske yazar.',
   'settingsPanel.hint.logMessageMetadataDetail': 'Günlük normalde ileti numaralarını ve sayılarını kaydeder, kimlik belirten hiçbir şeyi değil. Bu açıkken, bir eşitlemenin sakladığı her iletinin konusunu, göndericisini ve tarihini de kaydeder. Gövdeler ve ekler her iki durumda da asla günlüğe yazılmaz.',
   'settingsPanel.toggle.crashLogs': 'Bir çökme raporu yaz',
-  'settingsPanel.toggle.syncProgressBar': 'Eşitleme ilerleme çubuğu',
+  'settingsPanel.toggle.syncProgressBar': 'Eşitleme ilerlemesi',
   'settingsPanel.hint.crashLogs': 'Pelton çökerse, yığını, sürümü ve ne yaptığını içeren bir dosya bırak ve bir sonraki açılışta sun. İçine hiçbir posta içeriği girmez.',
   'settingsPanel.label.logFolder': 'Günlük klasörü',
   'settingsPanel.hint.logSize': 'Şu anda {size} kullanılıyor. Eski günlükler döndürülüp atılır, bu yüzden bu sınırsız büyüyemez.',

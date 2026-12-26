@@ -22,6 +22,7 @@
   import { errorMessage } from '../../stores/toast'
   import { idleSwipe, swipeOutcome, swipeTuning, swipeWheel, swiping, type SwipeState } from '../../lib/swipe'
   import { runSwipeActions, swipeDecision, type RunDecision, type RunItem, type RunItemStatus } from '../../lib/inboxrun'
+  import { trackpadHaptic } from '../../lib/trackpadhaptic'
   import type { MessageDetail, ThreadMessage } from '../../lib/types'
 
   /** The mail to show. */
@@ -152,6 +153,15 @@
   $: shown = (pending ?? outcome?.action ?? 'none') as RunDecision | 'none'
   $: transform = still || offset === 0 ? '' : `translateX(${offset}px) rotate(${(offset / Math.max(width, 1)) * tiltDegrees}deg)`
 
+  // moves the card with the fingers, with a tap when it passes the mark in
+  // either direction.
+  function moveTo(next: number): void {
+    if (width > 0 && swipeDecision(offset, width, rtl) !== swipeDecision(next, width, rtl)) {
+      trackpadHaptic('alignment')
+    }
+    offset = next
+  }
+
   const verdictIcon: Record<RunDecision, string> = { done: doneIcon, keep: keepIcon, delete: deleteIcon, read: readIcon }
   const verdictKey: Record<RunDecision, string> = { done: 'inboxRun.done', keep: 'inboxRun.keep', delete: 'inboxRun.delete', read: 'inboxRun.read' }
 
@@ -193,7 +203,7 @@
       card.setPointerCapture(event.pointerId)
       window.getSelection()?.removeAllRanges()
     }
-    offset = dx
+    moveTo(dx)
   }
 
   function onPointerUp(event: PointerEvent): void {
@@ -218,7 +228,7 @@
     }
     event.preventDefault()
     dragging = swiping(wheel)
-    offset = wheel.offset
+    moveTo(wheel.offset)
     clearTimeout(wheelTimer)
     wheelTimer = setTimeout(() => {
       wheel = idleSwipe
@@ -244,9 +254,11 @@
   on:pointercancel={onPointerUp}
 >
   {#if shown !== 'none' && offset !== 0}
-    <div class="verdict" data-decision={shown} class:armed={pending !== null} style:opacity={reach} aria-hidden="true">
-      <Ph svg={verdictIcon[shown]} size={18} />
-      <span>{$t(verdictKey[shown])}</span>
+    <div class="rail" aria-hidden="true">
+      <div class="verdict" data-decision={shown} class:armed={pending !== null} style:opacity={0.45 + 0.55 * reach}>
+        <Ph svg={verdictIcon[shown]} size={22} />
+        <span>{$t(verdictKey[shown])}</span>
+      </div>
     </div>
   {/if}
 
@@ -387,29 +399,39 @@
     color: var(--text-secondary);
   }
 
-  .verdict {
-    position: absolute;
-    top: var(--space-5);
-    z-index: 1;
-    display: inline-flex;
-    align-items: center;
-    gap: var(--space-2);
-    padding: var(--space-2) var(--space-4);
-    border: var(--hairline) solid var(--border-strong);
-    border-radius: var(--radius-control);
-    background: var(--surface-overlay);
-    font-size: var(--fz-label);
-    font-weight: var(--fw-semibold);
-    color: var(--text-secondary);
+  /* the rail keeps the verdict in view however far the mail is scrolled, and
+     takes no room in the card. */
+  .rail {
+    position: sticky;
+    top: var(--space-4);
+    z-index: 2;
+    height: 0;
+    margin-bottom: calc(var(--space-4) * -1);
     pointer-events: none;
   }
 
+  .verdict {
+    position: absolute;
+    top: 0;
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-5);
+    border: 2px solid var(--border-strong);
+    border-radius: var(--radius-card);
+    background: var(--surface-overlay);
+    box-shadow: var(--shadow-overlay);
+    font-size: var(--fz-title);
+    font-weight: var(--fw-semibold);
+    color: var(--text-secondary);
+  }
+
   .verdict[data-decision='done'] {
-    inset-inline-start: var(--space-5);
+    inset-inline-start: 0;
   }
 
   .verdict:not([data-decision='done']) {
-    inset-inline-end: var(--space-5);
+    inset-inline-end: 0;
   }
 
   .verdict.armed[data-decision='done'] {

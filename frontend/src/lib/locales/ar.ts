@@ -1684,7 +1684,7 @@ const ar: Record<string, string> = {
   'settingsPanel.hint.logMessageMetadata': 'فقط لتصحيح أخطاء المزامنة. يكتب هذا شيئاً عن بريدك على القرص.',
   'settingsPanel.hint.logMessageMetadataDetail': 'يسجّل السجل عادةً أرقام الرسائل وأعدادها، دون أي شيء يُعرّف بها. مع تفعيل هذا يسجّل أيضاً موضوع ومرسل وتاريخ كل رسالة تخزنها المزامنة. لا تُسجَّل النصوص الكاملة ولا المرفقات في أي حال.',
   'settingsPanel.toggle.crashLogs': 'كتابة تقرير عطل',
-  'settingsPanel.toggle.syncProgressBar': 'شريط تقدّم المزامنة',
+  'settingsPanel.toggle.syncProgressBar': 'تقدّم المزامنة',
   'settingsPanel.hint.crashLogs': 'إذا تعطّل Pelton، يترك ملفاً بمكدس الاستدعاءات والإصدار وما كان يفعله، ويعرضه في التشغيل التالي. لا يدخل فيه أي محتوى بريد.',
   'settingsPanel.label.logFolder': 'مجلد السجلات',
   'settingsPanel.hint.logSize': 'يستخدم حالياً {size}. تُدار السجلات القديمة بالتناوب، لذا لا يمكن أن تنمو دون حد.',

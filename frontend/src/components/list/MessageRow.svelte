@@ -32,6 +32,8 @@
   import { vipSenders, bareAddress } from '../../stores/vip'
   import Highlight from '../common/Highlight.svelte'
   import Ph from '../common/Ph.svelte'
+  import sparkleIcon from '@phosphor-icons/core/assets/fill/sparkle-fill.svg?raw'
+  import { summaries, summariesOn, summarising, takeFresh, wantSummary } from '../../mobile/summaries'
   import caretIcon from '@phosphor-icons/core/assets/duotone/caret-right-duotone.svg?raw'
   import repliedIcon from '@phosphor-icons/core/assets/duotone/arrow-bend-up-left-duotone.svg?raw'
   import forwardedIcon from '@phosphor-icons/core/assets/duotone/arrow-bend-up-right-duotone.svg?raw'
@@ -48,6 +50,7 @@
   import { projectColor } from '../../lib/projectlogic'
   import { highlightTerms } from '../../stores/search'
   import { idleSwipe, swipeWheel, swipeOutcome, swiping, anySwipe, swipeTuning, type SwipeState } from '../../lib/swipe'
+  import { swipeStageHaptic, trackpadHaptic } from '../../lib/trackpadhaptic'
   import { isRowAction, placedRowActions, placedSwipeAction, rowActionApplies, rowActionView, type RowActionId, type RowActionView } from '../../lib/rowactions'
   import { placed } from '../../lib/scriptplacements'
   import { scriptEntryName } from '../../lib/scriptmark'
@@ -141,6 +144,25 @@
   $: avatarSize = template === 'relaxed' ? 36 : 30
   $: previewLines = $prefs.previewLines
 
+  // with preview summaries on (a Mac with Apple Intelligence), a row that
+  // shows a preview asks for its summary and shows the mail's own first
+  // lines until it is there.
+  let dropWant = (): void => {}
+  function askSummary(on: boolean, id: number): void {
+    dropWant()
+    dropWant = on ? wantSummary(id) : () => {}
+  }
+  $: askSummary($summariesOn && showSnippet, message.id)
+  $: summary = $summariesOn && showSnippet ? ($summaries.get(message.id) ?? '') : ''
+  let arriving = false
+  function noteArrival(text: string, id: number): void {
+    if (text !== '' && takeFresh(id)) {
+      arriving = true
+    }
+  }
+  $: noteArrival(summary, message.id)
+  onDestroy(() => dropWant())
+
   // flag highlight styles. "both" shows the flag icon and a left edge bar.
   $: flagStyle = $prefs.flagHighlight
   // the vip store (loaded at startup, updated on every toggle) is the single
@@ -162,9 +184,8 @@
   // trackpad swipes. lib/swipe.ts reads the wheel events: it decides the axis,
   // follows a horizontal swipe, ignores the momentum tail and says what the
   // swipe comes to. a trackpad has no release event, so the gesture ends once
-  // the events stop for a moment. the new design has a short and a long swipe
-  // each way; the classic one keeps a single action per direction past a
-  // deliberate commit line.
+  // the events stop for a moment. each direction has one action; the classic
+  // design asks for a longer swipe before it acts.
   let wrapEl: HTMLDivElement
   let wrapWidth = 320
   let gesture: SwipeState = idleSwipe
@@ -177,27 +198,21 @@
   $: swipeActions = newDesign
     ? {
         leftShort: placedSwipeAction($prefs.swipeLeftShort, $swipeScripts),
-        leftLong: placedSwipeAction($prefs.swipeLeftLong, $swipeScripts),
+        leftLong: 'none',
         rightShort: placedSwipeAction($prefs.swipeRightShort, $swipeScripts),
-        rightLong: placedSwipeAction($prefs.swipeRightLong, $swipeScripts),
+        rightLong: 'none',
       }
     : { leftShort: $prefs.swipeLeftAction, leftLong: 'none', rightShort: $prefs.swipeRightAction, rightLong: 'none' }
   $: tuning = newDesign ? swipeTuning : { ...swipeTuning, shortFraction: 0.6 }
   $: swipeOn = $prefs.swipeEnabled && anySwipe(swipeActions)
   $: outcome = swipeOutcome(offset, wrapWidth, swipeActions, rtl, tuning)
-  // the action the uncovered side stands for, named before the first mark is
-  // reached too: the first one further along that does something.
+  // the action the uncovered side stands for, named before the mark is
+  // reached too.
   $: previewAction = outcome.action !== 'none' ? outcome.action : nextAction(offset)
 
   function nextAction(at: number): string {
     const sign = at < 0 ? -1 : 1
-    for (const reach of [tuning.shortFraction, tuning.longFraction]) {
-      const ahead = swipeOutcome(sign * wrapWidth * reach, wrapWidth, swipeActions, rtl, tuning)
-      if (ahead.action !== 'none') {
-        return ahead.action
-      }
-    }
-    return 'none'
+    return swipeOutcome(sign * wrapWidth * tuning.shortFraction, wrapWidth, swipeActions, rtl, tuning).action
   }
 
   $: classicMeta = {
@@ -239,6 +254,15 @@
     }
     event.preventDefault()
     settling = false
+    if (gesture.phase === 'horizontal') {
+      const tap = swipeStageHaptic(
+        swipeOutcome(offset, wrapWidth, swipeActions, rtl, tuning).stage,
+        swipeOutcome(gesture.offset, wrapWidth, swipeActions, rtl, tuning).stage,
+      )
+      if (tap) {
+        trackpadHaptic(tap)
+      }
+    }
     offset = gesture.offset
     clearTimeout(releaseTimer)
     releaseTimer = setTimeout(release, tuning.gapMs)
@@ -334,7 +358,6 @@
       class:right-edge={offset < 0}
       class:armed={outcome.stage !== 'none'}
       class:danger={swipeView?.danger}
-      class:long={outcome.stage === 'long'}
       aria-hidden="true"
     >
       {#if swipeView}
@@ -505,8 +528,13 @@
         <div dir="auto" class="subject" class:reply-text={child}><Highlight text={secondLine} terms={$highlightTerms} /></div>
       {/if}
       {#if showSnippet}
-        {#if message.snippet}
-          <div dir="auto" class="snippet" style={`--preview-lines:${previewLines}`}><Highlight text={message.snippet} terms={$highlightTerms} /></div>
+        {#if summary}
+          <div dir="auto" class="snippet written" class:arriving style={`--preview-lines:${previewLines}`} title={$t('mobile.summary.mark')} on:animationend={() => (arriving = false)}>
+            <span class="spark" aria-hidden="true"><Ph svg={sparkleIcon} size={12} /></span>
+            {summary}
+          </div>
+        {:else if message.snippet}
+          <div dir="auto" class="snippet" style={`--preview-lines:${previewLines}`}>{#if $summarising.has(message.id)}<span class="writing" role="status" aria-label={$t('mobile.summary.writing')}><Ph svg={sparkleIcon} size={8} /></span>{/if}<Highlight text={message.snippet} terms={$highlightTerms} /></div>
         {:else}
           <div class="snippet none" style={`--preview-lines:${previewLines}`}>{$t('messageList.noText')}</div>
         {/if}
@@ -583,9 +611,8 @@
     justify-content: flex-end;
   }
 
-  /* the new design's reveal stays quiet until the swipe passes its first
-     mark and fills once it has, so the point where letting go acts is plain
-     to see. a long swipe changes the action and lands the mark again. */
+  /* the new design's reveal stays quiet until the swipe passes its mark and
+     fills once it has, so the point where letting go acts is plain to see. */
   .reveal.new {
     background: var(--surface-sunken);
     color: var(--text-tertiary);
@@ -797,6 +824,18 @@
 
   .row.banded:not(.checked) {
     background: var(--surface-raised);
+  }
+
+  :global(:root[data-unread-emphasis]) .row.unread:not(.selected):not(.checked) {
+    background: color-mix(in srgb, var(--accent) 10%, transparent);
+  }
+
+  :global(:root[data-unread-emphasis]) .row.unread:not(.selected):not(.checked):hover {
+    background: color-mix(in srgb, var(--accent) 15%, transparent);
+  }
+
+  :global(:root[data-unread-emphasis]) .row.unread .subject {
+    font-weight: var(--fw-semibold);
   }
 
   /* the left edge bar: warning color for a flag, or the label color when set. */
@@ -1097,6 +1136,101 @@
 
   .snippet.none {
     font-style: italic;
+  }
+
+  /* a summary the Mac wrote: italic behind a sparkle, and a sweep of colour
+     across it as it arrives. */
+  .snippet.written {
+    font-style: italic;
+  }
+
+  .spark {
+    display: inline-flex;
+    vertical-align: -0.1em;
+    color: var(--accent);
+  }
+
+  .snippet.written.arriving {
+    background-image: linear-gradient(
+      100deg,
+      var(--text-tertiary) 0%,
+      var(--text-tertiary) 38%,
+      #ff5f6d 43%,
+      #ffb648 47%,
+      #4cd3a5 50%,
+      #4aa8ff 53%,
+      #b072ff 57%,
+      var(--text-tertiary) 62%,
+      var(--text-tertiary) 100%
+    );
+    background-size: 400% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: summary-arrive 1.5s ease-out both;
+  }
+
+  @keyframes summary-arrive {
+    from {
+      background-position: 100% 0;
+      opacity: 0.4;
+    }
+
+    25% {
+      opacity: 1;
+    }
+
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  /* a ring turns around a small sparkle while the summary is written. */
+  .writing {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 14px;
+    height: 14px;
+    margin-inline-end: var(--space-2);
+    vertical-align: -0.15em;
+    color: var(--accent);
+    opacity: 0;
+    animation: writing-in 200ms ease-out 250ms forwards;
+  }
+
+  .writing::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0deg, #ff5f6d 90deg, #ffb648 150deg, #4cd3a5 210deg, #4aa8ff 270deg, #b072ff 340deg, transparent 360deg);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    animation: writing-turn 900ms linear infinite;
+  }
+
+  @keyframes writing-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes writing-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .snippet.written.arriving {
+      animation-duration: 1ms;
+    }
+
+    .writing::before {
+      animation: none;
+    }
   }
 
   /* hover is a band the list slides over the rows. */

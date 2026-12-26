@@ -131,22 +131,6 @@ func (s *accountSessions) bodyBacklog(folderID int64) int {
 	return 1
 }
 
-// throttleCeiling is the largest N the account's server is known to take, 0
-// while none is known.
-func (s *accountSessions) throttleCeiling() int {
-	s.resizeMu.Lock()
-	defer s.resizeMu.Unlock()
-	return s.throttle.Ceiling()
-}
-
-// throttleNextProbe is when the throttle may next try one more session,
-// zero while no ceiling is known.
-func (s *accountSessions) throttleNextProbe() time.Time {
-	s.resizeMu.Lock()
-	defer s.resizeMu.Unlock()
-	return s.throttle.NextProbe()
-}
-
 // resetThrottle forgets what the throttle learnt of the server and puts the
 // account back at the N the user set: the server, or the login it is
 // limited by, changed.

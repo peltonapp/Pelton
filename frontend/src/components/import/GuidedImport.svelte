@@ -46,7 +46,7 @@
   } from '../../lib/guidedimport'
   import type { ThunderbirdProfile } from '../../lib/types'
   import { formatBytes } from '../../lib/format'
-  import { loadSidebar } from '../../stores/accounts'
+  import { refreshSidebar } from '../../stores/accounts'
   import { promptForMissingPasswords } from '../../stores/passwordprompt'
   import { toastError, errorMessage } from '../../stores/toast'
   import { t } from '../../lib/i18n'
@@ -89,7 +89,7 @@
         return
       }
       step = 'report'
-      void loadSidebar()
+      void refreshSidebar()
       if (next.plan.accounts.length > 0) {
         void promptForMissingPasswords()
       }
