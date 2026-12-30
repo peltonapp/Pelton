@@ -5,7 +5,8 @@
   // honest, always-visible window into background activity.
   import { onDestroy, onMount } from 'svelte'
   import { IconSend, IconAlertTriangle, IconRefresh, IconCheck, IconDownload, IconBatteryEco, IconX, IconBug, IconWifiOff, IconMail } from '@tabler/icons-svelte'
-  import { outbox, syncing, lastSynced, syncFolder, syncServer, syncAccount, syncCounts } from '../../stores/outbox'
+  import { outbox, syncing, lastSynced, syncFolder, syncServer, syncAccount, syncCounts, syncPhase } from '../../stores/outbox'
+  import { buildSyncLabel } from '../../lib/syncstatus'
   import { online } from '../../stores/network'
   import { failedSyncs, showSyncFailure } from '../../stores/syncfailures'
   import { downloadProgress, attachmentProgress } from '../../stores/progress'
@@ -14,6 +15,7 @@
   import { selectView } from '../../stores/selection'
   import { cancelDownload, isDevMode, isNightly } from '../../lib/api'
   import ProfileChip from './ProfileChip.svelte'
+  import PieProgress from './PieProgress.svelte'
   import AgentProposals from './AgentProposals.svelte'
   import { profiles, currentProfile } from '../../stores/profiles'
   import { prefs, setLowPowerMode } from '../../stores/prefs'
@@ -57,23 +59,15 @@
   // the sync line. Verbose names the mailbox, and the account and server behind
   // it, which is the difference between two identical "Syncing INBOX" lines and
   // knowing which mailbox is the slow one.
-  $: syncLabel = buildSyncLabel($prefs.verboseSync, $syncFolder, $syncAccount, $syncServer)
-
-  function buildSyncLabel(verbose: boolean, folder: string, account: string, server: string): string {
-    if (!verbose || folder === '') {
-      return $t('common.statusBar.syncing')
-    }
-    if (account !== '' && server !== '') {
-      return $t('common.statusBar.syncingMailboxFull')
-        .replace('{mailbox}', folder)
-        .replace('{account}', account)
-        .replace('{server}', server)
-    }
-    if (server !== '') {
-      return $t('common.statusBar.syncingMailboxOn').replace('{mailbox}', folder).replace('{server}', server)
-    }
-    return $t('common.statusBar.syncingMailbox').replace('{mailbox}', folder)
-  }
+  $: syncLabel = buildSyncLabel(
+    $prefs.verboseSync,
+    $syncPhase,
+    $syncFolder,
+    $syncAccount,
+    $syncServer,
+    $syncCounts,
+    $t,
+  )
 
   // a total of 0 means no folder has been reconciled yet, so there is nothing
   // honest to draw a proportion from and the bar sweeps instead.
@@ -188,7 +182,8 @@
         <span>{unreadLabel}</span>
       </button>
     {/if}
-    {#if pending.length > 0 || failed.length > 0}
+    <!-- the new design keeps the outbox in the top bar's activity popover. -->
+    {#if $prefs.design === 'classic' && (pending.length > 0 || failed.length > 0)}
       <button type="button" class="outbox-btn" class:has-failed={failed.length > 0} on:click={() => (panelOpen = !panelOpen)}>
         {#if pending.length > 0}
           <IconSend size={13} stroke={1.7} />
@@ -201,7 +196,7 @@
       </button>
     {/if}
 
-    {#if panelOpen}
+    {#if panelOpen && $prefs.design === 'classic'}
       <div class="popover">
         <OutboxPanel on:close={() => (panelOpen = false)} />
       </div>
@@ -222,7 +217,11 @@
           {/if}
         </span>
         {#if $downloadProgress.total > 0 && !$downloadProgress.error}
-          <span class="bar"><span class="fill" style={`width:${$downloadProgress.percent}%`}></span></span>
+          {#if $prefs.design === 'classic'}
+            <span class="bar"><span class="fill" style={`width:${$downloadProgress.percent}%`}></span></span>
+          {:else}
+            <PieProgress value={$downloadProgress.percent / 100} busy size={13} label={$t('common.statusBar.downloading')} />
+          {/if}
           <span class="p-num">{$downloadProgress.percent}%</span>
           {#if $downloadProgress.etaSeconds > 0}
             <span class="p-eta">~{formatEta($downloadProgress.etaSeconds)}</span>
@@ -250,7 +249,11 @@
             {$t('common.statusBar.saving')}
           {/if}
         </span>
-        <span class="bar"><span class="fill" style={`width:${attPercent}%`}></span></span>
+        {#if $prefs.design === 'classic'}
+          <span class="bar"><span class="fill" style={`width:${attPercent}%`}></span></span>
+        {:else}
+          <PieProgress value={attPercent / 100} busy size={13} label={$t('common.statusBar.saving')} />
+        {/if}
       </div>
     {/if}
   </div>
@@ -275,9 +278,16 @@
     {/if}
     {#if $syncing}
       <span class="sync syncing">
-        <IconRefresh size={13} stroke={1.7} class="spin" />
+        {#if $prefs.design === 'classic' || !$prefs.syncProgressBar}
+          <IconRefresh size={13} stroke={1.7} class="spin" />
+        {/if}
         <span class="sync-text">{syncLabel}</span>
-        {#if $prefs.syncProgressBar}
+        {#if $prefs.design !== 'classic' && $prefs.syncProgressBar}
+          {#if determinate && $syncPhase !== 'bodies'}
+            <span class="counts">{$syncCounts.done.toLocaleString()} / {$syncCounts.total.toLocaleString()}</span>
+          {/if}
+          <PieProgress value={determinate ? percent / 100 : null} busy={determinate} size={13} label={$t('common.statusBar.syncProgress')} />
+        {:else if $prefs.syncProgressBar}
           <!-- the bar sits after the text at a fixed width, so a label that
                grows from "Syncing" to a mailbox name and a count does not shove
                it sideways while you are watching it. -->
@@ -292,7 +302,7 @@
           >
             <span class="bar-fill" style={determinate ? `width:${percent}%` : ''}></span>
           </span>
-          {#if determinate}
+          {#if determinate && $syncPhase !== 'bodies'}
             <span class="counts">{$syncCounts.done.toLocaleString()} / {$syncCounts.total.toLocaleString()}</span>
           {/if}
         {/if}
@@ -305,6 +315,13 @@
         <IconAlertTriangle size={13} stroke={1.8} />
         {failedLabel}
       </button>
+    {:else if $syncPhase === 'verify'}
+      <!-- the background folder check is not a sync the user waits on: no
+           spinner and no bar, just where it has got to. -->
+      <span class="sync">
+        <IconRefresh size={13} stroke={1.7} />
+        <span class="sync-text">{syncLabel}</span>
+      </span>
     {:else if $lastSynced}
       <span class="sync">
         <IconCheck size={13} stroke={1.7} />

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeBelow } from './popupplace'
+import { placeBelow, popupMaxWidth, shiftInline } from './popupplace'
 
 const viewport = { width: 1200, height: 800 }
 
@@ -49,5 +49,37 @@ describe('placeBelow', () => {
 
   it('treats a missing or nonsense scale as 100%', () => {
     expect(placeBelow(anchor(), viewport, 0, false)).toEqual(placeBelow(anchor(), viewport, 1, false))
+  })
+})
+
+describe('popupMaxWidth', () => {
+  it('leaves a margin on each side', () => {
+    expect(popupMaxWidth(1200)).toBe(1184)
+  })
+
+  it('never goes below zero', () => {
+    expect(popupMaxWidth(10)).toBe(0)
+  })
+})
+
+describe('shiftInline', () => {
+  const at = (start: number, width = 160) => ({ top: 134, start, width, below: true })
+
+  it('keeps a popup that fits where it was placed', () => {
+    expect(shiftInline(at(400), 300, 1200)).toBe(400)
+  })
+
+  it('lines a popup that would overflow up with the anchor end edge', () => {
+    // anchor from 1000 to 1160; a 300 wide popup would end at 1300.
+    expect(shiftInline(at(1000), 300, 1200)).toBe(860)
+  })
+
+  it('pins against the viewport end when the anchor itself runs past it', () => {
+    expect(shiftInline(at(1100, 160), 300, 1200)).toBe(892)
+  })
+
+  it('never pushes the popup past the start edge', () => {
+    // anchor from 20 to 120 in a narrow window; the popup fills the room.
+    expect(shiftInline(at(20, 100), 284, 300)).toBe(8)
   })
 })

@@ -7,8 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sync"
-	"time"
+	"sync/atomic"
 
 	"github.com/peltonapp/Pelton/internal/logging"
 	"github.com/peltonapp/Pelton/internal/storage"
@@ -55,7 +54,7 @@ func debugForced(args []string) bool {
 func goSafe(activity string, fn func()) {
 	backgroundWork.Add(1)
 	go func() {
-		defer backgroundWork.Done()
+		defer backgroundWork.Add(-1)
 		defer logging.Guard(activity)
 		fn()
 	}()
@@ -64,28 +63,9 @@ func goSafe(activity string, fn func()) {
 // backgroundWork counts the goroutines goSafe has running. Several of them
 // outlive the call that started them and keep reading and writing the store, so
 // there has to be a way to tell when they are finished before it closes under
-// them.
-var backgroundWork sync.WaitGroup
-
-// waitForBackgroundWork waits for every goroutine goSafe started to return,
-// giving up after timeout and reporting whether they all finished.
-//
-// The long-lived ones (the idle loops, the outbox worker, the pollers) only
-// return when their context is cancelled, so cancel it first or this waits out
-// the whole timeout.
-func waitForBackgroundWork(timeout time.Duration) bool {
-	done := make(chan struct{})
-	go func() {
-		backgroundWork.Wait()
-		close(done)
-	}()
-	select {
-	case <-done:
-		return true
-	case <-time.After(timeout):
-		return false
-	}
-}
+// them. A plain counter rather than a sync.WaitGroup: work keeps starting
+// while something waits, which a WaitGroup does not allow.
+var backgroundWork atomic.Int64
 
 // logDir is the directory logs and crash reports are written to.
 //

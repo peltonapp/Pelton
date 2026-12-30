@@ -2,7 +2,7 @@
   // one selectable row in the sidebar: an optional disclosure caret, an icon, a
   // label, and an unread count. active rows use the accent selection background;
   // unread is shown by weight and the count, never by accent color.
-  import { createEventDispatcher } from 'svelte'
+  import { createEventDispatcher, tick } from 'svelte'
   import { IconChevronRight } from '@tabler/icons-svelte'
   import DragGrip from './DragGrip.svelte'
   import { prefs } from '../../stores/prefs'
@@ -33,10 +33,19 @@
   // have no ancestor, but still draw their own level-0 guide so the tree reads
   // consistently from the root down.
   $: guides = $prefs.sidebarIndentGuides ? Array.from({ length: Math.max(depth, 1) }, (_, i) => i) : []
+
+  // in the new design a row that becomes the selection, by a shortcut or from
+  // the palette, scrolls into view.
+  let rowEl: HTMLDivElement
+  $: follows = $prefs.design !== 'classic'
+  $: if (active && follows && rowEl) {
+    void tick().then(() => rowEl?.scrollIntoView?.({ block: 'nearest' }))
+  }
 </script>
 
 <!-- svelte-ignore a11y-no-static-element-interactions -->
 <div
+  bind:this={rowEl}
   class="row"
   class:active
   data-reorder-id={reorderId}
@@ -55,7 +64,8 @@
       type="button"
       class="caret"
       class:open={expanded}
-      aria-label={expanded ? $t('sidebar.collapse') : $t('sidebar.expand')}
+      aria-label={(expanded ? $t('a11y.collapseNamed') : $t('a11y.expandNamed')).replace('{name}', label)}
+      aria-expanded={expanded}
       on:click|stopPropagation={() => dispatch('toggle')}
     >
       <IconChevronRight size={14} stroke={1.8} />
@@ -68,6 +78,7 @@
     type="button"
     class="main"
     class:unread={count > 0}
+    aria-current={active ? 'true' : undefined}
     title={title || null}
     on:click={() => dispatch('select')}
   >
@@ -75,7 +86,9 @@
     <span class="label">{label}</span>
     <slot name="badge" />
     {#if count > 0}
-      <span class="count" aria-label={`${count} ${$t('sidebar.unreadSuffix')}`}>{count}</span>
+      {#key count}
+        <span class="count" role="img" aria-label={`${count} ${$t('sidebar.unreadSuffix')}`}>{count}</span>
+      {/key}
     {/if}
   </button>
 
@@ -126,6 +139,7 @@
   }
 
   .caret {
+    padding: 0;
     border: none;
     background: transparent;
     color: var(--text-tertiary);
@@ -134,6 +148,7 @@
   }
 
   .caret :global(svg) {
+    flex-shrink: 0;
     transition: transform 0.12s ease;
   }
 
@@ -193,5 +208,28 @@
     padding: 0 var(--space-2);
     min-width: 18px;
     text-align: center;
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* the new design: rows ease between states, and a count that changes ticks
+     into place instead of swapping. */
+  :global(:root[data-design='new']) .row {
+    transition: background-color var(--motion-fast) var(--ease-out);
+    scroll-margin-block: var(--space-4);
+  }
+
+  :global(:root[data-design='new']) .caret :global(svg) {
+    transition: transform var(--motion-base) var(--ease-out);
+  }
+
+  :global(:root[data-design='new']) .count {
+    animation: tick var(--motion-base) var(--ease-out);
+  }
+
+  @keyframes tick {
+    from {
+      opacity: 0;
+      transform: translateY(-3px);
+    }
   }
 </style>

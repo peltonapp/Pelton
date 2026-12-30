@@ -60,11 +60,6 @@ export function upsertView(v: View): void {
   })
 }
 
-// viewById returns the currently loaded view with the given id, or undefined.
-export function viewById(id: number): View | undefined {
-  return get(views).find((v) => v.id === id)
-}
-
 // blankView returns an empty view for the editor's create flow. Optional seed
 // fields let "save this search as a view" prefill the query.
 export function blankView(seed: Partial<View> = {}): View {

@@ -11,7 +11,7 @@ export type TimeFormat = 'auto' | '12' | '24'
 // the locale decide. The 24 hour clock is asked for as the h23 cycle rather
 // than hour12:false, which some locales turn into h24 and show midnight as
 // "24:05".
-function clockOf(timeFormat: TimeFormat): Intl.DateTimeFormatOptions {
+export function clockOf(timeFormat: TimeFormat): Intl.DateTimeFormatOptions {
   if (timeFormat === '12') {
     return { hour12: true }
   }
@@ -59,6 +59,11 @@ export function formatStatusClock(date: Date, timeFormat: TimeFormat = 'auto'): 
   return `${day} ${time}`
 }
 
+/** Renders a time of day alone, in the user's clock preference. */
+export function formatClockTime(date: Date, timeFormat: TimeFormat = 'auto'): string {
+  return date.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', ...clockOf(timeFormat) })
+}
+
 // formatFullDate renders a full, unambiguous date for the message header.
 export function formatFullDate(iso: string, timeFormat: TimeFormat = 'auto'): string {
   if (!iso) {
@@ -75,6 +80,16 @@ export function formatFullDate(iso: string, timeFormat: TimeFormat = 'auto'): st
     year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
+    ...clockOf(timeFormat),
+  })
+}
+
+// formatLogTime renders a time with seconds, for lines of an activity log.
+export function formatLogTime(date: Date, timeFormat: TimeFormat = 'auto'): string {
+  return date.toLocaleTimeString(undefined, {
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
     ...clockOf(timeFormat),
   })
 }
@@ -180,7 +195,42 @@ export function formatRelative(epochMs: number, t: (key: string) => string): str
 
 // displayName returns the best label for a sender: name if present, else email.
 export function displayName(name: string, email: string): string {
-  return name.trim() || email
+  // a name that needed quoting in the header ("Arne K.") is shown without them.
+  return name.trim().replace(/^\\?["“”]([^"“”\\]*)\\?["“”]/, '$1') || email
+}
+
+/** A sender split into the name to show and the bare address. */
+export interface SenderParts {
+  name: string
+  address: string
+}
+
+/**
+ * senderParts splits a stored sender into its name and bare address. The
+ * stored address is often the whole header, "Name <addr>", and a name can hold
+ * something shaped like an address itself, so the address is the last
+ * bracketed part. The name falls back to what stands before it, then to the
+ * address.
+ */
+export function senderParts(name: string, address: string): SenderParts {
+  const s = address.trim()
+  const lt = s.lastIndexOf('<')
+  const gt = lt >= 0 ? s.indexOf('>', lt) : -1
+  if (gt < 0) {
+    return { name: displayName(name, s), address: s }
+  }
+  const bare = s.slice(lt + 1, gt).trim()
+  return { name: displayName(name || s.slice(0, lt), bare), address: bare }
+}
+
+/**
+ * contactName returns the person's name from a stored name that may still
+ * carry the address ("Foo <foo@x.com>") or quotes, or '' when nothing but the
+ * address is left.
+ */
+export function contactName(name: string, email: string): string {
+  const cleaned = displayName(name.replace(/<[^>]*>/g, ' '), '').replace(/\s+/g, ' ').trim()
+  return cleaned.toLowerCase() === email.toLowerCase() ? '' : cleaned
 }
 
 // AccountNames is the part of an Account that names it. Taking the fields
@@ -204,6 +254,24 @@ export function accountLabel(account: AccountNames): string {
     return account.localLabel.trim()
   }
   return account.displayName.trim() || account.email
+}
+
+/**
+ * accountDetail is the address to show beside a mailbox's name, or an empty
+ * string when the name already is the address.
+ */
+export function accountDetail(account: AccountNames): string {
+  return accountLabel(account) === account.email ? '' : account.email
+}
+
+/**
+ * accountOption is a picker entry for a mailbox: its name plus the address
+ * that tells it apart from other mailboxes with the same name.
+ */
+export function accountOption(account: AccountNames & { id: number }): { value: string; label: string; detail?: string } {
+  const detail = accountDetail(account)
+  const option = { value: String(account.id), label: accountLabel(account) }
+  return detail ? { ...option, detail } : option
 }
 
 // TextSegment is one piece of linkified plain text: either literal text to

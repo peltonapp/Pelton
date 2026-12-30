@@ -72,7 +72,8 @@ func TestFormatAddressListRoundTrips(t *testing.T) {
 		{Name: "Anné", Email: "anne@example.com"},
 		{Name: "Support (Billing)", Email: "billing@example.com"},
 	}
-	got := formatAddressList(addrs)
+	// a reader unfolds a header before it parses it.
+	got := strings.ReplaceAll(formatAddressList(addrs), "\r\n", "")
 
 	list, err := mail.ParseAddressList(got)
 	if err != nil {
@@ -113,6 +114,22 @@ func TestBuiltFromHeaderIsOneAddress(t *testing.T) {
 		}
 		if len(list) != 1 {
 			t.Errorf("%s header %q parses as %d addresses, want 1", header, parsed.Header.Get(header), len(list))
+		}
+	}
+}
+
+func TestDomainOf(t *testing.T) {
+	tests := []struct{ email, want string }{
+		{"me@example.com", "example.com"},
+		{"first@second@example.com", "example.com"},
+		{"@example.com", "example.com"},
+		{"me@", fallbackDomain},
+		{"example.com", fallbackDomain},
+		{"", fallbackDomain},
+	}
+	for _, tt := range tests {
+		if got := domainOf(tt.email); got != tt.want {
+			t.Errorf("domainOf(%q) = %q, want %q", tt.email, got, tt.want)
 		}
 	}
 }

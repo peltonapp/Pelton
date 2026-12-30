@@ -1,0 +1,4 @@
+// The version of the phone apps. The Xcode project includes this file and
+// Gradle reads the same two values, so a release changes them here only.
+MARKETING_VERSION = 0.0.1
+CURRENT_PROJECT_VERSION = 1

@@ -9,9 +9,13 @@
   import { previewTarget, closePreview } from '../../stores/preview'
   import { readAttachment, saveAttachment } from '../../lib/api'
   import { previewKind } from '../../lib/filetype'
+  import { popupIsOpen } from '../../lib/popups'
   import { formatBytes } from '../../lib/format'
+  import { plainText } from '../../lib/hiddentext'
+  import { prefs } from '../../stores/prefs'
   import { errorMessage, toastError, toastSuccess } from '../../stores/toast'
   import { t } from '../../lib/i18n'
+  import { calm } from '../../lib/motion'
   import type { AttachmentContent } from '../../lib/types'
   import PdfView from './PdfView.svelte'
 
@@ -26,7 +30,7 @@
 
   // (re)load whenever the target changes.
   $: if ($previewTarget) {
-    const key = `${$previewTarget.messageId}:${$previewTarget.attachment.id}`
+    const key = $previewTarget.key ?? `${$previewTarget.messageId}:${$previewTarget.attachment.id}`
     if (key !== lastKey) {
       lastKey = key
       void load()
@@ -71,7 +75,7 @@
     releaseUrl()
     const key = lastKey
     try {
-      const c = await readAttachment(target.messageId, target.attachment.id)
+      const c = target.read ? await target.read() : await readAttachment(target.messageId, target.attachment.id)
       // the preview was closed or moved to another file while this one was
       // read; its bytes would land under the wrong name
       if (key !== lastKey) {
@@ -117,9 +121,9 @@
       return
     }
     try {
-      const path = await saveAttachment(target.messageId, target.attachment.id)
-      if (path) {
-        toastSuccess($t('detail.attachments.saved').replace('{name}', target.attachment.filename))
+      const saved = target.save ? await target.save() : await saveAttachment(target.messageId, target.attachment.id)
+      if (saved) {
+        toastSuccess($t('detail.attachments.saved').replace('{name}', plainText(target.attachment.filename)))
       }
     } catch (err) {
       toastError(errorMessage(err))
@@ -127,7 +131,7 @@
   }
 
   function onKeydown(event: KeyboardEvent): void {
-    if (event.key === 'Escape') {
+    if (event.key === 'Escape' && ($prefs.design === 'classic' || !popupIsOpen())) {
       closePreview()
     }
   }
@@ -139,10 +143,10 @@
 
 {#if $previewTarget}
   <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-  <div class="backdrop" transition:fade={{ duration: 120 }} on:click={closePreview}></div>
-  <div class="viewer" role="dialog" aria-modal="true" aria-label={$t('detail.attachments.previewDialogLabel')} transition:scale={{ duration: 150, start: 0.96 }}>
+  <div class="backdrop" transition:fade={{ duration: calm(120) }} on:click={closePreview}></div>
+  <div class="viewer" role="dialog" aria-modal="true" aria-label={$t('detail.attachments.previewDialogLabel')} transition:scale={{ duration: calm(150), start: 0.96 }}>
     <header>
-      <span class="name" title={$previewTarget.attachment.filename}>{$previewTarget.attachment.filename}</span>
+      <span class="name" title={plainText($previewTarget.attachment.filename)}>{plainText($previewTarget.attachment.filename)}</span>
       <span class="spacer"></span>
       <button type="button" class="hbtn" title={$t('detail.attachments.save')} on:click={saveInstead}>
         <IconDownload size={16} stroke={1.7} />
@@ -173,7 +177,7 @@
         {/key}
       {:else if kind === 'image' && objectUrl}
         <div class="image-wrap">
-          <img src={objectUrl} alt={$previewTarget.attachment.filename} />
+          <img src={objectUrl} alt={plainText($previewTarget.attachment.filename)} />
         </div>
       {:else if kind === 'text'}
         <pre class="text">{textBody}</pre>
@@ -197,8 +201,8 @@
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    width: min(920px, calc(100vw - 2 * var(--space-5)));
-    height: min(80vh, calc(100vh - 2 * var(--space-5)));
+    width: min(920px, calc(100% - 2 * var(--space-5)));
+    height: min(80%, calc(100% - 2 * var(--space-5)));
     display: flex;
     flex-direction: column;
     border: var(--hairline) solid var(--border-default);
@@ -206,6 +210,12 @@
     background: var(--surface-overlay);
     box-shadow: var(--shadow-overlay);
     overflow: hidden;
+  }
+
+  /* a pinch on the phone zooms the page, not the app around it; the viewer has
+     its own zoom buttons. */
+  :global(html.mobile) .viewer {
+    touch-action: pan-x pan-y;
   }
 
   header {

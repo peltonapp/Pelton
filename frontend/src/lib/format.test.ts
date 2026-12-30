@@ -1,14 +1,32 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   accountLabel,
+  accountOption,
   avatarColor,
+  contactName,
   displayName,
   formatBytes,
   formatRelative,
   formatStatusClock,
   initials,
   linkifySegments,
+  senderParts,
 } from './format'
+
+describe('contactName', () => {
+  it('keeps a plain name', () => {
+    expect(contactName('Nitrado', 'no-reply@nitrado.net')).toBe('Nitrado')
+  })
+  it('drops the address a stored name still carries', () => {
+    expect(contactName('nitrado <no-reply@nitrado.net>', 'no-reply@nitrado.net')).toBe('nitrado')
+    expect(contactName('"Arne K." <a@x.com>', 'a@x.com')).toBe('Arne K.')
+  })
+  it('is empty when only the address is left', () => {
+    expect(contactName('', 'a@x.com')).toBe('')
+    expect(contactName('<a@x.com>', 'a@x.com')).toBe('')
+    expect(contactName('A@x.com', 'a@x.com')).toBe('')
+  })
+})
 
 describe('formatBytes', () => {
   it('renders whole bytes without a decimal', () => {
@@ -170,6 +188,30 @@ describe('displayName', () => {
   })
 })
 
+describe('senderParts', () => {
+  const relay = 'notifications_at_replit_com_abcd1234@privaterelay.appleid.com'
+
+  it('takes the bare address out of a stored "Name <addr>" header', () => {
+    expect(senderParts('Replit', `Replit <${relay}>`)).toEqual({ name: 'Replit', address: relay })
+  })
+
+  it('reads the last bracket when the name holds an address of its own', () => {
+    expect(senderParts('Replit <notifications@replit.com>', `Replit <notifications@replit.com> <${relay}>`)).toEqual({
+      name: 'Replit <notifications@replit.com>',
+      address: relay,
+    })
+  })
+
+  it('recovers the name from the header when the name column is empty', () => {
+    expect(senderParts('', `"Arne K." <arne@example.com>`)).toEqual({ name: 'Arne K.', address: 'arne@example.com' })
+  })
+
+  it('takes a bare address as it is', () => {
+    expect(senderParts('', 'ada@example.com')).toEqual({ name: 'ada@example.com', address: 'ada@example.com' })
+    expect(senderParts('Ada', 'ada@example.com')).toEqual({ name: 'Ada', address: 'ada@example.com' })
+  })
+})
+
 describe('accountLabel', () => {
   const base = { email: 'ada@example.com', displayName: 'Ada Lovelace', localLabel: 'Work', useLocalLabel: false }
 
@@ -187,6 +229,18 @@ describe('accountLabel', () => {
 
   it('falls back to the address when there is no name at all', () => {
     expect(accountLabel({ ...base, displayName: '' })).toBe('ada@example.com')
+  })
+})
+
+describe('accountOption', () => {
+  const base = { id: 3, email: 'ada@example.com', displayName: 'Ada Lovelace', localLabel: '', useLocalLabel: false }
+
+  it('carries the address so mailboxes with the same name differ', () => {
+    expect(accountOption(base)).toEqual({ value: '3', label: 'Ada Lovelace', detail: 'ada@example.com' })
+  })
+
+  it('shows the address once when it is the name', () => {
+    expect(accountOption({ ...base, displayName: '' })).toEqual({ value: '3', label: 'ada@example.com' })
   })
 })
 

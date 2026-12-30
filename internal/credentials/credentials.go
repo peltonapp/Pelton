@@ -32,8 +32,22 @@ func rememberSecret(s Secret) {
 	remember(s.Password, s.ClientSecret, s.RefreshToken, s.AccessToken)
 }
 
-// service is the keyring service name all pelton secrets are filed under.
-const service = "Pelton"
+// defaultService is the keyring service name a normal install files its
+// secrets under.
+const defaultService = "Pelton"
+
+// service is the keyring service name all secrets of this process are filed
+// under. See UseService.
+var service = defaultService
+
+// UseService files every secret of this process under name instead of the
+// default. Entries are keyed by account id, and a dev run or a nightly keeps
+// its own database whose ids start at 1 like the installed app's; sharing one
+// service let them overwrite the installed app's passwords. Call it once at
+// startup, before any secret is read or written.
+func UseService(name string) {
+	service = name
+}
 
 // maxEntrySize keeps every keyring write under Windows Credential Manager's
 // hard 2560-byte-per-entry cap (with margin), splitting anything larger
@@ -69,7 +83,7 @@ type Secret struct {
 	ClientSecret string    `json:"clientSecret,omitempty"`
 	RefreshToken string    `json:"refreshToken,omitempty"`
 	AccessToken  string    `json:"accessToken,omitempty"`
-	Expiry       time.Time `json:"expiry,omitempty"`
+	Expiry       time.Time `json:"expiry"`
 }
 
 // Store writes the secret for an account, replacing any existing one. The new
@@ -85,7 +99,7 @@ func Store(accountID int64, s Secret) error {
 	oldChunks := existingChunkCount(accountID)
 
 	if len(encoded) <= maxEntrySize {
-		if err := keyring.Set(service, key(accountID), string(encoded)); err != nil {
+		if err := backend.Set(service, key(accountID), string(encoded)); err != nil {
 			return fmt.Errorf("credentials: store for account %d: %w", accountID, err)
 		}
 		deleteChunkRange(accountID, 0, oldChunks)
@@ -94,11 +108,11 @@ func Store(accountID int64, s Secret) error {
 
 	chunks := chunkBytes(encoded, maxEntrySize)
 	for i, part := range chunks {
-		if err := keyring.Set(service, chunkKey(accountID, i), string(part)); err != nil {
+		if err := backend.Set(service, chunkKey(accountID, i), string(part)); err != nil {
 			return fmt.Errorf("credentials: store chunk %d for account %d: %w", i, accountID, err)
 		}
 	}
-	if err := keyring.Set(service, key(accountID), chunkMarker+strconv.Itoa(len(chunks))); err != nil {
+	if err := backend.Set(service, key(accountID), chunkMarker+strconv.Itoa(len(chunks))); err != nil {
 		return fmt.Errorf("credentials: store for account %d: %w", accountID, err)
 	}
 	deleteChunkRange(accountID, len(chunks), oldChunks)
@@ -107,7 +121,7 @@ func Store(accountID int64, s Secret) error {
 
 // Load reads the secret for an account, or ErrNotFound.
 func Load(accountID int64) (Secret, error) {
-	raw, err := keyring.Get(service, key(accountID))
+	raw, err := backend.Get(service, key(accountID))
 	if errors.Is(err, keyring.ErrNotFound) {
 		return Secret{}, ErrNotFound
 	}
@@ -117,7 +131,7 @@ func Load(accountID int64) (Secret, error) {
 	if n, ok := chunkCount(raw); ok {
 		var sb strings.Builder
 		for i := range n {
-			part, err := keyring.Get(service, chunkKey(accountID, i))
+			part, err := backend.Get(service, chunkKey(accountID, i))
 			if err != nil {
 				return Secret{}, fmt.Errorf("credentials: load chunk %d for account %d: %w", i, accountID, err)
 			}
@@ -137,7 +151,7 @@ func Load(accountID int64) (Secret, error) {
 // account deletion is idempotent.
 func Delete(accountID int64) error {
 	deleteChunkRange(accountID, 0, existingChunkCount(accountID))
-	err := keyring.Delete(service, key(accountID))
+	err := backend.Delete(service, key(accountID))
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete for account %d: %w", accountID, err)
 	}
@@ -156,7 +170,7 @@ func StoreProxyPassword(password string) error {
 		return DeleteProxyPassword()
 	}
 	remember(password)
-	if err := keyring.Set(service, proxyPasswordKey, password); err != nil {
+	if err := backend.Set(service, proxyPasswordKey, password); err != nil {
 		return fmt.Errorf("credentials: store proxy password: %w", err)
 	}
 	return nil
@@ -164,7 +178,7 @@ func StoreProxyPassword(password string) error {
 
 // LoadProxyPassword returns the stored proxy password, or "" when none is set.
 func LoadProxyPassword() (string, error) {
-	raw, err := keyring.Get(service, proxyPasswordKey)
+	raw, err := backend.Get(service, proxyPasswordKey)
 	if errors.Is(err, keyring.ErrNotFound) {
 		return "", nil
 	}
@@ -178,7 +192,7 @@ func LoadProxyPassword() (string, error) {
 // DeleteProxyPassword removes the stored proxy password. A missing entry is not
 // an error.
 func DeleteProxyPassword() error {
-	err := keyring.Delete(service, proxyPasswordKey)
+	err := backend.Delete(service, proxyPasswordKey)
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete proxy password: %w", err)
 	}
@@ -199,7 +213,7 @@ func StoreAccountProxyPassword(accountID int64, password string) error {
 		return DeleteAccountProxyPassword(accountID)
 	}
 	remember(password)
-	if err := keyring.Set(service, accountProxyPasswordKey(accountID), password); err != nil {
+	if err := backend.Set(service, accountProxyPasswordKey(accountID), password); err != nil {
 		return fmt.Errorf("credentials: store proxy password for account %d: %w", accountID, err)
 	}
 	return nil
@@ -208,7 +222,7 @@ func StoreAccountProxyPassword(accountID int64, password string) error {
 // LoadAccountProxyPassword returns the password of a mailbox's own proxy, or
 // "" when none is set.
 func LoadAccountProxyPassword(accountID int64) (string, error) {
-	raw, err := keyring.Get(service, accountProxyPasswordKey(accountID))
+	raw, err := backend.Get(service, accountProxyPasswordKey(accountID))
 	if errors.Is(err, keyring.ErrNotFound) {
 		return "", nil
 	}
@@ -222,7 +236,7 @@ func LoadAccountProxyPassword(accountID int64) (string, error) {
 // DeleteAccountProxyPassword removes the password of a mailbox's own proxy. A
 // missing entry is not an error.
 func DeleteAccountProxyPassword(accountID int64) error {
-	err := keyring.Delete(service, accountProxyPasswordKey(accountID))
+	err := backend.Delete(service, accountProxyPasswordKey(accountID))
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete proxy password for account %d: %w", accountID, err)
 	}
@@ -240,7 +254,7 @@ func StoreVirusTotalKey(apiKey string) error {
 		return DeleteVirusTotalKey()
 	}
 	remember(apiKey)
-	if err := keyring.Set(service, virusTotalKeyName, apiKey); err != nil {
+	if err := backend.Set(service, virusTotalKeyName, apiKey); err != nil {
 		return fmt.Errorf("credentials: store virustotal key: %w", err)
 	}
 	return nil
@@ -248,7 +262,7 @@ func StoreVirusTotalKey(apiKey string) error {
 
 // LoadVirusTotalKey returns the stored VirusTotal API key, or "" when none is set.
 func LoadVirusTotalKey() (string, error) {
-	raw, err := keyring.Get(service, virusTotalKeyName)
+	raw, err := backend.Get(service, virusTotalKeyName)
 	if errors.Is(err, keyring.ErrNotFound) {
 		return "", nil
 	}
@@ -262,7 +276,7 @@ func LoadVirusTotalKey() (string, error) {
 // DeleteVirusTotalKey removes the stored VirusTotal API key. A missing entry is
 // not an error.
 func DeleteVirusTotalKey() error {
-	err := keyring.Delete(service, virusTotalKeyName)
+	err := backend.Delete(service, virusTotalKeyName)
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete virustotal key: %w", err)
 	}
@@ -281,7 +295,7 @@ func StorePGPPassphrase(fingerprint, passphrase string) error {
 		return DeletePGPPassphrase(fingerprint)
 	}
 	remember(passphrase)
-	if err := keyring.Set(service, pgpPassphrasePrefix+fingerprint, passphrase); err != nil {
+	if err := backend.Set(service, pgpPassphrasePrefix+fingerprint, passphrase); err != nil {
 		return fmt.Errorf("credentials: store pgp passphrase: %w", err)
 	}
 	return nil
@@ -290,7 +304,7 @@ func StorePGPPassphrase(fingerprint, passphrase string) error {
 // LoadPGPPassphrase returns a remembered passphrase, or "" when the user chose
 // not to remember this key.
 func LoadPGPPassphrase(fingerprint string) (string, error) {
-	raw, err := keyring.Get(service, pgpPassphrasePrefix+fingerprint)
+	raw, err := backend.Get(service, pgpPassphrasePrefix+fingerprint)
 	if errors.Is(err, keyring.ErrNotFound) {
 		return "", nil
 	}
@@ -304,7 +318,7 @@ func LoadPGPPassphrase(fingerprint string) (string, error) {
 // DeletePGPPassphrase forgets a remembered passphrase. A missing entry is not
 // an error, so deleting a key always cleans up after itself.
 func DeletePGPPassphrase(fingerprint string) error {
-	err := keyring.Delete(service, pgpPassphrasePrefix+fingerprint)
+	err := backend.Delete(service, pgpPassphrasePrefix+fingerprint)
 	if err != nil && !errors.Is(err, keyring.ErrNotFound) {
 		return fmt.Errorf("credentials: delete pgp passphrase: %w", err)
 	}
@@ -347,7 +361,7 @@ func chunkBytes(data []byte, size int) [][]byte {
 // existingChunkCount returns how many chunk entries accountID's current
 // secret is split across, or 0 if it isn't chunked (or doesn't exist).
 func existingChunkCount(accountID int64) int {
-	raw, err := keyring.Get(service, key(accountID))
+	raw, err := backend.Get(service, key(accountID))
 	if err != nil {
 		return 0
 	}
@@ -361,6 +375,6 @@ func existingChunkCount(accountID int64) int {
 // deleteChunkRange removes chunk entries [from, to) for accountID.
 func deleteChunkRange(accountID int64, from, to int) {
 	for i := from; i < to; i++ {
-		_ = keyring.Delete(service, chunkKey(accountID, i))
+		_ = backend.Delete(service, chunkKey(accountID, i))
 	}
 }

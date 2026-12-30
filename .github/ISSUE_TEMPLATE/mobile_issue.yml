@@ -1,0 +1,88 @@
+name: Mobile app problem
+description: Something isn't working in Pelton for iPhone, iPad or Android
+labels: ["area: mobile", "bug", "needs-triage"]
+type: Bug
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened
+      description: A clear description of the problem.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open ...
+        2. Tap on ...
+        3. See error
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: dropdown
+    id: platform
+    attributes:
+      label: Platform
+      options:
+        - iPhone
+        - iPad
+        - Android phone
+        - Android tablet
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Device and system version
+      placeholder: e.g. iPhone 16, iOS 27.2 or Pixel 9, Android 16
+    validations:
+      required: true
+  - type: dropdown
+    id: install_method
+    attributes:
+      label: Where did you get the app
+      options:
+        - App Store
+        - TestFlight
+        - Google Play
+        - APK from the GitHub release
+        - Built from source
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: Pelton version
+      description: Shown in Settings, About.
+      placeholder: e.g. 2027.1.0
+    validations:
+      required: true
+  - type: dropdown
+    id: desktop_too
+    attributes:
+      label: Does Pelton on a computer have the same problem
+      options:
+        - "No, only the mobile app"
+        - "Yes"
+        - I do not use it on a computer
+    validations:
+      required: true
+  - type: input
+    id: provider
+    attributes:
+      label: Mail provider
+      description: Only if the problem is about receiving, sending or signing in.
+      placeholder: e.g. Fastmail, Gmail, mailbox.org, own server
+  - type: textarea
+    id: logs
+    attributes:
+      label: Screenshots or screen recording
+      description: Remove addresses and other personal details first.

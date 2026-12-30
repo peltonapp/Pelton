@@ -10,6 +10,8 @@
 
   /** whether the user has ticked the acknowledgement. */
   export let accepted = false
+  /** Shows the acknowledgement checkbox; off when the parent's button is the acknowledgement itself. */
+  export let checkbox = true
 </script>
 
 <p class="body">{$t('liability.body')}</p>
@@ -22,10 +24,12 @@
   <IconExternalLink size={14} stroke={1.7} />
 </button>
 
-<label class="ack">
-  <input type="checkbox" bind:checked={accepted} />
-  <span>{$t('liability.accept')}</span>
-</label>
+{#if checkbox}
+  <label class="ack">
+    <input type="checkbox" bind:checked={accepted} />
+    <span>{$t('liability.accept')}</span>
+  </label>
+{/if}
 
 <style>
   .body {

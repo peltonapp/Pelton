@@ -3,7 +3,7 @@
   // category nav on the left and the selected category's controls on the right,
   // so the (many) preferences stay übersichtlich instead of one long scroll.
   // every control has a short hint/tooltip. no preference was removed in the
-  // reorganization — they are only grouped.
+  // reorganization - they are only grouped.
   import {
     IconX,
     IconSearch,
@@ -17,8 +17,10 @@
   import { recording } from '../../stores/shortcuts'
   import SegmentedSetting from './SegmentedSetting.svelte'
   import StepSlider from './StepSlider.svelte'
+  import { clampSyncParallel, syncParallelOptions } from '../../lib/syncparallel'
   import AccentPicker from './AccentPicker.svelte'
   import TechToggles from './TechToggles.svelte'
+  import OCRSettings from './OCRSettings.svelte'
   import ToastPositionPicker from './ToastPositionPicker.svelte'
   import ShortcutSettings from './ShortcutSettings.svelte'
   import SignaturesSection from './SignaturesSection.svelte'
@@ -49,6 +51,7 @@
     setTheme,
     setDensity,
     setCornerStyle,
+    setDesign,
     setUIScale,
     setMessageFontSize,
     setToastPosition,
@@ -99,6 +102,8 @@
     setCloseAction,
     setStartHidden,
     setSyncMessageLimit,
+    setSyncMaxParallel,
+    setSyncFullReconcileDays,
     setSyncAutoBackfill,
     setDefaultEditorMode,
     setComposeAutocomplete,
@@ -130,7 +135,6 @@
   // Linux has none and gets no setting.
   const materialName = isMac ? 'Liquid Glass' : isWindows ? 'Mica' : ''
   import { downloadRange, cancelDownload, openLocalesFolder, saveLocaleTemplate, getLogStatus, openLogFolder, deleteLogs } from '../../lib/api'
-  import en from '../../lib/locales/en'
   import { downloadProgress } from '../../stores/progress'
   import { toastInfo, toastError, errorMessage } from '../../stores/toast'
   import { t } from '../../lib/i18n'
@@ -176,8 +180,9 @@
   // onSaveLocaleTemplate writes a ready-to-translate template: every English
   // string plus the meta fields a language file needs.
   async function onSaveLocaleTemplate(): Promise<void> {
-    const template = JSON.stringify({ name: 'My Language', author: '', base: 'en', strings: en }, null, 2)
     try {
+      const en = (await import('../../lib/locales/en')).default
+      const template = JSON.stringify({ name: 'My Language', author: '', base: 'en', strings: en }, null, 2)
       const path = await saveLocaleTemplate(template)
       if (path) {
         toastInfo($t('language.templateSaved'))
@@ -244,6 +249,7 @@
     { cat: 'display', label: $t('settingsPanel.label.monoFont'), kw: 'font monospace code' },
     { cat: 'display', label: $t('settingsPanel.label.charsetFallback'), kw: 'encoding charset unicode gibberish mojibake utf8 latin' },
     { cat: 'display', label: $t('settings.lockPanes'), kw: 'panes layout lock' },
+    { cat: 'display', label: $t('settingsPanel.ocr.heading'), kw: 'ocr scan scanned pdf tesseract text recognition language' },
     { cat: 'composing', label: $t('settingsPanel.label.defaultEditor'), kw: 'editor html plain markdown' },
     { cat: 'composing', label: $t('settingsPanel.toggle.autocomplete'), kw: 'autocomplete recipients' },
     { cat: 'composing', label: $t('settingsPanel.toggle.chipRecipients'), kw: 'chips recipients' },
@@ -278,7 +284,9 @@
     { cat: 'power', label: $t('settingsPanel.toggle.syncProgressBar'), kw: 'sync progress bar percent count' },
     { cat: 'power', label: $t('settingsPanel.label.closeAction'), kw: 'close button tray background quit exit' },
     { cat: 'power', label: $t('settingsPanel.toggle.startHidden'), kw: 'start minimized hidden tray background launch login autostart' },
-    { cat: 'power', label: $t('settingsPanel.label.syncMessageLimit'), kw: 'sync limit messages older initial download' },
+    { cat: 'power', label: $t('settingsPanel.label.syncMaxParallel'), kw: 'parallel connections sync concurrent pool' },
+    { cat: 'power', label: $t('settingsPanel.label.syncFullReconcileDays'), kw: 'full check reconcile verify days sync' },
+    { cat: 'power', label: $t('settingsPanel.label.syncMessageLimit'), kw: 'sync limit messages older initial download bodies' },
     { cat: 'power', label: $t('settingsPanel.toggle.syncAutoBackfill'), kw: 'older mail backfill scroll load more' },
     { cat: 'power', label: $t('settingsPanel.toggle.offlineIndicator'), kw: 'offline' },
     { cat: 'power', label: $t('settingsPanel.toggle.flagColorSync'), kw: 'flag color sync' },
@@ -363,6 +371,22 @@
 
   function onSyncMessageLimit(event: CustomEvent<string>): void {
     setSyncMessageLimit(Number(event.detail))
+  }
+
+  function onSyncMaxParallel(event: CustomEvent<string>): void {
+    setSyncMaxParallel(Number(event.detail))
+  }
+
+  $: syncFullReconcileOptions = [
+    { key: '1', label: '1' },
+    { key: '3', label: '3' },
+    { key: '7', label: '7' },
+    { key: '14', label: '14' },
+    { key: '30', label: '30' },
+    { key: '0', label: $t('settingsPanel.syncFullReconcile.manual') },
+  ]
+  function onSyncFullReconcileDays(event: CustomEvent<string>): void {
+    setSyncFullReconcileDays(Number(event.detail))
   }
 
   // what the window's close button does.
@@ -560,6 +584,7 @@
     { key: 'system', label: $t('onboarding.theme.system') },
     { key: 'light', label: $t('onboarding.theme.light') },
     { key: 'dark', label: $t('onboarding.theme.dark') },
+    { key: 'oled', label: $t('onboarding.theme.oled') },
     { key: 'schedule', label: $t('settingsPanel.theme.schedule') },
   ]
 
@@ -913,6 +938,16 @@
       {:else if active === 'appearance'}
         <section>
           <h3>{$t('settingsPanel.category.appearance')}</h3>
+          <SegmentedSetting
+            label={$t('design.label')}
+            value={$prefs.design}
+            options={[
+              { key: 'new', label: $t('design.new') },
+              { key: 'classic', label: $t('design.classic') },
+            ]}
+            on:change={(e) => setDesign(e.detail === 'classic' ? 'classic' : 'new')}
+          />
+          <p class="hint">{$t('design.hint')}</p>
           {#if $prefs.themeId}
             <p class="hint">{$t('themes.baseLockedHint')}</p>
           {:else}
@@ -1559,6 +1594,8 @@
             />
           </div>
           <p class="hint">{$t('settingsPanel.hint.statusUnread')}</p>
+          <h4 class="subhead">{$t('settingsPanel.ocr.heading')}</h4>
+          <OCRSettings />
         </section>
       {:else if active === 'gestures'}
         <section>
@@ -1657,6 +1694,15 @@
             {$t('settingsPanel.hint.syncProgressBarDetail')}
           </p>
           <StepSlider
+            label={$t('settingsPanel.label.syncMaxParallel')}
+            value={String(clampSyncParallel($prefs.syncMaxParallel))}
+            options={syncParallelOptions}
+            on:change={onSyncMaxParallel}
+          />
+          <p class="hint">
+            {$t('settingsPanel.hint.syncMaxParallel')}
+          </p>
+          <StepSlider
             label={$t('settingsPanel.label.syncMessageLimit')}
             value={String($prefs.syncMessageLimit)}
             options={syncLimitOptions}
@@ -1664,6 +1710,15 @@
           />
           <p class="hint">
             {$t('settingsPanel.hint.syncMessageLimit')}
+          </p>
+          <StepSlider
+            label={$t('settingsPanel.label.syncFullReconcileDays')}
+            value={String($prefs.syncFullReconcileDays)}
+            options={syncFullReconcileOptions}
+            on:change={onSyncFullReconcileDays}
+          />
+          <p class="hint">
+            {$t('settingsPanel.hint.syncFullReconcileDays')}
           </p>
           <div class="toggle" title={$t('settingsPanel.hint.syncAutoBackfill')}>
             <span class="row-label">{$t('settingsPanel.toggle.syncAutoBackfill')}</span>
