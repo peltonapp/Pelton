@@ -1,6 +1,7 @@
 package desktop
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"sync"
@@ -168,7 +169,7 @@ func (a *App) archiveFromFolder(account storage.Account, sourceID int64, dest st
 	var done []*storage.Message
 	err = a.protocolFor(account).moveMessages(msgs, *source, dest, account, func(i int, raw []byte, exportError string) {
 		m := msgs[i]
-		if err := a.store.DeleteMessage(a.ctx, m.ID); err != nil {
+		if err := a.store.DeleteMessage(a.ctx, m.ID); err != nil && !errors.Is(err, storage.ErrMessageNotFound) {
 			res.fail(1, err)
 			return
 		}
@@ -235,7 +236,9 @@ func (a *App) moveMessageTo(m *storage.Message, dest storage.Folder, kw *keyword
 // drops the cached row and its files, announces the destination, and writes the
 // export copy when raw was fetched.
 func (a *App) finishMove(m *storage.Message, source, dest storage.Folder, account storage.Account, raw []byte, exportError string) (ArchiveUndoDTO, error) {
-	if err := a.store.DeleteMessage(a.ctx, m.ID); err != nil {
+	// a sync of the source may have dropped the row already; the move is
+	// done either way.
+	if err := a.store.DeleteMessage(a.ctx, m.ID); err != nil && !errors.Is(err, storage.ErrMessageNotFound) {
 		return ArchiveUndoDTO{}, err
 	}
 	if err := a.store.DeleteAttachmentFilesForMessage(m.AccountID, m.ID); err != nil {

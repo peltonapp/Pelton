@@ -139,7 +139,7 @@
   import { fitSelectBar, type SelectBarFit } from './selectbarfit'
   import { revealOffset } from './revealscroll'
   import { openInTab } from '../../stores/tabs'
-  import { errorMessage, toastError } from '../../stores/toast'
+  import { errorMessage, goneAlready, toastError } from '../../stores/toast'
   import { isVIPAddress } from '../../stores/vip'
   import type { Selection, MessageSummary, SwipeAction, EditorMode, SearchSortPref } from '../../lib/types'
   import { t } from '../../lib/i18n'
@@ -1077,6 +1077,9 @@
       reportArchiveExport(undo)
       recordArchived(item, undo)
     } catch (err) {
+      if (goneAlready(err)) {
+        return
+      }
       toastError(errorMessage(err))
       // the move failed; bring the row back so nothing is silently lost.
       restoreToList(item)
