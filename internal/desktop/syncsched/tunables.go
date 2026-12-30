@@ -152,17 +152,11 @@ func (l *BodyLimits) Observe(d time.Duration, hitLimit bool) {
 	l.bytes.Observe(d, hitLimit)
 }
 
-// PlanBatch takes ids newest first up to maxCount messages or budget bytes,
+// PlanBatchFull takes ids newest first up to maxCount messages or budget bytes,
 // whichever comes first. A first message larger than the budget goes alone.
-// size is asked only for the ids it looks at; an unknown size is 0.
-func PlanBatch(ids []string, size func(id string) int64, maxCount int, budget int64) []string {
-	batch, _ := PlanBatchFull(ids, size, maxCount, budget)
-	return batch
-}
-
-// PlanBatchFull is PlanBatch that also reports whether the batch was cut by
-// maxCount or budget, rather than by running out of ids. Pass full to
-// BodyLimits.Observe.
+// size is asked only for the ids it looks at; an unknown size is 0. It also
+// reports whether the batch was cut by maxCount or budget, rather than by
+// running out of ids. Pass full to BodyLimits.Observe.
 func PlanBatchFull(ids []string, size func(id string) int64, maxCount int, budget int64) (batch []string, full bool) {
 	var total int64
 	for _, id := range ids {

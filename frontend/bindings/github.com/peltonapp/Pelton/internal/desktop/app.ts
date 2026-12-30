@@ -3665,6 +3665,25 @@ export function PreviewArchiveExportName(template: string, subfolders: string): 
 }
 
 /**
+ * PreviewSummary returns the preview line the device's own language model
+ * wrote for a message in the language Pelton is set to, writing it first
+ * when there is none yet. Empty when the mail has nothing to summarise or the
+ * model cannot do it; the list then keeps the mail's own first lines. again
+ * is the user asking for this one mail: it is written anew, however short.
+ */
+export function PreviewSummary(id: number, language: string, again: boolean): $CancellablePromise<string> {
+    return $Call.ByID(4085883438, id, language, again);
+}
+
+/**
+ * PreviewSummaryAvailable reports whether this device can write preview
+ * summaries: an iPhone or a Mac with Apple Intelligence turned on.
+ */
+export function PreviewSummaryAvailable(): $CancellablePromise<boolean> {
+    return $Call.ByID(1292816261);
+}
+
+/**
  * PreviewThemeImport opens a file dialog for a .peltontheme container and
  * returns everything the import modal shows. The file is parsed and fully
  * validated but not installed; ConfirmThemeImport does that after the user
@@ -3969,6 +3988,16 @@ export function RemoveOCRLanguage(code: string): $CancellablePromise<void> {
  */
 export function RemoveOffline(id: number): $CancellablePromise<void> {
     return $Call.ByID(118757429, id);
+}
+
+/**
+ * RemovePreviewSummary takes a message's summary away, so the list shows its
+ * own first lines again, and stops the model when it is writing that summary
+ * right now. The empty summary that is kept stops it from being written
+ * again until the user asks for it.
+ */
+export function RemovePreviewSummary(id: number, language: string): $CancellablePromise<void> {
+    return $Call.ByID(2274231394, id, language);
 }
 
 /**
@@ -5551,6 +5580,16 @@ export function ToggleFullscreen(): $CancellablePromise<void> {
  */
 export function ToggleMaximiseWindow(): $CancellablePromise<void> {
     return $Call.ByID(1702121329);
+}
+
+/**
+ * TrackpadHaptic gives a short tap on a Mac's Force Touch trackpad:
+ * "alignment" for something reaching a mark, "level" for passing into a
+ * further stage, "generic" for anything else. An unknown kind, and any kind
+ * off a Mac, does nothing.
+ */
+export function TrackpadHaptic(kind: string): $CancellablePromise<void> {
+    return $Call.ByID(1617634057, kind);
 }
 
 /**

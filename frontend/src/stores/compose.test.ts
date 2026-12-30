@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
 
-vi.mock('../lib/api', () => ({ getSetting: vi.fn(async () => ({ value: '', found: false })), setSetting: vi.fn() }))
+vi.mock('../lib/api', async (original) => ({
+  ...(await original<typeof import('../lib/api')>()),
+  getSetting: vi.fn(async () => ({ value: '', found: false })),
+  setSetting: vi.fn(),
+}))
 
+import { prefs } from './prefs'
 import { closeCompose, composeSessions, getSession, openCompose, openDraftSession, openForward, openReply, openReplyWith, replySession, reopenSession, restoreSession, switchReplyKind, typedPart, updateCompose } from './compose'
 import { buildRequest } from '../lib/mailcompose'
 import { defaultSelection, openMessageId, searchQuery, selection } from './selection'
@@ -196,6 +201,31 @@ describe('reply quote', () => {
     const body = last().body
     expect(body).not.toContain('&gt; ')
     expect(body).toContain('<blockquote><p>line one<br>line two</p><blockquote><p>older</p></blockquote></blockquote>')
+  })
+
+  it('quotes an html mail with its formatting in the rich editor', () => {
+    const html = '<p>Hello <strong>there</strong>, see <a href="https://example.com">this</a>.</p>'
+    openReply(detail({ isHtml: true, bodyHtmlSafe: html, bodyQuote: 'Hello there, see this.' }), 'wysiwyg', false)
+    expect(last().body).toContain(`<blockquote>${html}</blockquote>`)
+    expect(typedPart(last())).toBe('<p></p>')
+  })
+
+  it('quotes an html mail as text when formatting is turned off, and outside the rich editor', () => {
+    const mail = detail({ isHtml: true, bodyHtmlSafe: '<p>Hello <strong>there</strong></p>', bodyQuote: 'Hello there' })
+    prefs.update((p) => ({ ...p, replyQuoteHtml: false }))
+    openReply(mail, 'wysiwyg', false)
+    expect(last().body).toContain('<blockquote><p>Hello there</p></blockquote>')
+    prefs.update((p) => ({ ...p, replyQuoteHtml: true }))
+    openReply(mail, 'plaintext', false)
+    expect(last().body).toContain('> Hello there')
+  })
+
+  it('still finds what was typed once the editor has rewritten the opened original', () => {
+    openReply(detail({ isHtml: true, bodyHtmlSafe: '<div>Hello <b>there</b></div>', bodyQuote: 'Hello there' }), 'wysiwyg', false)
+    const session = last()
+    const attribution = session.fold!.slice(0, session.fold!.indexOf('</p>') + 4)
+    const rewritten = `<p>my answer</p>${attribution}<blockquote><p>Hello <strong>there</strong></p></blockquote>`
+    expect(typedPart({ body: rewritten, fold: session.fold })).toBe('<p>my answer</p>')
   })
 
   it('keeps the plain "> " quote outside the rich editor', () => {

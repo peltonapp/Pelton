@@ -818,12 +818,6 @@ export function composeProtectionStatus(
   return App.ComposeProtectionStatus(accountId, recipients)
 }
 
-// signerFingerprint is the key an account signs with, so the compose window can
-// point the passphrase prompt at the right one. '' when there is none.
-export function signerFingerprint(accountId: number): Promise<string> {
-  return App.SignerFingerprint(accountId)
-}
-
 // --- mcp write actions (#127) ---
 
 // mcpPermissions returns every write tool an agent could use and whether it is
@@ -880,11 +874,6 @@ export function smimeRevocationEnabled(): Promise<boolean> {
 // empties the cache of past answers.
 export function setSMIMERevocation(on: boolean): Promise<void> {
   return App.SetSMIMERevocation(on)
-}
-
-// unsealDraft opens a draft of an encrypted message with a passphrase.
-export function unsealDraft(id: number, passphrase: string): Promise<desktop.DraftDTO> {
-  return App.UnsealDraft(id, passphrase)
 }
 
 // noUndo is what demo mode answers a move with: nothing to undo.
@@ -1225,16 +1214,6 @@ export function setMobileChrome(red: number, green: number, blue: number, dark: 
 }
 
 /**
- * unlockWithBiometrics shows the phone's Face ID, Touch ID or fingerprint
- * prompt (falling back to the passcode) and resolves to whether the app lock
- * opened.
- */
-export async function unlockWithBiometrics(reason = ''): Promise<boolean> {
-  const res = await unlockWithSystem(reason)
-  return res.ok
-}
-
-/**
  * requestNotificationPermission asks the phone, once, to allow notifications
  * and resolves to whether they are allowed. Later calls only report.
  */
@@ -1309,9 +1288,22 @@ export function startAccountTransferScan(): Promise<boolean> {
   return App.StartAccountTransferScan()
 }
 
-/** storageUsage reports the bytes Pelton's data takes and the free space left on its volume (-1 when unknown). */
-export function storageUsage(): Promise<{ mailBytes: number; freeBytes: number }> {
-  return App.StorageUsage()
+/** previewSummaryAvailable reports whether the device's own language model can write preview summaries. */
+export function previewSummaryAvailable(): Promise<boolean> {
+  return App.PreviewSummaryAvailable()
+}
+
+/**
+ * previewSummary returns the preview line the device wrote for a message in a
+ * language, '' when it has none. again has it written anew.
+ */
+export function previewSummary(id: number, language: string, again = false): Promise<string> {
+  return App.PreviewSummary(id, language, again)
+}
+
+/** removePreviewSummary takes a message's summary away until it is asked for again. */
+export function removePreviewSummary(id: number, language: string): Promise<void> {
+  return App.RemovePreviewSummary(id, language)
 }
 
 /** openBatterySettings opens Android's battery optimisation settings. */
@@ -1624,22 +1616,6 @@ export function removeVIPSender(address: string): Promise<void> {
   return App.RemoveVIPSender(address)
 }
 
-// markSenderVIP adds a message's sender to the VIP list.
-export function markSenderVIP(messageId: number): Promise<void> {
-  if (isDemoActive()) {
-    return Promise.resolve()
-  }
-  return App.MarkSenderVIP(messageId)
-}
-
-// unmarkSenderVIP removes a message's sender from the VIP list.
-export function unmarkSenderVIP(messageId: number): Promise<void> {
-  if (isDemoActive()) {
-    return Promise.resolve()
-  }
-  return App.UnmarkSenderVIP(messageId)
-}
-
 // senderPhotos resolves the ordered list of remote photo candidates for a sender
 // under the configured fallback chain. empty means "no network source"; the ui
 // then draws a generated placeholder.
@@ -1709,11 +1685,6 @@ export function programLicense(): Promise<string> {
 // discoverConfig resolves likely imap/smtp settings for an email address.
 export function discoverConfig(email: string): Promise<Discovered> {
   return App.DiscoverConfig(email)
-}
-
-// listOAuthProviders returns supported oauth provider keys mapped to labels.
-export function listOAuthProviders(): Promise<Record<string, string>> {
-  return App.ListOAuthProviders() as Promise<Record<string, string>>
 }
 
 // testConnection verifies imap credentials by logging in. It resolves with the
@@ -2178,6 +2149,12 @@ export function titleBarDoubleClick(): void {
   void App.TitleBarDoubleClick()
 }
 
+// trackpadHaptic gives a tap on a Mac's Force Touch trackpad: generic,
+// alignment or level. It does nothing anywhere else.
+export function trackpadHaptic(kind: string): void {
+  void App.TrackpadHaptic(kind).catch(() => {})
+}
+
 // trafficLights is where the macOS window buttons sit, in points: `center` is
 // their centre line below the window's top edge, `end` where the last one ends
 // from the leading edge. Both are 0 when unknown or not on macOS. Without a
@@ -2390,7 +2367,10 @@ export const SettingKeys = {
   listWidth: 'list_width',
   sendDelay: 'send_delay_seconds',
   flagHighlight: 'flag_highlight',
+  unreadEmphasis: 'unread_emphasis',
   shortcutHints: 'show_shortcut_hints',
+  trackpadHaptics: 'trackpad_haptics',
+  trackpadHapticsHover: 'trackpad_haptics_hover',
   coachHints: 'coach_hints',
   coachHold: 'coach_hold',
   // the shortcut coach's counters: hints shown and keys used, per action.
@@ -2434,9 +2414,7 @@ export const SettingKeys = {
   swipeLeftAction: 'swipe_left_action',
   swipeRightAction: 'swipe_right_action',
   swipeLeftShort: 'swipe_left_short',
-  swipeLeftLong: 'swipe_left_long',
   swipeRightShort: 'swipe_right_short',
-  swipeRightLong: 'swipe_right_long',
   rowActions: 'row_actions',
   rowActionList: 'row_action_list',
   htmlColors: 'html_colors',
@@ -2473,6 +2451,7 @@ export const SettingKeys = {
   threadedList: 'threaded_list',
   afterMove: 'after_move',
   afterReplySend: 'after_reply_send',
+  replyQuoteHtml: 'reply_quote_html',
   sendRemindAfter: 'send_remind_after',
   warnMissingAttachment: 'warn_missing_attachment',
   warnEmptySubject: 'warn_empty_subject',
@@ -2824,12 +2803,6 @@ export function deleteLogs(): Promise<void> {
 // openCrashReport opens the pending crash file and marks it seen.
 export function openCrashReport(): Promise<void> {
   return App.OpenCrashReport()
-}
-
-// dismissCrashReport marks the pending crash seen without opening it. The file
-// stays on disk.
-export function dismissCrashReport(): Promise<void> {
-  return App.DismissCrashReport()
 }
 
 // getDiagnostics returns the build and platform summary the about section
@@ -3394,11 +3367,6 @@ export function listProjects(): Promise<Project[]> {
   return App.ListProjects().then((list) => (list ?? []) as unknown as Project[])
 }
 
-/** getProject returns one project with its counts. */
-export function getProject(id: number): Promise<Project> {
-  return App.GetProject(id) as unknown as Promise<Project>
-}
-
 /** createProject makes a project with the columns the draft names. */
 export function createProject(draft: ProjectDraft): Promise<Project> {
   return App.CreateProject(new desktop.ProjectRequest(draft)) as unknown as Promise<Project>
@@ -3475,11 +3443,6 @@ export function moveProjectCard(taskUid: string, columnId: number, index: number
 /** removeProjectCard takes a card off its board; the task stays. */
 export function removeProjectCard(taskUid: string): Promise<void> {
   return App.RemoveProjectCard(taskUid)
-}
-
-/** projectOfTask returns the project a task is a card of, 0 for none. */
-export function projectOfTask(taskUid: string): Promise<number> {
-  return App.ProjectOfTask(taskUid)
 }
 
 /** addMailToProject files the conversations of messages under a project or one of its cards. */

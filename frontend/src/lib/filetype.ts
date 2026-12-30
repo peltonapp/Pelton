@@ -69,9 +69,3 @@ export function previewKind(contentType: string, filename: string): PreviewKind 
   if (type.startsWith('text/') || textExts.includes(ext)) return 'text'
   return 'none'
 }
-
-// isMarkdown reports whether an attachment should render as markdown.
-export function isMarkdown(filename: string): boolean {
-  const ext = filename.includes('.') ? filename.split('.').pop()!.toLowerCase() : ''
-  return ext === 'md' || ext === 'markdown'
-}

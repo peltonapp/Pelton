@@ -7,6 +7,7 @@
   import { get } from 'svelte/store'
   import { t } from './lib/i18n'
   import { isEditableTarget } from './lib/editable'
+  import { watchHoverHaptics } from './lib/hoverhaptic'
 
   import Sidebar from './components/sidebar/Sidebar.svelte'
   import MenuBar from './components/common/MenuBar.svelte'
@@ -41,7 +42,7 @@
 
   import { initPrefs, prefs, setPaneWidths, setListHeight, setLowPowerMode } from './stores/prefs'
   import { applyScale } from './theme/theme'
-  import { loadSidebar, refreshSidebar, sidebar } from './stores/accounts'
+  import { refreshSidebar, sidebar } from './stores/accounts'
   import { refreshCountsSoon } from './stores/sidebarcounts'
   import { initSidebarState } from './stores/sidebarstate'
   import { loadSignatures } from './stores/signatures'
@@ -52,6 +53,7 @@
   import { loadList, listIsPaginated, messageList, refreshListHead } from './stores/messages'
   import { refreshListOnMailNew } from './lib/maillistrefresh'
   import { initProgress } from './stores/progress'
+  import { loadSummaries } from './mobile/summaries'
   import { composeSessions, openCompose, openComposeWith, initComposePrefs, openReply, openForward, requestComposeClose, setForcedComposeMode, updateCompose } from './stores/compose'
   import { routeComposeSessions } from './stores/composeroute'
   import {
@@ -787,6 +789,8 @@
     closeMailScreen()
   }
 
+  onMount(() => watchHoverHaptics())
+
   onMount(async () => {
     // cosmetic demo mode (--potatoes-are-nice). main.ts has normally answered
     // this before the first component mounted; this is the backstop for a
@@ -803,6 +807,7 @@
     await initPrefs()
     await initSidebarState()
     await initComposePrefs()
+    void loadSummaries()
     warmUp([
       get(prefs).design === 'classic' ? loadClassicCompose : loadComposer,
       ...(get(prefs).design === 'classic' ? [] : [loadAttachmentsBrowser]),
@@ -835,7 +840,7 @@
     }
     void loadProfiles()
     initProgress()
-    await loadSidebar()
+    await refreshSidebar()
     // the sidebar data has to be here first: a configured or remembered folder
     // is only honoured if it still exists (#187).
     const sidebarData = get(sidebar).data
@@ -2413,7 +2418,7 @@
     clearSelection()
     await loadProfiles()
     await initPrefs()
-    await loadSidebar()
+    await refreshSidebar()
     const data = get(sidebar).data
     if (data) {
       await applyStartupSelection(get(prefs).startupSelection, data)

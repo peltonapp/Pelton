@@ -185,22 +185,6 @@ func DisplayFingerprint(fp string) string {
 	return strings.Join(parts, ":")
 }
 
-// FormatPins is the stored text form of pins: one fingerprint per line.
-func FormatPins(pins []string) string {
-	return strings.Join(pins, "\n")
-}
-
-// ParsePins reads the stored text form back into a list.
-func ParsePins(text string) []string {
-	var out []string
-	for line := range strings.SplitSeq(text, "\n") {
-		if fp := NormalizeFingerprint(line); fp != "" {
-			out = append(out, fp)
-		}
-	}
-	return out
-}
-
 // AddPin returns pins with fp added once.
 func AddPin(pins []string, fp string) []string {
 	fp = NormalizeFingerprint(fp)

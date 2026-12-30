@@ -51,7 +51,16 @@
     IconBellOff,
     IconNote,
     IconDots,
+    IconSparkles2,
+    IconSparkles2Off,
   } from '@tabler/icons-svelte'
+  import { removeSummary, summaries, summariesOn, summariseNow, summarising } from '../../mobile/summaries'
+
+  async function summariseFromMenu(id: number): Promise<void> {
+    if (!(await summariseNow(id))) {
+      toastError($t('mobile.summary.none'))
+    }
+  }
   import InboxZero from './InboxZero.svelte'
   import FollowUpBand from './FollowUpBand.svelte'
   import SplitTabs from './SplitTabs.svelte'
@@ -1209,11 +1218,20 @@
       { label: $t('menu.exportEml'), icon: IconFileExport, action: () => void exportEml([item.id]) },
     ]
     const del: MenuItem = { label: $t('action.delete'), icon: IconTrash, danger: true, hint: menuHint('delete-message'), action: () => void remove(item) }
+    // with preview summaries on: write this mail's now, stop the one being
+    // written, or give the mail its own first lines back.
+    const summaryItems: MenuItem[] = !$summariesOn
+      ? []
+      : $summarising.has(item.id)
+        ? [{ label: $t('mobile.summary.stop'), icon: IconSparkles2Off, action: () => removeSummary(item.id) }]
+        : $summaries.get(item.id)
+          ? [{ label: $t('mobile.summary.remove'), icon: IconSparkles2Off, action: () => removeSummary(item.id) }]
+          : [{ label: $t('mobile.summary.now'), icon: IconSparkles2, action: () => void summariseFromMenu(item.id) }]
 
     // the classic menu is one list. The new one puts answering first as
     // buttons and folds what is rarely wanted under More.
     const entries: MenuEntry[] = classic
-      ? [...openItems, ...answerItems, 'separator', ...markEntries, 'separator', snooze, moveTo, ...spamEntry(item), ...keepItems, 'separator', del]
+      ? [...openItems, ...answerItems, 'separator', ...markEntries, 'separator', snooze, moveTo, ...summaryItems, ...spamEntry(item), ...keepItems, 'separator', del]
       : [
           { kind: 'actions', items: answerItems },
           ...openItems,
@@ -1222,6 +1240,7 @@
           'separator',
           snooze,
           moveTo,
+          ...summaryItems,
           { label: $t('shortcut.done'), icon: IconCircleCheck, hint: menuHint('done'), action: () => void markDone([item]) },
           ...pinAndMute(item),
           'separator',

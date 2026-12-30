@@ -131,9 +131,6 @@ func TestPinsRoundTrip(t *testing.T) {
 	if len(pins) != 1 || pins[0] != fp {
 		t.Fatalf("AddPin() = %v, want one normalized pin", pins)
 	}
-	if got := ParsePins(FormatPins(pins) + "\n\n"); len(got) != 1 || got[0] != fp {
-		t.Errorf("ParsePins(FormatPins()) = %v, want %v", got, pins)
-	}
 	if got := DisplayFingerprint(fp); !strings.HasPrefix(got, "0A:0A:") || len(got) != 95 {
 		t.Errorf("DisplayFingerprint() = %q, want colon separated upper-case hex", got)
 	}

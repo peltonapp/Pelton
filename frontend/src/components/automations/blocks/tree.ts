@@ -63,11 +63,6 @@ export function parseCondKey(key: string): CondPath {
   return { block, branch: Number(branch), path: path ? path.split('.').map(Number) : [] }
 }
 
-/** Whether a block kind holds other blocks; unknown kinds are kept closed. */
-export function isContainer(b: Block): boolean {
-  return b.kind === 'if' || b.kind === 'foreach'
-}
-
 /** The slots a block holds, in order. An if's else only counts once it exists. */
 export function childSlots(b: Block): Slot[] {
   if (b.kind === 'if') {

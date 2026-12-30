@@ -3,6 +3,7 @@
   // follow every choice below, and most choices are made by picture.
   import { getContext } from 'svelte'
   import { pickContext } from '../../../mobile/pick'
+  import { setSummaries, summariesAvailable, summariesOn } from '../../../mobile/summaries'
   import Card from '../ui/Card.svelte'
   import Row from '../ui/Row.svelte'
   import ChoiceCards from '../ui/ChoiceCards.svelte'
@@ -22,6 +23,7 @@
     setRowShowSnippet,
     setPreviewLines,
     setFlagHighlight,
+    setUnreadEmphasis,
     setToggle,
     setMultiSelectEnabled,
     setShowSelectedCount,
@@ -168,11 +170,9 @@
     ...$swipeScripts.map((s) => ({ value: scriptRowAction(s.scriptId), label: s.name })),
   ]
 
-  const swipeSlots: { key: SwipeSlot; id: string; label: string; dir: 'left' | 'right'; long: boolean }[] = [
-    { key: 'swipeLeftShort', id: 'swipe-left-short', label: 'swipe.leftShort', dir: 'left', long: false },
-    { key: 'swipeLeftLong', id: 'swipe-left-long', label: 'swipe.leftLong', dir: 'left', long: true },
-    { key: 'swipeRightShort', id: 'swipe-right-short', label: 'swipe.rightShort', dir: 'right', long: false },
-    { key: 'swipeRightLong', id: 'swipe-right-long', label: 'swipe.rightLong', dir: 'right', long: true },
+  const swipeSlots: { key: SwipeSlot; id: string; label: string; dir: 'left' | 'right' }[] = [
+    { key: 'swipeLeftShort', id: 'swipe-left-short', label: 'swipe.leftShort', dir: 'left' },
+    { key: 'swipeRightShort', id: 'swipe-right-short', label: 'swipe.rightShort', dir: 'right' },
   ]
 
   function swipeLabel(action: string): string {
@@ -224,6 +224,16 @@
       on:change={(e) => setRowShowSnippet(e.detail)}
     />
   </Row>
+  {#if $summariesAvailable}
+    <Row id="preview-summaries" label={$t('mobile.summary.show')} hint={$t('list.summary.hint')} disabled={!snippetCapable || !$prefs.rowShowSnippet}>
+      <ToggleSwitch
+        checked={$summariesOn}
+        disabled={!snippetCapable || !$prefs.rowShowSnippet}
+        label={$t('mobile.summary.show')}
+        on:change={(e) => setSummaries(e.detail)}
+      />
+    </Row>
+  {/if}
   <Row id="preview-lines" label={$t('settingsPanel.label.previewLines')} disabled={!snippetCapable || !$prefs.rowShowSnippet}>
     <ListPreview slot="preview" />
     <Segmented
@@ -246,6 +256,13 @@
     >
       <FlagSkeleton mode={option.key as 'flag' | 'left' | 'both' | 'off'} />
     </ChoiceCards>
+  </Row>
+  <Row id="unread-emphasis" label={$t('settingsPanel.toggle.unreadEmphasis')} hint={$t('settingsPanel.hint.unreadEmphasis')}>
+    <ToggleSwitch
+      checked={$prefs.unreadEmphasis}
+      label={$t('settingsPanel.toggle.unreadEmphasis')}
+      on:change={(e) => setUnreadEmphasis(e.detail)}
+    />
   </Row>
 </Card>
 
@@ -434,14 +451,9 @@
     />
   </Row>
   {#each swipeSlots as slot (slot.key)}
-    <Row id={slot.id} label={$t(slot.label)} hint={slot.long ? $t('swipe.longHint') : ''} disabled={!$prefs.swipeEnabled}>
+    <Row id={slot.id} label={$t(slot.label)} disabled={!$prefs.swipeEnabled}>
       <span slot="preview">
-        <SwipeSkeleton
-          direction={slot.dir}
-          action={$prefs[slot.key]}
-          label={swipeLabel($prefs[slot.key])}
-          reach={slot.long ? 0.68 : 0.34}
-        />
+        <SwipeSkeleton direction={slot.dir} action={$prefs[slot.key]} label={swipeLabel($prefs[slot.key])} reach={0.34} />
       </span>
       <Select
         disabled={!$prefs.swipeEnabled}

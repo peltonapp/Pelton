@@ -92,12 +92,6 @@ type RemoteScan struct {
 	Trackers []TrackedImage
 }
 
-// OtherCount is how many remote images did not look like tracking, which is the
-// number the banner calls "images".
-func (s RemoteScan) OtherCount() int {
-	return len(s.Images) - len(s.Trackers)
-}
-
 // maxScannedImages caps the scan so a message built out of thousands of img
 // tags cannot turn opening it into a long walk.
 const maxScannedImages = 500

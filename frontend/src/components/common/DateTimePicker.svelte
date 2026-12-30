@@ -9,6 +9,7 @@
   import { prefs } from '../../stores/prefs'
   import { tick, createEventDispatcher, onDestroy } from 'svelte'
   import { popPopup, pushPopup } from '../../lib/popups'
+  import { portal } from '../../lib/portal'
   import { IconCalendar, IconChevronLeft, IconChevronRight } from '@tabler/icons-svelte'
   import { currentUIScale } from '../../theme/theme'
   import { t } from '../../lib/i18n'
@@ -162,9 +163,8 @@
   // positionPanel computes the panel's on-screen position from the trigger's
   // and panel's own (already-rendered) rects, clamped to the viewport. the
   // panel is `position: fixed` and placed by explicit coordinates rather than
-  // css anchoring so an ancestor with `overflow: hidden`/`auto` (settings
-  // pages, dropdown menus) never clips it - the same fix already used for the
-  // compose window's send-later menu.
+  // css anchoring, and it is moved to <body> (see lib/portal.ts), so neither
+  // an ancestor's `overflow` nor a dialog's transform clips or offsets it.
   //
   // the app applies an interface zoom via css `zoom` on <html> (see
   // ContextMenu.svelte). under zoom, getBoundingClientRect position (like
@@ -190,27 +190,12 @@
     const maxLeft = vw - panelW - margin
     const maxTop = vh - panelH - margin
     const wantLeft = Math.min(Math.max(triggerLeft, margin), Math.max(margin, maxLeft))
-    const wantTop = Math.min(Math.max(triggerBottom + 4, margin), Math.max(margin, maxTop))
+    // below the trigger; above it when only that side has the room.
+    const below = triggerBottom + 4
+    const above = triggerRect.top / scale - 4 - panelH
+    const wantTop = below > maxTop && above >= margin ? above : Math.min(Math.max(below, margin), Math.max(margin, maxTop))
     panelLeft = wantLeft
     panelTop = wantTop
-
-    // `position: fixed` is only relative to the viewport while no ancestor has
-    // a transform. Modal and the snooze dialog both centre with
-    // translate(-50%, -50%), which makes the dialog the containing block, so
-    // the coordinates above get re-anchored to its top-left corner and the
-    // panel lands half a dialog away - off screen entirely in the snooze
-    // dialog (#170 follow-up). Rather than forbid transforms on every dialog
-    // that might ever hold a picker, measure where the panel actually ended up
-    // and shift it by the difference. The correction is zero when there is no
-    // transformed ancestor, so the common case is unchanged.
-    await tick()
-    const placed = panelEl.getBoundingClientRect()
-    const offLeft = placed.left / scale - wantLeft
-    const offTop = placed.top / scale - wantTop
-    if (Math.abs(offLeft) > 0.5 || Math.abs(offTop) > 0.5) {
-      panelLeft = wantLeft - offLeft
-      panelTop = wantTop - offTop
-    }
   }
 
   // weekday header letters, monday-first; the reference week (2023-01-02 was
@@ -358,6 +343,18 @@
       event.preventDefault()
       event.stopPropagation()
       close()
+      return
+    }
+    if (event.key === 'Tab' && panelEl) {
+      const items = Array.from(panelEl.querySelectorAll<HTMLElement>('button:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex="0"]'))
+      if (items.length === 0) {
+        return
+      }
+      const edge = event.shiftKey ? items[0] : items[items.length - 1]
+      if (document.activeElement === edge || !panelEl.contains(document.activeElement)) {
+        event.preventDefault()
+        ;(event.shiftKey ? items[items.length - 1] : items[0]).focus()
+      }
     }
   }
 
@@ -391,9 +388,9 @@
 
   {#if open}
     <!-- svelte-ignore a11y-click-events-have-key-events a11y-no-static-element-interactions -->
-    <div class="scrim" on:click={close}></div>
+    <div class="scrim" use:portal on:click={close}></div>
     <!-- svelte-ignore a11y-no-static-element-interactions -->
-    <div class="panel" bind:this={panelEl} style={`left:${panelLeft}px; top:${panelTop}px`} on:keydown={onPanelKeydown}>
+    <div class="panel" use:portal bind:this={panelEl} style={`left:${panelLeft}px; top:${panelTop}px`} on:keydown={onPanelKeydown}>
       <div class="nav">
         <button
           type="button"

@@ -28,7 +28,7 @@ vi.mock('../../lib/events', async (importOriginal) => ({
     return () => undefined
   },
 }))
-vi.mock('../../stores/accounts', () => ({ loadSidebar: vi.fn() }))
+vi.mock('../../stores/accounts', () => ({ refreshSidebar: vi.fn() }))
 vi.mock('../../stores/passwordprompt', () => ({ promptForMissingPasswords: vi.fn() }))
 
 Element.prototype.animate ??= function () {

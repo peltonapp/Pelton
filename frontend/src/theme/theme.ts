@@ -97,6 +97,12 @@ export function applyDensity(pref: DensityPref): void {
   document.documentElement.setAttribute('data-density', pref)
 }
 
+// applyUnreadEmphasis marks the root element while unread rows are to stand
+// out; the message rows of the desktop and the phone read it.
+export function applyUnreadEmphasis(on: boolean): void {
+  document.documentElement.toggleAttribute('data-unread-emphasis', on)
+}
+
 // applyCorners writes the corner style onto the root element; the default
 // removes the attribute so the base radius tokens apply untouched.
 export function applyCorners(pref: string): void {

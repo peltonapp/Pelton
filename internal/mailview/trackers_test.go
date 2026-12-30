@@ -169,8 +169,8 @@ func TestOneWeakSignalIsNotEnough(t *testing.T) {
 	if len(scan.Trackers) != 0 {
 		t.Errorf("Trackers = %v, want none: an opaque id on a shared host is one weak signal", scan.Trackers)
 	}
-	if scan.OtherCount() != 2 {
-		t.Errorf("OtherCount() = %d, want 2", scan.OtherCount())
+	if n := len(scan.Images) - len(scan.Trackers); n != 2 {
+		t.Errorf("non-tracker images = %d, want 2", n)
 	}
 }
 
@@ -188,8 +188,8 @@ func TestScanSeparatesTrackersFromImages(t *testing.T) {
 	if len(scan.Trackers) != 2 {
 		t.Fatalf("Trackers = %d, want 2: %v", len(scan.Trackers), scan.Trackers)
 	}
-	if scan.OtherCount() != 2 {
-		t.Errorf("OtherCount() = %d, want 2", scan.OtherCount())
+	if n := len(scan.Images) - len(scan.Trackers); n != 2 {
+		t.Errorf("non-tracker images = %d, want 2", n)
 	}
 	wantHosts := []string{"track.example.net", "ct.sendgrid.net"}
 	for i, want := range wantHosts {
@@ -327,8 +327,8 @@ func TestScanOnARealisticNewsletter(t *testing.T) {
 	}
 	// lonely.example.org is one visible image under a hashed name: a hero
 	// picture as often as a pixel, so it stays an image.
-	if scan.OtherCount() != 5 {
-		t.Errorf("OtherCount() = %d, want 5", scan.OtherCount())
+	if n := len(scan.Images) - len(scan.Trackers); n != 5 {
+		t.Errorf("non-tracker images = %d, want 5", n)
 	}
 }
 

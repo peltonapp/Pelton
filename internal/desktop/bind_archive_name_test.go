@@ -30,3 +30,16 @@ func TestArchiveByName(t *testing.T) {
 		}
 	}
 }
+
+func TestAllMailFolder(t *testing.T) {
+	folder := func(path string, attrs ...string) storage.Folder {
+		return storage.Folder{Name: path, IMAPPath: path, Delimiter: "/", Attributes: attrs}
+	}
+	got, ok := allMailFolder([]storage.Folder{folder("INBOX"), folder("[Gmail]/Trash", "\\Trash"), folder("[Gmail]/All Mail", "\\HasNoChildren", "\\All")})
+	if !ok || got.IMAPPath != "[Gmail]/All Mail" {
+		t.Errorf("got %q (%v), want the all-mail folder", got.IMAPPath, ok)
+	}
+	if _, ok := allMailFolder([]storage.Folder{folder("INBOX"), folder("Work")}); ok {
+		t.Error("found an all-mail folder where there is none")
+	}
+}

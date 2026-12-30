@@ -3,6 +3,7 @@ package desktop
 import (
 	"fmt"
 	"strings"
+	"sync"
 
 	"github.com/emersion/go-imap/v2"
 
@@ -338,24 +339,65 @@ func (a *App) RestoreMessage(rfcMessageID string, fromFolderID, toFolderID int64
 	return nil
 }
 
-// findArchiveFolder returns the account's archive-role folder, or an error when
-// none exists.
+// archiveCreate lets one archive at a time make an account's missing Archive
+// folder, so two at once do not both try.
+var archiveCreate sync.Mutex
+
+// findArchiveFolder returns where the account's archived mail goes: its
+// archive-role folder, a folder named like one, or the all-mail folder of a
+// label-based server such as Gmail. An account with none of these gets an
+// Archive folder made for it.
 func (a *App) findArchiveFolder(accountID int64) (storage.Folder, error) {
-	f, ok, err := a.findRoleFolder(accountID, roleArchive)
+	if f, ok, err := a.existingArchiveFolder(accountID); err != nil || ok {
+		return f, err
+	}
+	archiveCreate.Lock()
+	defer archiveCreate.Unlock()
+	if f, ok, err := a.existingArchiveFolder(accountID); err != nil || ok {
+		return f, err
+	}
+	made, err := a.CreateFolder(CreateFolderRequest{AccountID: accountID, Name: storage.FolderArchive})
+	if err != nil {
+		return storage.Folder{}, fmt.Errorf("pelton: this account has no Archive folder and one could not be created: %w", err)
+	}
+	f, err := a.store.GetFolder(a.ctx, made.ID)
 	if err != nil {
 		return storage.Folder{}, err
 	}
-	if ok {
-		return f, nil
+	return *f, nil
+}
+
+func (a *App) existingArchiveFolder(accountID int64) (storage.Folder, bool, error) {
+	f, ok, err := a.findRoleFolder(accountID, roleArchive)
+	if err != nil || ok {
+		return f, ok, err
 	}
 	folders, err := a.store.ListFolders(a.ctx, accountID)
 	if err != nil {
-		return storage.Folder{}, err
+		return storage.Folder{}, false, err
 	}
 	if f, ok := archiveByName(folders); ok {
-		return f, nil
+		return f, true, nil
 	}
-	return storage.Folder{}, fmt.Errorf("pelton: this account has no Archive folder")
+	f, ok = allMailFolder(folders)
+	return f, ok, nil
+}
+
+// allMailFolder finds the folder a label-based server keeps every message
+// in. Moving a message there takes it out of the inbox, which is what
+// archiving means on such a server.
+func allMailFolder(folders []storage.Folder) (storage.Folder, bool) {
+	for _, f := range folders {
+		if folderRole(f) != roleNormal {
+			continue
+		}
+		for _, attr := range f.Attributes {
+			if strings.EqualFold(strings.TrimPrefix(attr, "\\"), "all") {
+				return f, true
+			}
+		}
+	}
+	return storage.Folder{}, false
 }
 
 // archiveNames are what servers call an archive folder they do not mark as

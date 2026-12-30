@@ -17,7 +17,7 @@
   import backupIcon from '@phosphor-icons/core/assets/duotone/archive-duotone.svg?raw'
   import { importMailFiles, importThunderbirdFolders } from '../../lib/api'
   import { onImportProgress, onFilesDropped } from '../../lib/events'
-  import { loadSidebar } from '../../stores/accounts'
+  import { refreshSidebar } from '../../stores/accounts'
   import { toastError, errorMessage } from '../../stores/toast'
   import { t } from '../../lib/i18n'
 
@@ -46,7 +46,7 @@
     run = { ...run, progress: event, finished: !event.running }
     // the Local Folders section appears the moment the first import lands.
     if (!event.running && !event.error) {
-      void loadSidebar()
+      void refreshSidebar()
     }
   })
 

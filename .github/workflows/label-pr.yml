@@ -52,6 +52,7 @@ jobs:
               'area: localization',
               'area: ci',
               'area: packaging',
+              'area: mobile',
             ]
             const managed = new Set([...Object.values(TYPE).flat(), ...AREA])
 
@@ -77,6 +78,7 @@ jobs:
 
             function areaFor(path) {
               if (path.startsWith('frontend/src/lib/locales/')) return 'area: localization'
+              if (path.startsWith('frontend/src/mobile/') || path.startsWith('mobile/')) return 'area: mobile'
               if (path.startsWith('frontend/')) return 'area: frontend'
               if (path.startsWith('.github/workflows/')) return 'area: ci'
               if (

@@ -278,9 +278,7 @@
     {/if}
     {#if $syncing}
       <span class="sync syncing">
-        {#if $prefs.design !== 'classic' && $prefs.syncProgressBar}
-          <PieProgress value={determinate ? percent / 100 : null} busy={determinate} size={13} label={$t('common.statusBar.syncProgress')} />
-        {:else}
+        {#if $prefs.design === 'classic' || !$prefs.syncProgressBar}
           <IconRefresh size={13} stroke={1.7} class="spin" />
         {/if}
         <span class="sync-text">{syncLabel}</span>
@@ -288,6 +286,7 @@
           {#if determinate && $syncPhase !== 'bodies'}
             <span class="counts">{$syncCounts.done.toLocaleString()} / {$syncCounts.total.toLocaleString()}</span>
           {/if}
+          <PieProgress value={determinate ? percent / 100 : null} busy={determinate} size={13} label={$t('common.statusBar.syncProgress')} />
         {:else if $prefs.syncProgressBar}
           <!-- the bar sits after the text at a fixed width, so a label that
                grows from "Syncing" to a mailbox name and a count does not shove

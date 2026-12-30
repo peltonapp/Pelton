@@ -53,7 +53,7 @@ buildGoModule (finalAttrs: {
       src = "${finalAttrs.src}/frontend";
       pnpm = pnpm_10;
       fetcherVersion = 3;
-      hash = "sha256-cU0DkUhOXaEjl6mztlX0OEMde5mZIhGHjo2rNcZFLQk=";
+      hash = "sha256-JgBRZWVApkqMCq+WAxQ4scBcCEOvO5NlfTDPCRGIhD4=";
     };
     pnpmRoot = "frontend";
   };

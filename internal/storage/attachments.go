@@ -186,34 +186,6 @@ func (d *DB) TestingSetBodyFillLookupHook(fn func()) {
 	d.bodyFillLookupHook = fn
 }
 
-// withStagedAccountCache begins a transaction, renames the whole account
-// attachment directory aside, runs fn, restores on failure, and removes
-// staging after commit.
-func (d *DB) withStagedAccountCache(ctx context.Context, accountID int64, fn func(tx *sql.Tx) error) error {
-	tx, err := d.sql.BeginTx(ctx, nil)
-	if err != nil {
-		return fmt.Errorf("storage: begin staged delete: %w", err)
-	}
-	defer tx.Rollback()
-	live := filepath.Join(d.attachmentsDir, accountSegment(accountID))
-	if _, err := os.Stat(live); err != nil {
-		if os.IsNotExist(err) {
-			return d.commitStagedDelete(ctx, tx, nil, nil, fn)
-		}
-		return fmt.Errorf("storage: stat account attachment dir %d: %w", accountID, err)
-	}
-	tree, err := d.newStagingTree()
-	if err != nil {
-		return err
-	}
-	staged := filepath.Join(tree.path, accountSegment(accountID))
-	if err := os.Rename(live, staged); err != nil {
-		tree.remove()
-		return fmt.Errorf("storage: stage account attachment dir %d: %w", accountID, err)
-	}
-	return d.commitStagedDelete(ctx, tx, []stagedPath{{live: live, staged: staged}}, tree, fn)
-}
-
 // stagingTree is a staging root with the lock its owner holds on it. A nil
 // tree is no staging at all.
 type stagingTree struct {

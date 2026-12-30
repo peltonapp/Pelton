@@ -10,7 +10,7 @@ vi.mock('../lib/api', () => ({
 }))
 
 import { listAccounts, listFolders, listPinnedFolders, listUnifiedViews } from '../lib/api'
-import { loadComposeAccounts, loadSidebar, sidebar } from './accounts'
+import { loadComposeAccounts, refreshSidebar, sidebar } from './accounts'
 
 const accounts = vi.mocked(listAccounts)
 const folders = vi.mocked(listFolders)
@@ -35,11 +35,11 @@ beforeEach(() => {
   pinned.mockReset().mockResolvedValue([])
 })
 
-describe('loadSidebar', () => {
+describe('refreshSidebar', () => {
   it('asks for the views and the pinned folders without waiting for the accounts', async () => {
     const held = gate<never[]>()
     accounts.mockReturnValue(held.promise)
-    const done = loadSidebar()
+    const done = refreshSidebar()
     expect(views).toHaveBeenCalledTimes(1)
     expect(pinned).toHaveBeenCalledTimes(1)
     held.resolve([])

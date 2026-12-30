@@ -13,7 +13,8 @@ import { guarded, replyCheck } from './trust'
 import { sidebar } from './accounts'
 import { formatAddress, formatAddressList, parseAddressList, renderBody, withoutFont } from '../lib/mailcompose'
 import { formatFullDate } from '../lib/format'
-import { escapeHtml, textToHtml } from '../lib/richtext'
+import { escapeHtml, htmlForQuote, textToHtml } from '../lib/richtext'
+import { prefs } from './prefs'
 
 // the compose pane remembers whether the user last worked fullscreen or in the
 // small floating size, so new panes open at that size. persisted in the backend
@@ -132,6 +133,8 @@ export interface ComposeOrigin {
   date: string
   /** The original's text as quoted in a reply. */
   bodyQuote: string
+  /** The original's sanitised html, when it is an html mail. */
+  bodyHtml?: string
   /** The original's Message-ID and the references a reply threads with. */
   messageId: string
   references: string[]
@@ -356,6 +359,7 @@ function originOf(detail: MessageDetail, kind: ReplyKind): ComposeOrigin {
     subject: detail.subject,
     date: detail.date,
     bodyQuote: detail.bodyQuote,
+    bodyHtml: detail.isHtml ? detail.bodyHtmlSafe : '',
     messageId: messageIdRef(detail),
     references: buildReferences(detail),
     attachments: (detail.attachments ?? []).filter((att) => !att.inline),
@@ -516,7 +520,12 @@ export function typedPart(session: Pick<ComposeSession, 'body' | 'fold'>): strin
   if (!session.fold) {
     return session.body
   }
-  const at = session.body.lastIndexOf(session.fold)
+  let at = session.body.lastIndexOf(session.fold)
+  if (at < 0 && session.fold.startsWith('<p>')) {
+    // the rich editor rewrites an opened original's markup, so the original
+    // is then found by the line it starts with.
+    at = session.body.lastIndexOf(session.fold.slice(0, session.fold.indexOf('</p>') + 4))
+  }
   return at < 0 ? session.body : session.body.slice(0, at)
 }
 
@@ -696,13 +705,20 @@ function quoteBody(detail: ComposeOrigin, mode: EditorMode): string {
   const date = formatFullDate(detail.date) || detail.date
   const attribution = `On ${date}, ${detail.fromName || detail.fromAddress} wrote:`
   if (mode === 'wysiwyg') {
-    return `<p></p><p>${escapeHtml(attribution)}</p><blockquote>${textToHtml(detail.bodyQuote)}</blockquote>`
+    return `<p></p><p>${escapeHtml(attribution)}</p><blockquote>${richQuote(detail)}</blockquote>`
   }
   const quoted = detail.bodyQuote
     .split('\n')
     .map((line) => `> ${line}`)
     .join('\n')
   return `\n\n${attribution}\n${quoted}\n`
+}
+
+// richQuote is the original as the rich editor quotes it: its own html while
+// the user wants formatting kept and the mail has any, its text otherwise.
+function richQuote(detail: ComposeOrigin): string {
+  const html = get(prefs).replyQuoteHtml && detail.bodyHtml ? htmlForQuote(detail.bodyHtml) : ''
+  return html !== '' ? html : textToHtml(detail.bodyQuote)
 }
 
 // forwardBody builds a forwarded message body with a header block, as html in
@@ -716,7 +732,7 @@ function forwardBody(detail: ComposeOrigin, mode: EditorMode): string {
     `To: ${detail.toAddresses}`,
   ].join('\n')
   if (mode === 'wysiwyg') {
-    return `<p></p>${textToHtml(header)}${textToHtml(detail.bodyQuote)}`
+    return `<p></p>${textToHtml(header)}${richQuote(detail)}`
   }
   return `\n\n${header}\n\n${detail.bodyQuote}\n`
 }

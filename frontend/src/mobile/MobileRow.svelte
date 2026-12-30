@@ -15,6 +15,7 @@
   import { dragAxis, phoneDuration, swipeAction, swipeCommit, type SwipeAction } from './gesture'
   import { edgeWidth } from './edgeback'
   import { haptic } from './native'
+  import { summaries, summariesOn, summarising, takeFresh, wantSummary } from './summaries'
 
   // the swipe action last felt as a tap, so crossing a threshold is felt once.
   let felt: SwipeAction | null = null
@@ -32,6 +33,26 @@
   export let picking = false
   /** Whether this row is among the picked ones. */
   export let picked = false
+
+  // with summaries on, the row asks for its own once it is on screen and
+  // shows the mail's first lines until it is there.
+  let dropWant = (): void => {}
+  function askSummary(on: boolean, id: number): void {
+    dropWant()
+    dropWant = on ? wantSummary(id) : () => {}
+  }
+  $: askSummary($summariesOn, message.id)
+  $: summary = $summariesOn ? ($summaries.get(message.id) ?? '') : ''
+  // a summary written while the row is on screen arrives with a sweep of
+  // colour; one that was already there just shows.
+  let arriving = false
+  function noteArrival(text: string, id: number): void {
+    if (text !== '' && takeFresh(id)) {
+      arriving = true
+    }
+  }
+  $: noteArrival(summary, message.id)
+  onDestroy(() => dropWant())
 
   const dispatch = createEventDispatcher<{ open: MessageSummary; more: MessageSummary } & Record<SwipeAction, MessageSummary>>()
 
@@ -277,6 +298,9 @@
       <span class="top">
         <span class="from">{sender}</span>
         <span class="marks">
+          {#if $summarising.has(message.id)}
+            <span class="mark writing" role="status" aria-label={$t('mobile.summary.writing')}><Ph svg={icons.sparkle} size={9} /></span>
+          {/if}
           {#if message.hasAttachments}
             <span class="mark" title={$t('a11y.attachments')}><Ph svg={icons.paperclip} size={15} /></span>
           {/if}
@@ -294,7 +318,12 @@
           <span class="count" title={$t('mobile.thread').replace('{count}', String(threadCount))}>{threadCount}</span>
         {/if}
       </span>
-      {#if message.snippet}
+      {#if summary}
+        <span class="snippet written" class:arriving title={$t('mobile.summary.mark')} on:animationend={() => (arriving = false)}>
+          <span class="spark" aria-hidden="true"><Ph svg={icons.sparkle} size={13} /></span>
+          {summary}
+        </span>
+      {:else if message.snippet}
         <span class="snippet">{message.snippet}</span>
       {/if}
       {#if !message.seen}
@@ -417,6 +446,14 @@
     background: var(--selection-bg);
   }
 
+  :global(:root[data-unread-emphasis]) .row.unread:not(.selected) {
+    background: color-mix(in srgb, var(--accent) 10%, var(--surface-raised));
+  }
+
+  :global(:root[data-unread-emphasis]) .row.unread .subject-text {
+    font-weight: var(--fw-semibold);
+  }
+
   .row.settling {
     transition:
       transform var(--motion-slow) var(--ease-out),
@@ -528,5 +565,100 @@
     overflow: hidden;
     font-size: var(--fz-list);
     color: var(--text-tertiary);
+  }
+
+  .written {
+    font-style: italic;
+  }
+
+  /* a ring turns around a small sparkle while the summary is written. It
+     waits a moment, so a summary that was kept does not flash it. */
+  .mark.writing {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 17px;
+    height: 17px;
+    color: var(--accent);
+    opacity: 0;
+    animation: writing-in 200ms ease-out 250ms forwards;
+  }
+
+  .mark.writing::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: conic-gradient(from 0deg, transparent 0deg, #ff5f6d 90deg, #ffb648 150deg, #4cd3a5 210deg, #4aa8ff 270deg, #b072ff 340deg, transparent 360deg);
+    mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2px), #000 calc(100% - 1.5px));
+    animation: writing-turn 900ms linear infinite;
+  }
+
+  @keyframes writing-in {
+    to {
+      opacity: 1;
+    }
+  }
+
+  @keyframes writing-turn {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .mark.writing::before {
+      animation: none;
+    }
+  }
+
+  .spark {
+    display: inline-flex;
+    vertical-align: -0.1em;
+    color: var(--accent);
+  }
+
+  /* the colours run once across the text as its summary arrives. */
+  .written.arriving {
+    background-image: linear-gradient(
+      100deg,
+      var(--text-tertiary) 0%,
+      var(--text-tertiary) 38%,
+      #ff5f6d 43%,
+      #ffb648 47%,
+      #4cd3a5 50%,
+      #4aa8ff 53%,
+      #b072ff 57%,
+      var(--text-tertiary) 62%,
+      var(--text-tertiary) 100%
+    );
+    background-size: 400% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: summary-arrive 1.5s ease-out both;
+  }
+
+  @keyframes summary-arrive {
+    from {
+      background-position: 100% 0;
+      opacity: 0.4;
+    }
+
+    25% {
+      opacity: 1;
+    }
+
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .written.arriving {
+      animation-duration: 1ms;
+    }
   }
 </style>

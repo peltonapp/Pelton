@@ -8,7 +8,7 @@
   import Ph from '../components/common/Ph.svelte'
   import Spinner from '../components/common/Spinner.svelte'
   import ErrorState from '../components/common/ErrorState.svelte'
-  import { sidebar, loadSidebar } from '../stores/accounts'
+  import { sidebar, refreshSidebar } from '../stores/accounts'
   import { selection, selectFolder, selectView, unifiedViewLabel } from '../stores/selection'
   import { activeSearch } from '../stores/search'
   import { accountLabel } from '../lib/format'
@@ -100,7 +100,7 @@
     </header>
     <div class="scroll">
       {#if $sidebar.status === 'error'}
-        <ErrorState message={$sidebar.error} onRetry={() => void loadSidebar()} />
+        <ErrorState message={$sidebar.error} onRetry={() => void refreshSidebar()} />
       {:else if !$sidebar.data}
         <div class="state"><Spinner label={$t('common.spinner.loading')} /></div>
       {:else}
