@@ -8,12 +8,13 @@ Keep it short. Every line here is sent on every issue.
 
 ## What Pelton is
 
-A free, cross-platform desktop email client built around privacy. Go with a
-Wails backend, Svelte 5 and TypeScript in the system webview. It talks IMAP and
-SMTP directly to the user's own mail provider. No telemetry, no analytics, and
-no server we run sits in the data path.
+A free, cross-platform email client built around privacy, for computers and
+for phones. Go with a Wails backend, Svelte 5 and TypeScript in the system
+webview. It talks IMAP and SMTP directly to the user's own mail provider. No
+telemetry, no analytics, and no server we run sits in the data path.
 
-Users install it on macOS, Windows or Linux and connect their real mailboxes.
+Users install it on macOS, Windows or Linux, or on an iPhone, iPad or Android
+device, and connect their real mailboxes.
 Mail is stored locally in SQLite. Deletions can be permanent, and Pelton is not
 a backup tool.
 
@@ -43,6 +44,13 @@ a backup tool.
 
 - **area: ci** — GitHub Actions workflows themselves. Rare for user-reported
   issues; mostly maintainer-facing.
+
+- **area: mobile** - the iPhone, iPad and Android app: its own list, reader
+  and composer under `frontend/src/mobile/`, the native projects under
+  `mobile/`, notifications and background mail on a phone, the App Store,
+  TestFlight and Google Play builds. Choose it whenever the report is about
+  the app on a phone or tablet, together with backend or frontend when the
+  cause is clearly there.
 
 Choose every area the issue touches. Most issues have exactly one. A feature
 that needs work on both the Go side and the interface gets both, and that is

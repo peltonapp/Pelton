@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/peltonapp/Pelton/internal/storage"
+	"github.com/peltonapp/Pelton/internal/storage/storagetest"
 )
 
 // newTestQueue opens a real migrated store in a temp dir and seeds one account,
@@ -16,7 +17,7 @@ func newTestQueue(t *testing.T) (*Queue, int64) {
 	t.Helper()
 	ctx := context.Background()
 
-	db, err := storage.Open(filepath.Join(t.TempDir(), "test.db"))
+	db, err := storagetest.Open(filepath.Join(t.TempDir(), "test.db"))
 	if err != nil {
 		t.Fatalf("open store: %v", err)
 	}
@@ -127,10 +128,11 @@ func TestMessageFailsAfterMaxAttempts(t *testing.T) {
 	// drive attempts directly so we do not have to wait out the backoff windows.
 	for i := range MaxAttempts {
 		m := findByID(t, q, id)
-		retry, err := q.markAttemptFailed(ctx, m, "boom")
+		next, err := q.markAttemptFailed(ctx, m, "boom")
 		if err != nil {
 			t.Fatalf("mark attempt failed: %v", err)
 		}
+		retry := !next.IsZero()
 		if i < MaxAttempts-1 && !retry {
 			t.Fatalf("attempt %d should still retry", i+1)
 		}
@@ -243,6 +245,44 @@ func TestDiscardOnlyRemovesFailedMessages(t *testing.T) {
 	}
 }
 
+func TestSendNowMakesAScheduledMessageDue(t *testing.T) {
+	ctx := context.Background()
+	q, accountID := newTestQueue(t)
+
+	m := sampleMessage(accountID)
+	m.NotBefore = time.Now().UTC().Add(24 * time.Hour)
+	id, err := q.Enqueue(ctx, m)
+	if err != nil {
+		t.Fatalf("enqueue: %v", err)
+	}
+	if got, _ := q.claimDue(ctx, time.Now().UTC()); got != nil {
+		t.Fatal("a message scheduled for tomorrow was due already")
+	}
+
+	moved, err := q.SendNow(ctx, id)
+	if err != nil {
+		t.Fatalf("send now: %v", err)
+	}
+	if !moved {
+		t.Fatal("send now did not move a queued message")
+	}
+	got, err := q.claimDue(ctx, time.Now().UTC().Add(time.Second))
+	if err != nil {
+		t.Fatalf("claim: %v", err)
+	}
+	if got == nil || got.ID != id {
+		t.Fatalf("claimed %+v, want message %d due now", got, id)
+	}
+
+	moved, err = q.SendNow(ctx, id)
+	if err != nil {
+		t.Fatalf("send now while sending: %v", err)
+	}
+	if moved {
+		t.Error("send now reported a change on a message already sending")
+	}
+}
+
 func TestRequeueStuckRecoversSendingRows(t *testing.T) {
 	ctx := context.Background()
 	q, accountID := newTestQueue(t)
@@ -304,7 +344,18 @@ func TestAStuckAccountDoesNotHoldUpTheOthers(t *testing.T) {
 
 	tx := &blockingTransmitter{hang: slowAccount, release: make(chan struct{}), sent: make(chan int64, 3)}
 	worker := NewWorker(q, tx, WithInterval(20*time.Millisecond))
-	go func() { _ = worker.Run(ctx) }()
+	stopped := make(chan struct{})
+	go func() {
+		defer close(stopped)
+		_ = worker.Run(ctx)
+	}()
+	// the worker and its sends write to the database, which lives in the
+	// test's temp dir.
+	defer func() {
+		cancel()
+		<-stopped
+		worker.inflight.Wait()
+	}()
 
 	select {
 	case id := <-tx.sent:

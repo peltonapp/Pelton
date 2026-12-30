@@ -1,0 +1,104 @@
+plugins {
+    id 'com.android.application'
+}
+
+// The version lives in mobile/Version.xcconfig, shared with the iOS project.
+def version = [:]
+rootProject.file('../Version.xcconfig').eachLine { line ->
+    def m = line =~ /^\s*([A-Z_]+)\s*=\s*(\S+)\s*$/
+    if (m.matches()) {
+        version[m.group(1)] = m.group(2)
+    }
+}
+
+// The ABIs the Go library is built for: -Ppelton.abis=arm64-v8a builds one.
+def abis = (project.findProperty('pelton.abis') ?: 'arm64-v8a,x86_64').split(',').collect { it.trim() }
+
+// Release signing comes from the environment only; without it the release
+// build is left unsigned.
+def keystore = System.getenv('PELTON_ANDROID_KEYSTORE')
+def hasKeystore = keystore != null && !keystore.trim().isEmpty()
+
+android {
+    namespace = 'app.pelton.mobile'
+    compileSdk = 36
+
+    defaultConfig {
+        applicationId = 'app.pelton.mobile'
+        minSdk = 26
+        targetSdk = 36
+        versionCode = version.CURRENT_PROJECT_VERSION as int
+        versionName = version.MARKETING_VERSION
+        ndk {
+            abiFilters.addAll(abis)
+        }
+    }
+
+    buildFeatures {
+        buildConfig = true
+    }
+
+    signingConfigs {
+        if (hasKeystore) {
+            release {
+                storeFile = file(keystore)
+                storePassword = System.getenv('PELTON_ANDROID_KEYSTORE_PASSWORD')
+                keyAlias = System.getenv('PELTON_ANDROID_KEY_ALIAS')
+                keyPassword = System.getenv('PELTON_ANDROID_KEY_PASSWORD')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled = false
+            signingConfig = hasKeystore ? signingConfigs.release : null
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        // Wails' Java host, kept apart from the app's own Kotlin code.
+        main.java.srcDirs += 'src/wails/java'
+        debug.jniLibs.srcDirs += layout.buildDirectory.dir('go/debug').get().asFile
+        release.jniLibs.srcDirs += layout.buildDirectory.dir('go/release').get().asFile
+    }
+
+    packaging {
+        jniLibs {
+            keepDebugSymbols += '**/libwails.so'
+        }
+    }
+}
+
+// The Go side is built into build/go/<type>/<abi>/libwails.so before the
+// native libraries are merged. Go's own cache keeps a rebuild cheap, so the
+// task always runs.
+['debug', 'release'].each { type ->
+    def goTask = tasks.register("buildGo${type.capitalize()}", Exec) {
+        commandLine(['sh', rootProject.file('build-go.sh').path, type,
+                     layout.buildDirectory.dir("go/${type}").get().asFile.path] + abis)
+    }
+    tasks.configureEach { t ->
+        if (t.name == "merge${type.capitalize()}JniLibFolders") {
+            t.dependsOn(goTask)
+        }
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.6.1'
+    implementation 'androidx.webkit:webkit:1.9.0'
+    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.biometric:biometric:1.1.0'
+    implementation 'androidx.security:security-crypto:1.1.0-alpha06'
+    implementation 'androidx.work:work-runtime-ktx:2.10.1'
+    implementation 'androidx.camera:camera-camera2:1.4.2'
+    implementation 'androidx.camera:camera-lifecycle:1.4.2'
+    implementation 'androidx.camera:camera-view:1.4.2'
+    implementation 'com.google.zxing:core:3.5.3'
+}

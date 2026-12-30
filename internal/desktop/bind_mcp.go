@@ -59,6 +59,9 @@ func (a *App) GetMCPConfig() (MCPConfigDTO, error) {
 // SetMCPEnabled turns the server on or off and persists the choice. Enabling it
 // generates a token if none exists yet, so the endpoint is never unauthenticated.
 func (a *App) SetMCPEnabled(enabled bool) error {
+	if onMobile && enabled {
+		return errNotOnPhone
+	}
 	if err := a.ready(); err != nil {
 		return err
 	}
@@ -133,7 +136,7 @@ func (a *App) mcpToken() string {
 // startMCPIfEnabled starts the server at boot when the setting is on. Called
 // from startBackgroundServices; a failure is logged, not fatal.
 func (a *App) startMCPIfEnabled() {
-	if !a.boolSetting(settingMCPEnabled, false) {
+	if onMobile || !a.boolSetting(settingMCPEnabled, false) {
 		return
 	}
 	if err := a.applyMCPState(); err != nil {
@@ -159,7 +162,8 @@ func (a *App) applyMCPState() error {
 		return nil
 	}
 
-	srv := mcpserver.NewWithWriter(&mcpMailbox{app: a}, &mcpWriter{app: a}, a.log)
+	srv := mcpserver.NewWithWriter(&mcpMailbox{app: a}, &mcpWriter{app: a}, a.log).
+		WithScripts(&mcpScripts{app: a}, a.scriptLimiter())
 	cfg := mcpserver.Config{
 		Addr:        fmt.Sprintf("127.0.0.1:%d", a.mcpPort()),
 		Token:       a.mcpToken(),
@@ -223,7 +227,7 @@ func (m *mcpMailbox) ListMessages(ctx context.Context, folderID int64, limit int
 	if limit <= 0 {
 		limit = mcpListLimit
 	}
-	msgs, err := m.app.store.ListMessages(ctx, folderID, limit)
+	msgs, err := m.app.store.ListMessages(mcpCtx(ctx), folderID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -235,6 +239,7 @@ func (m *mcpMailbox) ListMessages(ctx context.Context, folderID int64, limit int
 }
 
 func (m *mcpMailbox) GetMessage(ctx context.Context, id int64) (*mcpserver.Message, error) {
+	ctx = mcpCtx(ctx)
 	msg, err := m.app.store.GetMessage(ctx, id)
 	if err != nil {
 		return nil, err
@@ -282,7 +287,7 @@ func (m *mcpMailbox) Search(ctx context.Context, params mcpserver.SearchParams) 
 	}
 	out := make([]mcpserver.MessageSummary, 0, len(hits.Hits))
 	for _, h := range hits.Hits {
-		msg, err := m.app.store.GetMessage(ctx, h.ID)
+		msg, err := m.app.store.GetMessage(mcpCtx(ctx), h.ID)
 		if err != nil {
 			continue
 		}

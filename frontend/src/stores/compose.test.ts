@@ -1,9 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { get } from 'svelte/store'
 
-vi.mock('../lib/api', () => ({ getSetting: vi.fn(async () => ({ value: '', found: false })), setSetting: vi.fn() }))
+vi.mock('../lib/api', async (original) => ({
+  ...(await original<typeof import('../lib/api')>()),
+  getSetting: vi.fn(async () => ({ value: '', found: false })),
+  setSetting: vi.fn(),
+}))
 
-import { closeCompose, composeSessions, getSession, openCompose, openDraftSession, openForward, openReply, reopenSession, restoreSession } from './compose'
+import { prefs } from './prefs'
+import { closeCompose, composeSessions, getSession, openCompose, openDraftSession, openForward, openReply, openReplyWith, replySession, reopenSession, restoreSession, switchReplyKind, typedPart, updateCompose } from './compose'
 import { buildRequest } from '../lib/mailcompose'
 import { defaultSelection, openMessageId, searchQuery, selection } from './selection'
 import type { ComposeRequest, Draft, EditorMode, MessageDetail, Selection } from '../lib/types'
@@ -35,6 +40,11 @@ function detail(overrides: Partial<MessageDetail>): MessageDetail {
     snoozeUntil: '',
     senderVip: false,
     smime: { status: '', signer: '', email: '', issuer: '', detail: '' },
+    threadId: 7,
+    answered: false,
+    forwarded: false,
+    replyIds: [],
+    forwardIds: [],
     bodyPlain: 'hello',
     bodyQuote: 'hello',
     bodyHtmlSafe: '',
@@ -76,8 +86,110 @@ describe('reply recipients', () => {
   })
 
   it('quotes a comma name in the reply-all cc', () => {
-    openReply(detail({ ccAddresses: 'Doe, Jane <jane@example.com>, bob@example.com' }), 'plaintext', true)
+    openReply(detail({ toAddresses: 'me@example.com', ccAddresses: 'Doe, Jane <jane@example.com>, bob@example.com' }), 'plaintext', true)
     expect(last().cc).toBe('"Doe, Jane" <jane@example.com>, bob@example.com')
+  })
+
+  it('keeps the original To recipients on reply all', () => {
+    openReply(detail({ toAddresses: 'me@example.com, Bob <bob@example.com>, dave@example.com' }), 'plaintext', true)
+    expect(last().to).toBe('Ann <ann@example.com>, Bob <bob@example.com>, dave@example.com')
+    expect(last().cc).toBe('carol@example.com')
+  })
+
+  it('answers the Reply-To address when the message names one', () => {
+    openReply(detail({ replyTo: 'Tickets <ticket-42@example.com>' }), 'plaintext', false)
+    expect(last().to).toBe('Tickets <ticket-42@example.com>')
+    expect(last().cc).toBe('')
+  })
+
+  it('puts the Reply-To address in place of the sender on reply all', () => {
+    openReply(detail({ replyTo: 'list@example.com', toAddresses: 'me@example.com, list@example.com, dave@example.com' }), 'plaintext', true)
+    expect(last().to).toBe('list@example.com, dave@example.com')
+    expect(last().cc).toBe('carol@example.com')
+  })
+
+  it('answers the sender when Reply-To is empty', () => {
+    openReply(detail({ replyTo: '' }), 'plaintext', false)
+    expect(last().to).toBe('Ann <ann@example.com>')
+  })
+
+  it('leaves the own address and duplicates out of reply all', () => {
+    openReply(detail({ toAddresses: 'ME@example.com, ann@example.com', ccAddresses: 'me@example.com, Ann <ann@example.com>, carol@example.com' }), 'plaintext', true)
+    expect(last().to).toBe('Ann <ann@example.com>')
+    expect(last().cc).toBe('carol@example.com')
+  })
+
+  it('replies all to the recipients of a message the account sent', () => {
+    openReply(detail({ fromAddress: 'me@example.com', fromName: 'Me', toAddresses: 'bob@example.com', ccAddresses: '' }), 'plaintext', true)
+    expect(last().to).toBe('bob@example.com')
+  })
+
+  it('addresses only the sender on a plain reply', () => {
+    openReply(detail({}), 'plaintext', false)
+    expect(last().cc).toBe('')
+  })
+})
+
+describe('switching the reply type', () => {
+  beforeEach(() => composeSessions.set([]))
+
+  it('keeps the typed text and swaps recipients and quote', () => {
+    const id = openReply(detail({ messageId: '<m1@x>' }), 'wysiwyg', false)
+    const session = getSession(id)!
+    updateCompose(id, { body: '<p>Thanks</p>' + session.fold })
+    switchReplyKind(id, 'replyAll')
+    expect(getSession(id)!.to).toBe('Ann <ann@example.com>, bob@example.com')
+    expect(getSession(id)!.body.startsWith('<p>Thanks</p>')).toBe(true)
+
+    switchReplyKind(id, 'forward')
+    const forward = getSession(id)!
+    expect(forward.to).toBe('')
+    expect(forward.subject).toBe('Fwd: Plans')
+    expect(forward.inReplyTo).toBe('')
+    expect(forward.body.startsWith('<p>Thanks</p>')).toBe(true)
+    expect(forward.body).toContain('Forwarded message')
+    expect(typedPart(forward)).toBe('<p>Thanks</p>')
+
+    switchReplyKind(id, 'reply')
+    expect(getSession(id)!.subject).toBe('Re: Plans')
+    expect(getSession(id)!.inReplyTo).toBe('<m1@x>')
+  })
+
+  it('keeps a subject the user changed', () => {
+    const id = openReply(detail({}), 'plaintext', false)
+    updateCompose(id, { subject: 'New topic' })
+    switchReplyKind(id, 'forward')
+    expect(getSession(id)!.subject).toBe('New topic')
+  })
+})
+
+describe('replies started outside the composer', () => {
+  beforeEach(() => composeSessions.set([]))
+
+  it('records what a forward forwards and nothing for a reply', () => {
+    openForward(detail({ id: 42 }), 'plaintext')
+    expect(buildRequest(last()).forwardOf).toBe(42)
+    openReply(detail({ id: 43 }), 'plaintext', false)
+    expect(buildRequest(last()).forwardOf).toBe(0)
+    openCompose(1, 'plaintext')
+    expect(buildRequest(last()).forwardOf).toBe(0)
+  })
+
+  it('builds a quick reply without opening a composer', () => {
+    const session = replySession(detail({}), 'plaintext', 'reply', 'Sounds good')
+    expect(get(composeSessions)).toEqual([])
+    expect(session.to).toBe('Ann <ann@example.com>')
+    expect(session.subject).toBe('Re: Plans')
+    expect(session.body.startsWith('Sounds good\n\nOn ')).toBe(true)
+    expect(session.body).toContain('> hello')
+    expect(typedPart(session)).toBe('Sounds good\n\n')
+  })
+
+  it('carries typed text into a rich composer as paragraphs', () => {
+    const id = openReplyWith(detail({}), 'wysiwyg', 'replyAll', 'Yes\nsee you')
+    const session = getSession(id)!
+    expect(session.body.startsWith('<p>Yes<br>see you</p><p></p><p>On ')).toBe(true)
+    expect(session.cc).toContain('carol@example.com')
   })
 })
 
@@ -89,6 +201,31 @@ describe('reply quote', () => {
     const body = last().body
     expect(body).not.toContain('&gt; ')
     expect(body).toContain('<blockquote><p>line one<br>line two</p><blockquote><p>older</p></blockquote></blockquote>')
+  })
+
+  it('quotes an html mail with its formatting in the rich editor', () => {
+    const html = '<p>Hello <strong>there</strong>, see <a href="https://example.com">this</a>.</p>'
+    openReply(detail({ isHtml: true, bodyHtmlSafe: html, bodyQuote: 'Hello there, see this.' }), 'wysiwyg', false)
+    expect(last().body).toContain(`<blockquote>${html}</blockquote>`)
+    expect(typedPart(last())).toBe('<p></p>')
+  })
+
+  it('quotes an html mail as text when formatting is turned off, and outside the rich editor', () => {
+    const mail = detail({ isHtml: true, bodyHtmlSafe: '<p>Hello <strong>there</strong></p>', bodyQuote: 'Hello there' })
+    prefs.update((p) => ({ ...p, replyQuoteHtml: false }))
+    openReply(mail, 'wysiwyg', false)
+    expect(last().body).toContain('<blockquote><p>Hello there</p></blockquote>')
+    prefs.update((p) => ({ ...p, replyQuoteHtml: true }))
+    openReply(mail, 'plaintext', false)
+    expect(last().body).toContain('> Hello there')
+  })
+
+  it('still finds what was typed once the editor has rewritten the opened original', () => {
+    openReply(detail({ isHtml: true, bodyHtmlSafe: '<div>Hello <b>there</b></div>', bodyQuote: 'Hello there' }), 'wysiwyg', false)
+    const session = last()
+    const attribution = session.fold!.slice(0, session.fold!.indexOf('</p>') + 4)
+    const rewritten = `<p>my answer</p>${attribution}<blockquote><p>Hello <strong>there</strong></p></blockquote>`
+    expect(typedPart({ body: rewritten, fold: session.fold })).toBe('<p>my answer</p>')
   })
 
   it('keeps the plain "> " quote outside the rich editor', () => {

@@ -66,3 +66,27 @@ export function placeBelow(
     below: !above,
   }
 }
+
+/** The gap kept between a popup and the viewport's edges. */
+export const popupMargin = 8
+
+/** The widest a popup may be: the viewport less a margin on each side. */
+export function popupMaxWidth(viewportWidth: number, margin = popupMargin): number {
+  return Math.max(0, viewportWidth - 2 * margin)
+}
+
+/**
+ * shiftInline keeps a popup inside the viewport along the reading direction.
+ * One that fits stays where placeBelow put it; one that would run past the
+ * end edge lines up with the anchor's end edge instead, and if that still
+ * does not fit it is pinned against the viewport's end edge. All values are
+ * in the layout space placeBelow returns.
+ */
+export function shiftInline(placement: Placement, popupWidth: number, viewportWidth: number, margin = popupMargin): number {
+  const end = viewportWidth - margin
+  if (placement.start + popupWidth <= end) {
+    return placement.start
+  }
+  const aligned = placement.start + placement.width - popupWidth
+  return Math.max(margin, Math.min(aligned, end - popupWidth))
+}

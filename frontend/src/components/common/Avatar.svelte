@@ -1,6 +1,6 @@
 <script lang="ts">
   // a circular sender avatar. it tries the configured remote photo candidates in
-  // order (BIMI logo, Gravatar — per the user's fallback chain) and, when they
+  // order (BIMI logo, Gravatar - per the user's fallback chain) and, when they
   // all fail or none exist, draws a generated placeholder ("pfp") in the chosen
   // style. the placeholder is a deterministic inline SVG, so it needs no network
   // and is stable per sender. accent stays reserved for selection and links.
@@ -13,6 +13,8 @@
   export let size: number = 32
   // colored=false renders a neutral disc (used by skeletons), bypassing photos.
   export let colored: boolean = true
+  // remote=false draws only the generated placeholder and never asks for photos.
+  export let remote: boolean = true
 
   // the generated placeholder for the current style; always available as the
   // final fallback and shown immediately while remote candidates resolve.
@@ -22,11 +24,11 @@
   // try them in order via the <img> error handler; index advances on each fail.
   let candidates: string[] = []
   let attempt = 0
-  $: void resolveCandidates($prefs.avatarSource, email, colored)
-  async function resolveCandidates(source: string, em: string, isColored: boolean): Promise<void> {
+  $: void resolveCandidates($prefs.avatarSource, email, colored && remote)
+  async function resolveCandidates(source: string, em: string, wanted: boolean): Promise<void> {
     candidates = []
     attempt = 0
-    if (!isColored || !em) {
+    if (!wanted || !em) {
       return
     }
     const found = await photosFor(source, em)

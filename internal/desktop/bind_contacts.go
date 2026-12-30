@@ -15,15 +15,20 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	pcarddav "github.com/peltonapp/Pelton/internal/carddav"
 	"github.com/peltonapp/Pelton/internal/credentials"
+	"github.com/peltonapp/Pelton/internal/dav"
 	"github.com/peltonapp/Pelton/internal/storage"
-	"github.com/google/uuid"
 )
 
 // contactsTimeout bounds one address book request. Contact sync is small next
 // to mail, and a server that has not answered in half a minute is down.
 const contactsTimeout = 30 * time.Second
+
+// contactsSyncTimeout bounds the sync of one address book as a whole. Each
+// request inside it has its own, shorter limit.
+const contactsSyncTimeout = 20 * time.Minute
 
 var (
 	errBookNeedsURL      = errors.New("pelton: an address book needs a server address")
@@ -67,8 +72,10 @@ type ContactDTO struct {
 	Note         string            `json:"note"`
 	Emails       []ContactValueDTO `json:"emails"`
 	Phones       []ContactValueDTO `json:"phones"`
-	ReadOnly     bool              `json:"readOnly"`
-	Updated      string            `json:"updated"`
+	// MatrixID is the person's Matrix user id, from the card's IMPP entry.
+	MatrixID string `json:"matrixId"`
+	ReadOnly bool   `json:"readOnly"`
+	Updated  string `json:"updated"`
 	// Extra lists the vCard properties Pelton has no field for but keeps on
 	// every write, so the editor can say the card carries more than this.
 	Extra []string `json:"extra"`
@@ -129,9 +136,12 @@ func (a *App) ListAddressBooks() ([]AddressBookDTO, error) {
 		if err != nil {
 			return nil, err
 		}
-		password, err := credentials.LoadAddressBookPassword(b.ID)
-		if err != nil {
-			a.log.Warn("read address book password", "book", b.ID, "err", err)
+		var password string
+		if !b.Local() {
+			password, err = credentials.LoadAddressBookPassword(b.ID)
+			if err != nil {
+				a.log.Warn("read address book password", "book", b.ID, "err", err)
+			}
 		}
 		out = append(out, AddressBookDTO{
 			ID:             b.ID,
@@ -144,7 +154,8 @@ func (a *App) ListAddressBooks() ([]AddressBookDTO, error) {
 			LastSync:       b.LastSyncAt,
 			LastError:      b.LastError,
 			ContactCount:   len(contacts),
-			HasPassword:    password != "",
+			// a local book has no server, so there is no password to ask for.
+			HasPassword: password != "" || b.Local(),
 		})
 	}
 	return out, nil
@@ -334,6 +345,9 @@ func (a *App) SyncContacts() error {
 // is most of them, starts no goroutine at all rather than one that wakes up to
 // find nothing to do.
 func (a *App) syncContactsInBackground() {
+	if a.energySaving() {
+		return
+	}
 	books, err := a.store.ListAddressBooks(a.ctx)
 	if err != nil || len(books) == 0 {
 		if err != nil {
@@ -368,6 +382,9 @@ func (a *App) syncAllAddressBooks(ctx context.Context) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
+		if book.Local() {
+			continue
+		}
 		if err := a.syncAddressBook(ctx, book); err != nil {
 			a.log.Warn("contact sync", "book", book.ID, "err", err)
 			failed = err
@@ -376,19 +393,11 @@ func (a *App) syncAllAddressBooks(ctx context.Context) error {
 	return failed
 }
 
-// syncAddressBook pulls one book's changes and records the outcome. A server
-// that rejects its own sync token is answered with a full read, which is the
-// only recovery it offers.
+// syncAddressBook pulls one book's changes and records the outcome. Only cards
+// whose etag differs from the stored one are downloaded, in batches that are
+// stored as they arrive, so a sync that fails part way keeps its progress.
 func (a *App) syncAddressBook(ctx context.Context, book storage.AddressBook) error {
-	err := a.syncAddressBookOnce(ctx, book, book.SyncToken)
-	if err != nil && book.SyncToken != "" && ctx.Err() == nil {
-		// the token may simply have expired, which is not a failure worth
-		// showing the user until a token-free read fails too.
-		if err := a.store.ClearBookContacts(ctx, book.ID); err != nil {
-			return err
-		}
-		err = a.syncAddressBookOnce(ctx, book, "")
-	}
+	err := a.syncAddressBookOnce(ctx, book)
 	if err != nil && ctx.Err() == nil {
 		if recordErr := a.store.RecordAddressBookSync(ctx, book.ID, "", err.Error()); recordErr != nil {
 			return recordErr
@@ -397,29 +406,35 @@ func (a *App) syncAddressBook(ctx context.Context, book storage.AddressBook) err
 	return err
 }
 
-func (a *App) syncAddressBookOnce(ctx context.Context, book storage.AddressBook, token string) error {
+func (a *App) syncAddressBookOnce(ctx context.Context, book storage.AddressBook) error {
 	client, err := a.addressBookClient(ctx, book)
 	if err != nil {
 		return err
 	}
-	reqCtx, cancel := context.WithTimeout(ctx, contactsTimeout)
-	defer cancel()
-
-	changes, err := client.Sync(reqCtx, a.collectionOf(book), token)
+	known, err := a.store.ContactETags(ctx, book.ID)
 	if err != nil {
 		return err
 	}
-	for _, contact := range changes.Updated {
-		if err := a.storeContact(ctx, book.ID, contact); err != nil {
-			return err
+	syncCtx, cancel := context.WithTimeout(ctx, contactsSyncTimeout)
+	defer cancel()
+
+	present, err := client.Sync(syncCtx, a.collectionOf(book), known, func(batch []pcarddav.Contact) error {
+		for _, contact := range batch {
+			if err := a.storeContact(ctx, book.ID, contact); err != nil {
+				return err
+			}
 		}
+		return nil
+	})
+	if err != nil {
+		return err
 	}
-	for _, gone := range changes.Deleted {
-		if err := a.store.DeleteContactByPath(ctx, book.ID, gone); err != nil {
-			return err
-		}
+	// the listing names the whole book, so what it did not name is gone from
+	// the server.
+	if err := a.store.KeepContactPaths(ctx, book.ID, present); err != nil {
+		return err
 	}
-	return a.store.RecordAddressBookSync(ctx, book.ID, changes.Token, "")
+	return a.store.RecordAddressBookSync(ctx, book.ID, "", "")
 }
 
 // storeContact writes one synced contact, keeping its card whole.
@@ -455,6 +470,11 @@ func (a *App) addressBookClient(ctx context.Context, book storage.AddressBook) (
 	if err != nil {
 		return nil, err
 	}
+	// every request carries its own context deadline, and the client's flat
+	// timeout would cut a long book download short.
+	unbounded := *httpClient
+	unbounded.Timeout = 0
+	httpClient = &unbounded
 	connectCtx, cancel := context.WithTimeout(ctx, contactsTimeout)
 	defer cancel()
 	return pcarddav.Connect(connectCtx, pcarddav.Config{
@@ -466,10 +486,21 @@ func (a *App) addressBookClient(ctx context.Context, book storage.AddressBook) (
 }
 
 // collectionOf is the path sync and writes address. A book added from a url
-// that already pointed at the collection has no separate path.
+// that already pointed at the collection has no separate path, and the path of
+// that url is the collection.
 func (a *App) collectionOf(book storage.AddressBook) string {
+	return collectionPath(book)
+}
+
+func collectionPath(book storage.AddressBook) string {
 	if book.CollectionPath != "" {
 		return book.CollectionPath
+	}
+	if endpoint, err := dav.Endpoint(book.URL); err == nil && endpoint.Path != "" {
+		if strings.HasSuffix(endpoint.Path, "/") {
+			return endpoint.Path
+		}
+		return endpoint.Path + "/"
 	}
 	return "/"
 }
@@ -542,7 +573,12 @@ func (a *App) addressBookDTO(id int64) (AddressBookDTO, error) {
 
 func toContactDTO(c storage.Contact, books map[int64]storage.AddressBook) ContactDTO {
 	book := books[c.BookID]
+	matrixID := ""
+	if parsed, err := pcarddav.ParseCard(c.Card); err == nil {
+		matrixID = parsed.MatrixID
+	}
 	return ContactDTO{
+		MatrixID:     matrixID,
 		ID:           c.ID,
 		BookID:       c.BookID,
 		BookName:     book.Name,
@@ -570,6 +606,9 @@ func extraProperties(card string) []string {
 	var out []string
 	for name := range parsed.Card {
 		if knownProperty(name) {
+			continue
+		}
+		if strings.EqualFold(name, "IMPP") && pcarddav.OnlyMatrixIMPP(parsed.Card) {
 			continue
 		}
 		out = append(out, name)

@@ -77,17 +77,30 @@ export function resolveTheme(pref: ThemePref): 'light' | 'dark' {
   if (pref === 'schedule') {
     return scheduleDark() ? 'dark' : 'light'
   }
-  return pref
+  return pref === 'oled' ? 'dark' : pref
 }
 
-// applyTheme writes the resolved theme onto the root element.
+// applyTheme writes the resolved theme onto the root element. the oled choice
+// is the dark theme plus data-oled, which tokens.css turns into pure black.
 export function applyTheme(pref: ThemePref): void {
-  document.documentElement.setAttribute('data-theme', resolveTheme(pref))
+  const root = document.documentElement
+  root.setAttribute('data-theme', resolveTheme(pref))
+  if (pref === 'oled') {
+    root.setAttribute('data-oled', '')
+  } else {
+    root.removeAttribute('data-oled')
+  }
 }
 
 // applyDensity writes the density onto the root element.
 export function applyDensity(pref: DensityPref): void {
   document.documentElement.setAttribute('data-density', pref)
+}
+
+// applyUnreadEmphasis marks the root element while unread rows are to stand
+// out; the message rows of the desktop and the phone read it.
+export function applyUnreadEmphasis(on: boolean): void {
+  document.documentElement.toggleAttribute('data-unread-emphasis', on)
 }
 
 // applyCorners writes the corner style onto the root element; the default
@@ -97,6 +110,20 @@ export function applyCorners(pref: string): void {
     document.documentElement.setAttribute('data-corners', pref)
   } else {
     document.documentElement.removeAttribute('data-corners')
+  }
+}
+
+/**
+ * Writes the interface design and its pane style onto the root element. The
+ * pane style only exists in the new design, so classic drops the attribute.
+ */
+export function applyDesign(design: string, paneStyle: string): void {
+  const root = document.documentElement
+  root.setAttribute('data-design', design === 'classic' ? 'classic' : 'new')
+  if (design === 'classic') {
+    root.removeAttribute('data-panes')
+  } else {
+    root.setAttribute('data-panes', paneStyle === 'flat' || paneStyle === 'soft' ? paneStyle : 'hybrid')
   }
 }
 

@@ -1,5 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { convertEditorBody, textToHtml } from './richtext'
+import { convertEditorBody, htmlForQuote, textToHtml } from './richtext'
+
+describe('htmlForQuote', () => {
+  it('keeps formatting and drops what a quote must not carry', () => {
+    const out = htmlForQuote(
+      '<style>p{color:red}</style><div style="display: none">preheader</div><p>Hi <b>you</b></p><script>x()</script><form><input value="a"></form>',
+    )
+    expect(out).toBe('<p>Hi <b>you</b></p>')
+  })
+
+  it('is empty when nothing readable is left', () => {
+    expect(htmlForQuote('<style>a{}</style><div hidden>x</div>  ')).toBe('')
+  })
+
+  it('leaves out a large embedded picture and keeps a small one', () => {
+    const small = `<img src="data:image/png;base64,${'A'.repeat(100)}">`
+    const large = `<img src="data:image/png;base64,${'A'.repeat(300_000)}">`
+    expect(htmlForQuote(`<p>a</p>${small}${large}`)).toBe(`<p>a</p>${small}`)
+  })
+})
 
 describe('textToHtml', () => {
   it('keeps line breaks and paragraphs', () => {

@@ -1,6 +1,7 @@
 package mailview
 
 import (
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -168,8 +169,8 @@ func TestOneWeakSignalIsNotEnough(t *testing.T) {
 	if len(scan.Trackers) != 0 {
 		t.Errorf("Trackers = %v, want none: an opaque id on a shared host is one weak signal", scan.Trackers)
 	}
-	if scan.OtherCount() != 2 {
-		t.Errorf("OtherCount() = %d, want 2", scan.OtherCount())
+	if n := len(scan.Images) - len(scan.Trackers); n != 2 {
+		t.Errorf("non-tracker images = %d, want 2", n)
 	}
 }
 
@@ -187,8 +188,8 @@ func TestScanSeparatesTrackersFromImages(t *testing.T) {
 	if len(scan.Trackers) != 2 {
 		t.Fatalf("Trackers = %d, want 2: %v", len(scan.Trackers), scan.Trackers)
 	}
-	if scan.OtherCount() != 2 {
-		t.Errorf("OtherCount() = %d, want 2", scan.OtherCount())
+	if n := len(scan.Images) - len(scan.Trackers); n != 2 {
+		t.Errorf("non-tracker images = %d, want 2", n)
 	}
 	wantHosts := []string{"track.example.net", "ct.sendgrid.net"}
 	for i, want := range wantHosts {
@@ -326,8 +327,8 @@ func TestScanOnARealisticNewsletter(t *testing.T) {
 	}
 	// lonely.example.org is one visible image under a hashed name: a hero
 	// picture as often as a pixel, so it stays an image.
-	if scan.OtherCount() != 5 {
-		t.Errorf("OtherCount() = %d, want 5", scan.OtherCount())
+	if n := len(scan.Images) - len(scan.Trackers); n != 5 {
+		t.Errorf("non-tracker images = %d, want 5", n)
 	}
 }
 
@@ -355,5 +356,30 @@ func TestSanitizeKeepsSenderFontsOnlyWhenAllowed(t *testing.T) {
 	}
 	if !strings.Contains(stripped, "hello") || !strings.Contains(stripped, "code") {
 		t.Errorf("text was lost with the fonts:\n%s", stripped)
+	}
+}
+
+func TestHasOpaqueIDPathSegment(t *testing.T) {
+	id := "abcdef0123456789"
+	tests := []struct {
+		name string
+		path string
+		want bool
+	}{
+		{"bare id", "/" + id, true},
+		{"extension is dropped", "/" + id + ".gif", true},
+		{"only the last dot is dropped", "/" + id + ".tar.gif", false},
+		{"trailing dot is dropped", "/" + id + ".", true},
+		{"leading dot is kept", "/." + id, false},
+		{"no dot, too short", "/abc", false},
+		{"id in a later segment", "/a/b/" + id + ".png", true},
+		{"empty path", "", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := hasOpaqueID(&url.URL{Path: tt.path}); got != tt.want {
+				t.Errorf("hasOpaqueID(%q) = %v, want %v", tt.path, got, tt.want)
+			}
+		})
 	}
 }
