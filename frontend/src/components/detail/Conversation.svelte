@@ -52,7 +52,16 @@
     action: { kind: Action; message: MessageDetail }
     more: { message: MessageDetail; x: number; y: number }
     toggleSender: void
+    close: void
   }>()
+
+  // below these pane widths the width choices have nothing to change and the
+  // action bar needs a second row.
+  const widthsFrom = 680
+  const tightBelow = 480
+  let paneWidth = 0
+  $: tight = paneWidth > 0 && paneWidth < tightBelow
+  $: noWidths = paneWidth > 0 && paneWidth < widthsFrom
 
   // the message type sizes the reading pane offers, smallest to largest.
   const fontSizes = [12, 14, 16, 18, 20]
@@ -317,6 +326,9 @@
   class="scroll selectable"
   class:reading
   class:quiet
+  class:tight
+  class:no-widths={noWidths}
+  bind:clientWidth={paneWidth}
   tabindex="0"
   role="region"
   aria-label={subject}
@@ -422,6 +434,15 @@
         >
           <Ph svg={panelIcon} size={16} />
         </button>
+        <button
+          type="button"
+          class="tool panel-toggle"
+          aria-label={$t('reader.close')}
+          use:tip={{ text: $t('reader.close'), side: 'bottom' }}
+          on:click={() => dispatch('close')}
+        >
+          <Ph svg={closeIcon} size={16} />
+        </button>
       {/if}
       </div>
     </div>
@@ -497,9 +518,19 @@
     min-height: 0;
     min-width: 0;
     overflow-y: auto;
+    overflow-x: hidden;
     display: flex;
     flex-direction: column;
     background: var(--surface-base);
+  }
+
+  .scroll.tight .column {
+    padding-bottom: calc(var(--control-height) * 3 + var(--space-6));
+  }
+
+  .scroll.no-widths .widths,
+  .scroll.no-widths .sep {
+    display: none;
   }
 
   .scroll:focus {
@@ -539,6 +570,7 @@
   .under {
     display: flex;
     align-items: flex-start;
+    flex-wrap: wrap;
     gap: var(--space-2) var(--space-4);
     margin-bottom: var(--space-3);
   }
@@ -546,8 +578,10 @@
   .head-tools {
     display: flex;
     align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: var(--space-2);
-    flex-shrink: 0;
+    min-width: 0;
     margin-inline-start: auto;
   }
 

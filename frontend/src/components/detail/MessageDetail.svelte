@@ -75,6 +75,7 @@
   import { createRuleFromMail } from '../automations/blocks/rulefrommail'
   import { forgetCard } from '../../stores/threads'
   import { readerMinWidth } from '../../lib/myday'
+  import { openMessageId } from '../../stores/selection'
   import type { MessageDetail, EditorMode } from '../../lib/types'
 
   // default editor mode for replies and forwards, from settings.
@@ -100,6 +101,15 @@
   const senderPanelWidth = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sender-panel-width')) || 280
   let rowWidth = 0
   $: panelFits = rowWidth === 0 || rowWidth - senderPanelWidth >= readerMinWidth
+
+  // closeReader closes the message's tab when it is in one, else the pane.
+  function closeReader(): void {
+    if ($activeTabId !== null) {
+      closeTab($activeTabId)
+    } else {
+      openMessageId.set(null)
+    }
+  }
 
   // onReaderAction runs what a conversation card or the action bar asked for,
   // on the message it was asked for.
@@ -413,6 +423,7 @@ ${bodyHtml}
         on:action={(e) => onReaderAction(e.detail.kind, e.detail.message)}
         on:more={(e) => openReaderMenu(e.detail.message, e.detail.x, e.detail.y)}
         on:toggleSender={() => setSenderPanel(!$prefs.senderPanel)}
+        on:close={closeReader}
       />
       {#if $prefs.senderPanel && panelFits}
         <SenderPanel detail={$messageDetail.data} on:close={() => setSenderPanel(false)} />

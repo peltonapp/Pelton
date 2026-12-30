@@ -597,6 +597,13 @@
 
   .compact .from-row {
     align-items: center;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: var(--space-1);
+  }
+
+  .compact .from-info {
+    flex-basis: calc(var(--control-height) * 5);
   }
 
   .compact .badges-row {
