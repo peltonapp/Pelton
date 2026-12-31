@@ -1,5 +1,5 @@
-import { describe, expect, it, vi } from 'vitest'
-import { refreshListOnMailNew, shouldReplaceListOnMailNew } from './maillistrefresh'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { coalesceMailNew, refreshListOnMailNew, shouldReplaceListOnMailNew } from './maillistrefresh'
 import type { SyncPhase } from './syncstatus'
 
 // Body sync keeps the list; stub sync (or none) reloads only the first page and
@@ -60,5 +60,79 @@ describe('refreshListOnMailNew', () => {
     const e = deps({ 1: 'stubs', 2: 'bodies' }, false)
     refreshListOnMailNew(2, e)
     expect(e.refreshListHead).toHaveBeenCalledOnce()
+  })
+})
+
+describe('coalesceMailNew', () => {
+  const inbox = { kind: 'folder', folderId: 1, accountId: 1, label: 'INBOX' } as const
+
+  function deps(phases: Record<number, SyncPhase> = {}) {
+    return {
+      selection: () => inbox,
+      phase: (id: number) => phases[id] ?? '',
+      paginated: () => false,
+      loadList: vi.fn(),
+      refreshListHead: vi.fn(),
+      refreshSidebar: vi.fn(),
+    }
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+  })
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('refreshes at once on the first event', () => {
+    const d = deps()
+    coalesceMailNew(d, 1000).push(1)
+    expect(d.refreshSidebar).toHaveBeenCalledOnce()
+    expect(d.loadList).toHaveBeenCalledExactlyOnceWith(inbox)
+  })
+
+  it('gathers a burst into one more refresh when the window ends', () => {
+    const d = deps()
+    const c = coalesceMailNew(d, 1000)
+    for (let i = 0; i < 50; i++) {
+      c.push(1)
+    }
+    expect(d.loadList).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(1000)
+    expect(d.loadList).toHaveBeenCalledTimes(2)
+    expect(d.refreshSidebar).toHaveBeenCalledTimes(2)
+    vi.advanceTimersByTime(5000)
+    expect(d.loadList).toHaveBeenCalledTimes(2)
+  })
+
+  it('reloads the first page when any gathered account calls for it', () => {
+    const d = deps({ 1: 'bodies', 2: 'stubs' })
+    const c = coalesceMailNew(d, 1000)
+    c.push(1)
+    expect(d.refreshListHead).toHaveBeenCalledOnce()
+    c.push(1)
+    c.push(2)
+    vi.advanceTimersByTime(1000)
+    expect(d.loadList).toHaveBeenCalledOnce()
+    expect(d.refreshListHead).toHaveBeenCalledOnce()
+  })
+
+  it('refreshes at once again after a quiet window', () => {
+    const d = deps()
+    const c = coalesceMailNew(d, 1000)
+    c.push(1)
+    vi.advanceTimersByTime(1000)
+    c.push(1)
+    expect(d.loadList).toHaveBeenCalledTimes(2)
+  })
+
+  it('drops what it gathered when stopped', () => {
+    const d = deps()
+    const c = coalesceMailNew(d, 1000)
+    c.push(1)
+    c.push(1)
+    c.stop()
+    vi.advanceTimersByTime(5000)
+    expect(d.loadList).toHaveBeenCalledOnce()
   })
 })

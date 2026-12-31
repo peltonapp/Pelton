@@ -51,7 +51,7 @@
   import { loadOutbox, syncing, lastSynced, syncFolder, syncServer, syncAccount, syncCounts, syncPhase, emptySyncCounts } from './stores/outbox'
   import { selection, applyStartupSelection, searchQuery } from './stores/selection'
   import { loadList, listIsPaginated, messageList, refreshListHead } from './stores/messages'
-  import { refreshListOnMailNew } from './lib/maillistrefresh'
+  import { coalesceMailNew } from './lib/maillistrefresh'
   import { initProgress } from './stores/progress'
   import { loadSummaries } from './mobile/summaries'
   import { composeSessions, openCompose, openComposeWith, initComposePrefs, openReply, openForward, requestComposeClose, setForcedComposeMode, updateCompose } from './stores/compose'
@@ -882,18 +882,15 @@
       }
     }
 
-    unsubscribers.push(
-      onMailNew((e) => {
-        void refreshSidebar()
-        refreshListOnMailNew(e.accountId, {
-          selection: () => get(selection),
-          phase: (id) => accountPhase(syncView, id),
-          paginated: listIsPaginated,
-          loadList,
-          refreshListHead,
-        })
-      }),
-    )
+    const mailNew = coalesceMailNew({
+      selection: () => get(selection),
+      phase: (id) => accountPhase(syncView, id),
+      paginated: listIsPaginated,
+      loadList,
+      refreshListHead,
+      refreshSidebar,
+    })
+    unsubscribers.push(onMailNew((e) => mailNew.push(e.accountId)), mailNew.stop)
     unsubscribers.push(
       onMailVault((e) => {
         void refreshSidebar()
