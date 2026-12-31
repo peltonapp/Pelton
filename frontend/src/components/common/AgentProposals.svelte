@@ -44,6 +44,10 @@
       {/if}
       <dt>{$t('compose.field.subject')}</dt>
       <dd>{current.subject}</dd>
+      {#if current.inReplyTo}
+        <dt>{$t('agent.inReplyTo')}</dt>
+        <dd>{current.replyToSubject || current.inReplyTo}</dd>
+      {/if}
     </dl>
 
     <!-- plain text, never rendered: an agent's body is as untrusted as the mail

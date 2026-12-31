@@ -301,6 +301,9 @@ export interface AgentProposal {
   bcc: string
   subject: string
   body: string
+  inReplyTo?: string
+  replyToSubject?: string
+  replyToId?: number
   when: string
 }
 

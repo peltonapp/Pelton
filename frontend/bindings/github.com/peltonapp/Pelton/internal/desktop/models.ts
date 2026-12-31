@@ -1133,6 +1133,15 @@ export class AgentProposalDTO {
     "bcc": string;
     "subject": string;
     "body": string;
+    "inReplyTo": string;
+
+    /**
+     * ReplyToSubject is the subject of the message this proposal answers, so the
+     * approval view can name it instead of showing a bare message id. Empty when
+     * the proposal is not a reply or that message is no longer there.
+     */
+    "replyToSubject": string;
+    "replyToId": number;
     "when": string;
 
     /** Creates a new AgentProposalDTO instance. */
@@ -1157,6 +1166,15 @@ export class AgentProposalDTO {
         }
         if (!("body" in $$source)) {
             this["body"] = "";
+        }
+        if (!("inReplyTo" in $$source)) {
+            this["inReplyTo"] = "";
+        }
+        if (!("replyToSubject" in $$source)) {
+            this["replyToSubject"] = "";
+        }
+        if (!("replyToId" in $$source)) {
+            this["replyToId"] = 0;
         }
         if (!("when" in $$source)) {
             this["when"] = "";

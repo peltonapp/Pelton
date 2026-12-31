@@ -1090,6 +1090,7 @@ const tr: Record<string, string> = {
   'agent.discard': 'Vazgeç',
   'agent.sent': 'Gönderildi.',
   'agent.discarded': 'Vazgeçildi.',
+  'agent.inReplyTo': 'Yanıt olarak',
   'mcp.tokenHint': 'Bir aracının bağlanmak için bu belirteci göndermesi gerekir. Gizli tutun; erişimi iptal etmek için yeniden oluşturun.',
   'mcp.save': 'Kaydet',
   'mcp.saved': 'Bağlantı noktası kaydedildi.',

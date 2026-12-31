@@ -43,6 +43,8 @@ type OutgoingMessage struct {
 	Bcc       []string
 	Subject   string
 	Body      string
+	InReplyTo int64
+	ReplyAll  bool
 }
 
 // ErrToolNotPermitted is returned to the agent when a write tool is registered
@@ -98,7 +100,8 @@ func registerWriteTools(srv *mcp.Server, w Writer, perms func() Permissions) {
 		})
 
 	addWrite(srv, perms, ToolSendMessage,
-		"Propose sending a message. It is NOT sent: it is queued in Pelton for the user to read and approve or discard. "+
+		"Propose sending a message (or replying to an existing message via in_reply_to, which fills in recipients, Re: subject, and threading headers when omitted). "+
+			"It is NOT sent: it is queued in Pelton for the user to read and approve or discard. "+
 			"Say so when reporting back, rather than telling the user the mail has gone.",
 		func(ctx context.Context, in sendInput) (any, error) {
 			id, err := w.QueueSend(ctx, OutgoingMessage{
@@ -108,6 +111,8 @@ func registerWriteTools(srv *mcp.Server, w Writer, perms func() Permissions) {
 				Bcc:       in.Bcc,
 				Subject:   in.Subject,
 				Body:      in.Body,
+				InReplyTo: in.InReplyTo,
+				ReplyAll:  in.ReplyAll,
 			})
 			if err != nil {
 				return nil, err
@@ -186,10 +191,12 @@ type colorInput struct {
 }
 
 type sendInput struct {
-	AccountID int64    `json:"account_id" jsonschema:"the account to send from, from list_accounts"`
-	To        []string `json:"to" jsonschema:"recipient addresses"`
+	AccountID int64    `json:"account_id,omitempty" jsonschema:"the account to send from, from list_accounts (defaults to the replied message's account when in_reply_to is set)"`
+	To        []string `json:"to,omitempty" jsonschema:"recipient addresses (optional when in_reply_to is set)"`
 	Cc        []string `json:"cc,omitempty" jsonschema:"carbon copy addresses"`
 	Bcc       []string `json:"bcc,omitempty" jsonschema:"blind carbon copy addresses"`
-	Subject   string   `json:"subject" jsonschema:"the subject line"`
+	Subject   string   `json:"subject,omitempty" jsonschema:"the subject line (optional when in_reply_to is set)"`
 	Body      string   `json:"body" jsonschema:"the plain-text body"`
+	InReplyTo int64    `json:"in_reply_to,omitempty" jsonschema:"message id from list_messages or get_message to reply to"`
+	ReplyAll  bool     `json:"reply_all,omitempty" jsonschema:"when replying via in_reply_to, reply to all recipients instead of just the sender"`
 }

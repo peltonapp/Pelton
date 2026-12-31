@@ -253,6 +253,26 @@ func TestSendQueuesAndSaysSo(t *testing.T) {
 	}
 }
 
+func TestSendReplyForwardsInReplyToAndReplyAll(t *testing.T) {
+	w := &fakeWriter{}
+	cs := connectWrite(t, w, allPermissions())
+
+	text := callText(t, cs, ToolSendMessage, map[string]any{
+		"in_reply_to": 42,
+		"reply_all":   true,
+		"body":        "Sounds good!",
+	})
+	if !strings.Contains(text, "awaiting") || !strings.Contains(text, "not been sent") {
+		t.Errorf("send result does not say it is only queued: %q", text)
+	}
+	if w.queued.InReplyTo != 42 || !w.queued.ReplyAll {
+		t.Errorf("queued reply fields = %+v, want InReplyTo=42 ReplyAll=true", w.queued)
+	}
+	if w.queued.Body != "Sounds good!" {
+		t.Errorf("queued body = %q", w.queued.Body)
+	}
+}
+
 // The delete tool's own description has to rule out permanent deletion, since
 // that is what an agent reads when deciding whether it is safe to call.
 func TestDeleteDescriptionRulesOutPermanentRemoval(t *testing.T) {
