@@ -76,7 +76,6 @@
     loadOlder,
     backfillFailed,
     runSearch,
-    patchInList,
     restoreToList,
     searchSortKind,
     rowPinned,
@@ -122,7 +121,6 @@
   import { newestHistoryId, offerUndo } from '../../stores/undohistory'
   import { noteAction } from '../../lib/coach'
   import {
-    setSeen,
     getMessage,
     archiveMessage,
     openDraft,
@@ -145,6 +143,7 @@
   import { t } from '../../lib/i18n'
   import {
     markSeen,
+    markOpened,
     markFlagged,
     markColor,
     toggleSenderVIP,
@@ -742,14 +741,7 @@
     anchorAt(item.id)
     searchOpenedId.set(!classic && searching ? item.id : null)
     openMessage(item.id)
-    if (!item.seen && $prefs.markReadOnOpen) {
-      patchInList(item.id, { seen: true })
-      try {
-        await setSeen(item.id, true)
-      } catch (err) {
-        toastError(errorMessage(err))
-      }
-    }
+    markOpened(item)
   }
 
   // onRowClick routes a click to either multi-selection (cmd/ctrl or shift, when

@@ -137,6 +137,13 @@ export function markSeen(item: MessageSummary, seen: boolean): Promise<void> {
   return changeAttr(seenSpec, [item], seen)
 }
 
+/** Marks a message read because the user opened it, if they want opening to do that. */
+export function markOpened(item: MessageSummary): void {
+  if (!item.seen && get(prefs).markReadOnOpen) {
+    void markSeen(item, true)
+  }
+}
+
 /** Flags or unflags one message. */
 export function markFlagged(item: MessageSummary, flagged: boolean): Promise<void> {
   return changeAttr(flagSpec, [item], flagged)
