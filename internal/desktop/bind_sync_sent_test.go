@@ -12,10 +12,13 @@ import (
 	"net/http/httptest"
 	"net/mail"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/emersion/go-imap/v2"
 
 	"github.com/peltonapp/Pelton/internal/certtrust"
 	"github.com/peltonapp/Pelton/internal/credentials"
@@ -206,6 +209,46 @@ func TestTransmitAppendsACopyToSent(t *testing.T) {
 	app.accountSessionsFor(account.ID, 0).sessions.WaitClosed(context.Background()) // closes run in the background
 	if !client.loggedOut.Load() {
 		t.Error("the pooled imap session was left open after the runtime stopped")
+	}
+}
+
+// A folder the user picked by hand as Sent gets the copy, whatever the server
+// calls it and even when the server marks another folder as \Sent.
+func TestSentCopyGoesToTheFolderPickedAsSent(t *testing.T) {
+	for name, server := range map[string]string{
+		"server marks none":    "",
+		"server marks another": "Sent",
+	} {
+		t.Run(name, func(t *testing.T) {
+			client := &fakeIMAP{}
+			app, account := sendingAccount(t, client)
+			if server != "" {
+				addFolder(t, app, account.ID, server, `\Sent`)
+			}
+			picked := addFolder(t, app, account.ID, "Gesendete Objekte")
+			if err := app.store.SetFolderRoleOverride(app.ctx, picked.ID, roleSent); err != nil {
+				t.Fatalf("set role: %v", err)
+			}
+
+			raw := []byte("Subject: hi\r\n\r\nbody\r\n")
+			folder, err := app.appendToSent(account, raw)
+			if err != nil {
+				t.Fatalf("appendToSent: %v", err)
+			}
+			if folder != picked.IMAPPath {
+				t.Errorf("folder = %q, want %q", folder, picked.IMAPPath)
+			}
+			if len(client.appended) != 0 {
+				t.Errorf("%d copies went to the detected folder, want none", len(client.appended))
+			}
+			if len(client.appends) != 1 {
+				t.Fatalf("appended %d copies to the picked folder, want 1", len(client.appends))
+			}
+			got := client.appends[0]
+			if got.mailbox != picked.IMAPPath || !bytes.Equal(got.raw, raw) || !slices.Equal(got.flags, []imap.Flag{imap.FlagSeen}) {
+				t.Errorf("append = %q to %q with %v, want the sent message in %q marked read", got.raw, got.mailbox, got.flags, picked.IMAPPath)
+			}
+		})
 	}
 }
 
