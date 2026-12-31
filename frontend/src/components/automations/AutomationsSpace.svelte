@@ -3,7 +3,7 @@
   // library or the template gallery in the middle and the run log on the
   // right. a script file dropped on it opens the import dialog; "new"
   // (compose) makes a script.
-  import { onDestroy, onMount, type ComponentType } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
   import pickIcon from '@phosphor-icons/core/assets/duotone/cursor-click-duotone.svg?raw'
   import errorIcon from '@phosphor-icons/core/assets/duotone/warning-circle-duotone.svg?raw'
   import EmptyState from '../common/EmptyState.svelte'
@@ -15,7 +15,6 @@
   import RunLog from './RunLog.svelte'
   import ApproveDialog from './ApproveDialog.svelte'
   import LibraryReviewDialog from './LibraryReviewDialog.svelte'
-  import BlockEditor from './blocks/BlockEditor.svelte'
   import { t } from '../../lib/i18n'
   import { newInput, type ScriptKind } from '../../lib/scripting'
   import { registerSpaceActions } from '../../stores/space'
@@ -23,7 +22,6 @@
   import {
     approvalFor,
     approveAndEnable,
-    blockEditor,
     catalog,
     confirmLeave,
     createLibrary,
@@ -46,8 +44,6 @@
   let failed = ''
   let stopActions: (() => void) | null = null
   let space: HTMLElement | undefined
-
-  blockEditor.set(BlockEditor as unknown as ComponentType)
 
   onMount(async () => {
     narrowAt = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--automation-narrow')) || 0

@@ -3470,7 +3470,6 @@ const en: Record<string, string> = {
   'scripts.pick.title': 'No script open',
   'scripts.pick.detail': 'Pick a script on the left, or make a new one.',
   'scripts.unavailable': 'Automations are not available',
-  'scripts.blocks.pending': 'The block editor is not part of this build yet. The Lua below is what the blocks run.',
   'scripts.convert': 'Convert to Lua',
   'scripts.convert.title': 'Convert to Lua for good?',
   'scripts.convert.body': 'The script becomes its generated Lua and can no longer be edited as blocks. This cannot be undone.',

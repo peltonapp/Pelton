@@ -5,6 +5,13 @@ import { get } from 'svelte/store'
 import type { BlockCond, ScriptCatalog, ScriptRun } from '../../lib/scripting'
 import { needs, permissionMet } from '../../lib/scripting'
 import { blockCatalog, catalogFixture, scriptFixture } from '../../test/scriptfixtures'
+
+// jsdom has no ResizeObserver, which the block editor's bind:clientWidth uses.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
 import { expectAccessible } from '../../test/a11y'
 import { expectAxeClean } from '../../test/axe'
 import { onTestedMessage, testableOnMail } from './blocks/matchcond'
@@ -45,6 +52,7 @@ const run: ScriptRun = {
 
 const aiCatalog: ScriptCatalog = {
   ...catalogFixture,
+  actions: [{ id: 'ai.draft_reply', labelKey: '', label: 'Draft a reply', descKey: '', category: 'ai', permissions: ['ai', 'mail.compose'], params: [], lua: 'ai.draft()' }],
   permissions: [
     ...catalogFixture.permissions,
     { id: 'ai', labelKey: '', label: 'Send to an AI service', descKey: '', category: 'ai', risk: 'high' },

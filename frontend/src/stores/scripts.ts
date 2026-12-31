@@ -7,7 +7,6 @@
 // keeps the tree in a script input's `blocks`, and calls `compileBlocks` to
 // show the generated Lua.
 
-import type { ComponentType } from 'svelte'
 import { derived, get, writable, type Readable } from 'svelte/store'
 import * as api from '../lib/api'
 import {
@@ -100,15 +99,6 @@ export const approvalFor = writable<Script | null>(null)
 
 /** Whether the scripts have been loaded once. */
 export const scriptsLoaded = writable(false)
-
-/**
- * The block editor's mount point. The editor pane of a block script renders
- * this component when one is set, with the props `tree` (BlockTree),
- * `catalog` (ScriptCatalog) and `trigger` (the trigger id), and listens for
- * its `change` event carrying the new BlockTree. Until a block editor sets
- * it, the pane shows the compiled Lua only.
- */
-export const blockEditor = writable<ComponentType | null>(null)
 
 function replace(s: Script): Script {
   scripts.update((list) => {

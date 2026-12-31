@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { get } from 'svelte/store'
-import { catalogFixture, scriptFixture } from '../../test/scriptfixtures'
+import { blockCatalog, catalogFixture, scriptFixture } from '../../test/scriptfixtures'
+
+// jsdom has no ResizeObserver, which the block editor's bind:clientWidth uses.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
 
 const api = vi.hoisted(() => ({
   setScriptEnabled: vi.fn(),
@@ -157,12 +164,11 @@ describe('ScriptEditor', () => {
     expect(api.updateScript).toHaveBeenCalledWith(1, expect.objectContaining({ name: 'Renamed' }))
   })
 
-  it('shows a block script as its mount point and the generated Lua', async () => {
-    const s = scriptFixture({ kind: 'blocks', source: '', permissions: ['mail.read'], blocks: '{"version":1,"blocks":[{"id":"a","kind":"action","type":"mail.flag"}]}' })
-    const { container } = render(ScriptEditor, { props: { script: s, catalog: catalogFixture } })
-    expect(container.querySelector('[data-block-editor-mount]')).not.toBeNull()
+  it('shows the block editor for a block script and what its blocks need', async () => {
+    const s = scriptFixture({ kind: 'blocks', source: '', permissions: ['mail.read'], blocks: '{"version":1,"blocks":[{"id":"a","kind":"action","type":"mail.move"}]}' })
+    render(ScriptEditor, { props: { script: s, catalog: blockCatalog } })
+    expect(screen.getByRole('toolbar')).toBeInTheDocument()
     expect(await screen.findByText(/The blocks also need: mail.modify/)).toBeInTheDocument()
-    expect(api.compileScriptBlocks).toHaveBeenCalledWith('{"version":1,"blocks":[{"id":"a","kind":"action","type":"mail.flag"}]}', 'mail.arrived')
   })
 
   it('runs a test and shows its steps', async () => {

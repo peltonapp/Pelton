@@ -3,14 +3,12 @@
   // code, permissions and run options, with saving, a test run that changes
   // nothing, running it now, export and delete. a Lua script is edited as
   // source with completion, docs, error marks, the API reference and the
-  // match tester; a block script shows the block editor (mounted from the
-  // store, see blockEditor) above the Lua its blocks compile to, read only.
-  // a script that uses AI picks its providers here and can test asking the
+  // match tester; a block script shows the block editor. a script that uses AI picks its providers here and can test asking the
   // model.
   import { onDestroy, tick } from 'svelte'
   import Select from '../common/Select.svelte'
   import ToggleSwitch from '../common/ToggleSwitch.svelte'
-  import LuaEditor from './LuaEditor.svelte'
+  import BlockEditor from './blocks/BlockEditor.svelte'
   import Live from './Live.svelte'
   import LuaWorkbench from './LuaWorkbench.svelte'
   import AiAccess from '../ai/AiAccess.svelte'
@@ -43,15 +41,12 @@
     triggerTakesMessage,
     withTriggerPermission,
     type BlockTree,
-    type CompileResult,
     type Script,
     type ScriptCatalog,
     type ScriptInput,
   } from '../../lib/scripting'
   import {
-    blockEditor,
     blockProblems,
-    compileBlocks,
     convertToLua,
     editorDirty,
     errorPlace,
@@ -81,7 +76,6 @@
   let lastUpdated = script.updatedAt
   let busy = false
   let syntax = ''
-  let compiled: CompileResult | null = null
   let blockPerms: string[] | null = null
   let testOn: 'sample' | 'open' = 'sample'
   let askModel = false
@@ -91,7 +85,6 @@
     lastId = script.id
     lastUpdated = script.updatedAt
     input = toInput(script)
-    compiled = null
     blockPerms = null
     syntax = ''
   }
@@ -101,15 +94,11 @@
   $: trigger = catalog.triggers.find((tr) => tr.id === input.trigger.type)
   $: triggerItems = groupTriggers(catalog)
   $: tree = input.kind === 'blocks' ? parseTree(input.blocks) : null
-  $: if (tree && !$blockEditor) {
-    void recompile(tree, input.trigger.type)
-  }
   $: if (input.kind === 'lua') {
     scheduleCheck(input.source)
   }
   $: testText = $testRun ? `${$t(`scripts.status.${$testRun.status}`)}${$testRun.error ? `: ${$testRun.error}` : ''}` : ''
-  $: compileText = (tree && !$blockEditor ? compiled?.errors ?? [] : []).map((e) => `${e.block ? `${e.block}: ` : ''}${e.message}`).join('. ')
-  $: missing =(blockPerms ?? compiled?.permissions ?? []).filter((p) => !permissionMet(p, input.permissions))
+  $: missing = (blockPerms ?? []).filter((p) => !permissionMet(p, input.permissions))
   $: ai = usesAI(input.permissions)
   $: assist = {
     catalog,
@@ -136,14 +125,6 @@
       groups.set(tr.category, list)
     }
     return [...groups.entries()].map(([category, options]) => ({ label: $t(`scripts.category.${category}`), options }))
-  }
-
-  async function recompile(next: BlockTree, triggerId: string): Promise<void> {
-    try {
-      compiled = await compileBlocks(next, triggerId)
-    } catch (err) {
-      compiled = { lua: '', errors: [{ block: '', message: errorMessage(err) }], permissions: [], lines: {} }
-    }
   }
 
   function scheduleCheck(source: string): void {
@@ -334,42 +315,19 @@
         {#if syntax}<p class="error">{syntax}</p>{/if}
         <Live text={syntax} />
       {:else if tree}
-        <!-- the block editor mounts here; see blockEditor in stores/scripts.ts -->
-        <div class="blocks" data-block-editor-mount>
-          {#if $blockEditor}
-            <svelte:component
-              this={$blockEditor}
-              {tree}
-              {catalog}
-              trigger={input.trigger.type}
-              settings={input.settingsSchema}
-              on:change={(e) => setTree(e.detail)}
-              on:permissions={(e) => (blockPerms = e.detail)}
-              on:convert={() => void convert()}
-              on:addhost={() => void addHost()}
-              declared={input.permissions}
-            />
-          {:else}
-            <p class="hint">{$t('scripts.blocks.pending')}</p>
-          {/if}
+        <div class="blocks">
+          <BlockEditor
+            {tree}
+            {catalog}
+            trigger={input.trigger.type}
+            settings={input.settingsSchema}
+            on:change={(e) => setTree(e.detail)}
+            on:permissions={(e) => (blockPerms = e.detail)}
+            on:convert={() => void convert()}
+            on:addhost={() => void addHost()}
+            declared={input.permissions}
+          />
         </div>
-      {/if}
-      {#if tree && !$blockEditor}
-        <div class="generated-head">
-          <span class="label">{$t('scripts.generated')}</span>
-          <button type="button" class="cal-btn" disabled={dirty || (compiled?.errors.length ?? 0) > 0} on:click={() => void convert()}>{$t('scripts.convert')}</button>
-        </div>
-        {#if compiled && compiled.errors.length > 0}
-          <ul class="errors">
-            {#each compiled.errors as e, i (i)}
-              <li>{e.block ? `${e.block}: ` : ''}{e.message}</li>
-            {/each}
-          </ul>
-        {:else}
-          <div class="source generated">
-            <LuaEditor readonly label={$t('scripts.generated')} content={compiled?.lua ?? ''} />
-          </div>
-        {/if}
       {/if}
     </fieldset>
 
@@ -440,7 +398,6 @@
         {#if ai}<AiTestToggle bind:checked={askModel} />{/if}
       </div>
       <Live text={testText} />
-      <Live text={compileText} assertive />
       {#if $testRun}
         <p class="result {$testRun.status}">{testText}</p>
         {#if $testRun.error && errorPlace($testRun, $t)}
@@ -544,15 +501,6 @@
     font-size: var(--fz-label);
   }
 
-  .source {
-    display: flex;
-    min-height: calc(var(--control-height) * 10);
-  }
-
-  .source.generated {
-    min-height: calc(var(--control-height) * 6);
-  }
-
   .blocks {
     display: flex;
     flex-direction: column;
@@ -562,21 +510,10 @@
     border-radius: var(--radius-control);
   }
 
-  .generated-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .error,
-  .errors {
+  .error {
     margin: 0;
     font-size: var(--fz-meta);
     color: var(--danger);
-  }
-
-  .errors {
-    padding-inline-start: var(--space-4);
   }
 
   .unasked {
