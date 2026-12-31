@@ -84,6 +84,7 @@
   let testOn: 'sample' | 'open' = 'sample'
   let askModel = false
   let showAllRuns = false
+  let advancedOpen = false
   const runsShown = 5
   let checkTimer: ReturnType<typeof setTimeout> | undefined
 
@@ -257,6 +258,7 @@
     if (!input.permissions.includes('net')) {
       input = { ...input, permissions: [...input.permissions, 'net'] }
     }
+    advancedOpen = true
     await tick()
     const field = document.getElementById('net-host')
     field?.scrollIntoView({ block: 'center' })
@@ -322,20 +324,6 @@
           </div>
         {/if}
       {/if}
-      {#if input.trigger.type === 'mail.arrived'}
-        <div class="params">
-          <div class="field">
-            <label class="label" for="catch-up">{$t('scripts.catchUp')}</label>
-            <Select id="catch-up" value={input.catchUp} items={catchUpItems} on:change={(e) => (input = { ...input, catchUp: e.detail as ScriptInput['catchUp'] })} />
-          </div>
-          {#if input.catchUp !== 'live'}
-            <div class="field">
-              <label class="label" for="catch-up-cap">{$t('scripts.catchUpCap')}</label>
-              <input id="catch-up-cap" class="cal-field" type="number" min="1" max="1000" bind:value={input.catchUpCap} />
-            </div>
-          {/if}
-        </div>
-      {/if}
     </fieldset>
 
     <fieldset class="group code">
@@ -359,54 +347,6 @@
           />
         </div>
       {/if}
-    </fieldset>
-
-    <fieldset class="group">
-      <legend>{$t('scripts.permissions')}</legend>
-      {#if missing.length > 0}
-        <p class="hint">
-          {$t('scripts.perm.blocksNeed').replace('{list}', missing.join(', '))}
-          <button type="button" class="cal-btn" on:click={() => (input = { ...input, permissions: [...input.permissions, ...missing] })}>{$t('scripts.perm.add')}</button>
-        </p>
-      {/if}
-      <PermissionList {catalog} declared={input.permissions} editable locked={trigger?.permission ?? ''} on:change={(e) => (input = { ...input, permissions: e.detail })} />
-      {#if input.permissions.some((p) => p === 'net' || p.startsWith('net:'))}<NetHosts declared={input.permissions} on:change={(e) => (input = { ...input, permissions: e.detail })} />{/if}
-      {#if ai}<AiAccess declared={input.permissions} on:change={(e) => setAIPermissions(e.detail)} />{/if}
-      {#if ai || usesAI(script.permissions)}
-        {#key script.id}<AiScriptOptions scriptId={script.id} />{/key}
-      {/if}
-      {#if script.permissions.some((p) => p.startsWith('files.'))}<ScriptFolder scriptId={script.id} />{/if}
-      {#if risky.length > 0}
-        <p class="label">{$t('scripts.allowUnasked')}</p>
-        <ul class="unasked">
-          {#each risky as fn (fn)}
-            <li>
-              <ToggleSwitch label={fn} checked={script.allowUnasked.includes(fn)} on:change={(e) => void allow(fn, e.detail)} />
-              <code>{fn}</code>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </fieldset>
-
-    <fieldset class="group">
-      <legend>{$t('scripts.settings')}</legend>
-      {#if input.kind === 'blocks'}
-        <p class="hint">{$t('scripts.settings.declareBlocks')}</p>
-        <SettingsSchemaEditor schema={input.settingsSchema} {catalog} on:change={(e) => (input = { ...input, settingsSchema: e.detail })} />
-      {:else}
-        <p class="hint">{$t('scripts.settings.declareLua')}</p>
-      {/if}
-      {#if dirty && JSON.stringify(input.settingsSchema) !== JSON.stringify(script.settingsSchema)}
-        <p class="hint">{$t('scripts.settings.saveFirst')}</p>
-      {:else}
-        <SettingsForm {script} />
-      {/if}
-    </fieldset>
-
-    <fieldset class="group">
-      <legend>{$t('scripts.place')}</legend>
-      <PlacementEditor {script} {catalog} />
     </fieldset>
 
     <fieldset class="group">
@@ -434,6 +374,81 @@
         <div class="runs"><RunRows runs={showAllRuns ? scriptRuns : scriptRuns.slice(0, runsShown)} /></div>
       {/if}
     </fieldset>
+
+    <details class="advanced" bind:open={advancedOpen}>
+      <summary>
+        {$t('scripts.advanced')}
+        {#if missing.length > 0}<span class="draft">{$t('scripts.advanced.missing').replace('{n}', String(missing.length))}</span>{/if}
+      </summary>
+
+      <fieldset class="group">
+        <legend>{$t('scripts.permissions')}</legend>
+        {#if missing.length > 0}
+          <p class="hint">
+            {$t('scripts.perm.blocksNeed').replace('{list}', missing.join(', '))}
+            <button type="button" class="cal-btn" on:click={() => (input = { ...input, permissions: [...input.permissions, ...missing] })}>{$t('scripts.perm.add')}</button>
+          </p>
+        {/if}
+        <PermissionList {catalog} declared={input.permissions} needed={blockPerms ?? []} editable locked={trigger?.permission ?? ''} on:change={(e) => (input = { ...input, permissions: e.detail })} />
+        {#if input.permissions.some((p) => p === 'net' || p.startsWith('net:'))}<NetHosts declared={input.permissions} on:change={(e) => (input = { ...input, permissions: e.detail })} />{/if}
+        {#if ai}<AiAccess declared={input.permissions} on:change={(e) => setAIPermissions(e.detail)} />{/if}
+        {#if ai || usesAI(script.permissions)}
+          {#key script.id}<AiScriptOptions scriptId={script.id} />{/key}
+        {/if}
+        {#if script.permissions.some((p) => p.startsWith('files.'))}<ScriptFolder scriptId={script.id} />{/if}
+      </fieldset>
+
+      {#if risky.length > 0}
+        <fieldset class="group">
+          <legend>{$t('scripts.allowUnasked')}</legend>
+          <ul class="unasked">
+            {#each risky as fn (fn)}
+              <li>
+                <ToggleSwitch label={fn} checked={script.allowUnasked.includes(fn)} on:change={(e) => void allow(fn, e.detail)} />
+                <code>{fn}</code>
+              </li>
+            {/each}
+          </ul>
+        </fieldset>
+      {/if}
+
+      {#if input.trigger.type === 'mail.arrived'}
+        <fieldset class="group">
+          <legend>{$t('scripts.catchUp')}</legend>
+          <div class="params">
+            <div class="field">
+              <Select ariaLabel={$t('scripts.catchUp')} value={input.catchUp} items={catchUpItems} on:change={(e) => (input = { ...input, catchUp: e.detail as ScriptInput['catchUp'] })} />
+            </div>
+            {#if input.catchUp !== 'live'}
+              <div class="field">
+                <label class="label" for="catch-up-cap">{$t('scripts.catchUpCap')}</label>
+                <input id="catch-up-cap" class="cal-field" type="number" min="1" max="1000" bind:value={input.catchUpCap} />
+              </div>
+            {/if}
+          </div>
+        </fieldset>
+      {/if}
+
+      <fieldset class="group">
+        <legend>{$t('scripts.settings')}</legend>
+        {#if input.kind === 'blocks'}
+          <p class="hint">{$t('scripts.settings.declareBlocks')}</p>
+          <SettingsSchemaEditor schema={input.settingsSchema} {catalog} on:change={(e) => (input = { ...input, settingsSchema: e.detail })} />
+        {:else}
+          <p class="hint">{$t('scripts.settings.declareLua')}</p>
+        {/if}
+        {#if dirty && JSON.stringify(input.settingsSchema) !== JSON.stringify(script.settingsSchema)}
+          <p class="hint">{$t('scripts.settings.saveFirst')}</p>
+        {:else}
+          <SettingsForm {script} />
+        {/if}
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>{$t('scripts.place')}</legend>
+        <PlacementEditor {script} {catalog} />
+      </fieldset>
+    </details>
   </div>
 </section>
 
@@ -581,6 +596,30 @@
 
   .result.cancelled {
     color: var(--text-secondary);
+  }
+
+  .advanced {
+    padding-top: var(--space-2);
+    border-top: var(--hairline) solid var(--border-subtle);
+  }
+
+  .advanced > :global(fieldset) {
+    margin-top: var(--space-4);
+  }
+
+  .advanced > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fz-label);
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+    cursor: var(--cursor-action);
+  }
+
+  .advanced > summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   .runs-head {

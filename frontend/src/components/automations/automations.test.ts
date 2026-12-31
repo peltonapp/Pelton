@@ -100,8 +100,19 @@ describe('PermissionList', () => {
       events: { change: (e: CustomEvent<string[]>) => changes.push(e.detail) },
     })
     expect(screen.getByRole('checkbox', { name: /Read mail/ })).toBeDisabled()
-    await userEvent.click(screen.getByRole('checkbox', { name: /Send mail/ }))
+    expect(screen.queryByRole('checkbox', { name: /Send mail/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add permission' }))
+    await userEvent.click(screen.getByRole('option', { name: /Send mail/ }))
     expect(changes).toEqual([['mail.read', 'mail.send']])
+  })
+
+  it('lists only the declared and needed permissions, and offers the rest to add', () => {
+    render(PermissionList, { props: { catalog: catalogFixture, declared: ['mail.read'], needed: ['mail.send'], editable: true } })
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getByRole('checkbox', { name: /Send mail/ })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Read mail/ })).toBeChecked()
+    expect(catalogFixture.permissions).toHaveLength(3)
+    expect(screen.getByRole('combobox', { name: 'Add permission' })).toBeInTheDocument()
   })
 })
 

@@ -1,9 +1,11 @@
 <script lang="ts">
   // the permissions a script declares, as the registry describes them: each
-  // with its risk and what it allows. editable, every registered permission
-  // shows with a checkbox; read only, just the declared ones with whether the
+  // with its risk and what it allows. editable, the declared ones and the ones
+  // the script needs show with a checkbox, and a select adds any other
+  // registered permission; read only, just the declared ones with whether the
   // user approved them.
   import { createEventDispatcher } from 'svelte'
+  import Select from '../common/Select.svelte'
   import { t } from '../../lib/i18n'
   import { entryDescription, entryLabel, permissionDef, type ScriptCatalog } from '../../lib/scripting'
 
@@ -17,10 +19,16 @@
   export let editable = false
   /** A permission the trigger needs, which cannot be dropped. */
   export let locked = ''
+  /** Permissions the script needs without having declared them, listed beside the declared ones. */
+  export let needed: string[] = []
 
   const dispatch = createEventDispatcher<{ change: string[] }>()
 
-  $: rows = editable ? [...catalog.permissions.map((p) => p.id), ...declared.filter((p) => p.includes(':'))] : declared
+  $: rows = editable ? [...new Set([...declared, ...needed])] : declared
+  $: addItems = [
+    { value: '', label: $t('scripts.perm.addSelect') },
+    ...catalog.permissions.filter((p) => !rows.includes(p.id)).map((p) => ({ value: p.id, label: entryLabel($t, p) })),
+  ]
 
   function toggle(id: string, on: boolean): void {
     dispatch('change', on ? [...declared, id] : declared.filter((p) => p !== id))
@@ -55,6 +63,11 @@
       </li>
     {/each}
   </ul>
+{/if}
+{#if editable && addItems.length > 1}
+  {#key rows.length}
+    <Select ariaLabel={$t('scripts.perm.addSelect')} value="" items={addItems} on:change={(e) => e.detail && toggle(e.detail, true)} />
+  {/key}
 {/if}
 
 <style>

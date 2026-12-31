@@ -134,6 +134,16 @@ describe('ScriptEditor header', () => {
     expect((get(contextMenu)?.entries as { label: string }[]).map((e) => e.label)).toEqual(['Export', 'Delete'])
   })
 
+  it('folds permissions, settings, placement and catch-up into a closed Advanced disclosure', () => {
+    const { container } = render(ScriptEditor, { props: { script: manual({ trigger: { type: 'mail.arrived', params: {} } }), catalog: aiCatalog } })
+    const advanced = container.querySelector('details.advanced') as HTMLDetailsElement
+    expect(advanced.open).toBe(false)
+    for (const legend of ['Permissions', 'Mail that came while Pelton was closed', 'Settings', 'Where it shows up']) {
+      expect(within(advanced).getByText(legend)).toBeInTheDocument()
+    }
+    expect(container.querySelector('.group.code')?.closest('details')).toBeNull()
+  })
+
   it('switches the script on from the header', async () => {
     api.setScriptEnabled.mockResolvedValue(manual({ enabled: true }))
     const s = manual({ enabled: false })
