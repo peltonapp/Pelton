@@ -6,6 +6,7 @@
   // approval dialog instead.
   import { createEventDispatcher } from 'svelte'
   import emptyIcon from '@phosphor-icons/core/assets/duotone/lightning-duotone.svg?raw'
+  import logIcon from '@phosphor-icons/core/assets/duotone/list-bullets-duotone.svg?raw'
   import galleryIcon from '@phosphor-icons/core/assets/duotone/squares-four-duotone.svg?raw'
   import EmptyState from '../common/EmptyState.svelte'
   import Ph from '../common/Ph.svelte'
@@ -16,7 +17,9 @@
     catalog,
     galleryOpen,
     libraries,
+    logOpen,
     openGallery,
+    openRunLog,
     scripts,
     selectedLibraryId,
     selectedScriptId,
@@ -100,6 +103,11 @@
       </ul>
     {/if}
   </div>
+  <footer class="foot">
+    <button type="button" class="gallery log" class:active={$logOpen} on:click={() => void openRunLog()}>
+      <Ph svg={logIcon} size={15} />{$t('scripts.log.title')}
+    </button>
+  </footer>
 </section>
 
 <style>
@@ -139,6 +147,14 @@
     overflow-y: auto;
     display: flex;
     flex-direction: column;
+  }
+
+  .foot {
+    border-top: var(--hairline) solid var(--border-default);
+  }
+
+  .gallery.log {
+    border-style: none;
   }
 
   .rows {

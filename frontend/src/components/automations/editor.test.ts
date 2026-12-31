@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/svelte'
+import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { get } from 'svelte/store'
 import type { BlockCond, ScriptCatalog, ScriptRun } from '../../lib/scripting'
@@ -28,6 +28,7 @@ const api = vi.hoisted(() => ({
   updateScriptLibrary: vi.fn(),
   scriptRuns: vi.fn(),
   setScriptEnabled: vi.fn(),
+  clearScriptRuns: vi.fn(),
 }))
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -43,6 +44,7 @@ const { default: ScriptList } = await import('./ScriptList.svelte')
 const { default: LibraryEditor } = await import('./LibraryEditor.svelte')
 const store = await import('../../stores/scripts')
 const { prefs } = await import('../../stores/prefs')
+const { confirmRequest } = await import('../../stores/confirm')
 
 const run: ScriptRun = {
   id: 0, scriptId: 1, scriptName: 'x', trigger: 'manual', dry: true, depth: 0, started: '', durationMs: 1,
@@ -83,6 +85,7 @@ beforeEach(() => {
   store.scripts.set([])
   store.libraries.set([])
   store.testRun.set(null)
+  store.runLog.set([])
   store.selectedScriptId.set(null)
   store.selectedLibraryId.set(null)
   store.galleryOpen.set(false)
@@ -126,6 +129,30 @@ describe('ScriptEditor header', () => {
     render(ScriptEditor, { props: { script: s, catalog: aiCatalog } })
     await userEvent.click(screen.getByRole('switch', { name: 'Switch on Archive invoices' }))
     expect(api.setScriptEnabled).toHaveBeenCalledWith(1, true, [])
+  })
+})
+
+describe('ScriptEditor result section', () => {
+  const manual = scriptFixture({ trigger: { type: 'manual', params: {} }, permissions: [] })
+  const logged = (id: number, scriptId = 1): ScriptRun => ({ ...run, id, scriptId, dry: false, started: '2026-11-17T10:00:00Z' })
+
+  it('lists the five latest runs of this automation and the rest on Show all', async () => {
+    store.runLog.set([1, 2, 3, 4, 5, 6, 7].map((id) => logged(id)).concat([logged(8, 2)]))
+    render(ScriptEditor, { props: { script: manual, catalog: aiCatalog } })
+    const list = () => screen.getByRole('group', { name: 'Result' })
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(5)
+    await userEvent.click(screen.getByRole('button', { name: 'Show all (7)' }))
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(7)
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument()
+  })
+
+  it('clears only the runs of this automation after asking', async () => {
+    api.clearScriptRuns.mockResolvedValue(undefined)
+    store.runLog.set([logged(1)])
+    render(ScriptEditor, { props: { script: manual, catalog: aiCatalog } })
+    await userEvent.click(screen.getByRole('button', { name: 'Clear runs of Archive invoices' }))
+    get(confirmRequest)?.resolve(true)
+    await waitFor(() => expect(api.clearScriptRuns).toHaveBeenCalledWith(1))
   })
 })
 

@@ -55,12 +55,16 @@ describe('RunLog clearing and retention', () => {
     expect(api.clearScriptRuns).not.toHaveBeenCalled()
   })
 
-  it('clears the runs of the selected automation once confirmed', async () => {
-    store.selectedScriptId.set(1)
+  it('clears every run once confirmed', async () => {
     render(RunLog)
-    await userEvent.click(screen.getByRole('button', { name: 'Clear runs of Archive invoices' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all runs' }))
     get(confirmRequest)?.resolve(true)
-    await waitFor(() => expect(api.clearScriptRuns).toHaveBeenCalledWith(1))
+    await waitFor(() => expect(api.clearScriptRuns).toHaveBeenCalledWith(0))
+  })
+
+  it('names the automation of each run', () => {
+    render(RunLog)
+    expect(screen.getByText('Archive invoices')).toBeInTheDocument()
   })
 
   it('puts the saved number of days back when the input is invalid', async () => {

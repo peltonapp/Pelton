@@ -18,6 +18,7 @@
   import PermissionList from './PermissionList.svelte'
   import ScriptFolder from './ScriptFolder.svelte'
   import NetHosts from './NetHosts.svelte'
+  import RunRows from './RunRows.svelte'
   import RunSteps from './RunSteps.svelte'
   import SettingsForm from './SettingsForm.svelte'
   import SettingsSchemaEditor from './SettingsSchemaEditor.svelte'
@@ -47,6 +48,7 @@
   } from '../../lib/scripting'
   import {
     blockProblems,
+    clearRuns,
     convertToLua,
     editorDirty,
     errorPlace,
@@ -79,16 +81,20 @@
   let blockPerms: string[] | null = null
   let testOn: 'sample' | 'open' = 'sample'
   let askModel = false
+  let showAllRuns = false
+  const runsShown = 5
   let checkTimer: ReturnType<typeof setTimeout> | undefined
 
   $: if (script.id !== lastId || script.updatedAt !== lastUpdated) {
     lastId = script.id
     lastUpdated = script.updatedAt
     input = toInput(script)
+    showAllRuns = false
     blockPerms = null
     syntax = ''
   }
   $: dirty = inputsDiffer(input, toInput(script))
+  $: scriptRuns = $runLog.filter((r) => r.scriptId === script.id)
   $: editorDirty.set(dirty)
   $: runNowWhy = !script.enabled ? $t('scripts.runNow.off') : dirty ? $t('scripts.runNow.unsaved') : ''
   $: trigger = catalog.triggers.find((tr) => tr.id === input.trigger.type)
@@ -380,7 +386,7 @@
     </fieldset>
 
     <fieldset class="group">
-      <legend>{$t('scripts.test')}</legend>
+      <legend>{$t('scripts.result')}</legend>
       <p class="hint">{$t('scripts.test.hint')}</p>
       <div class="test-row">
         {#if takesMessage}
@@ -404,6 +410,20 @@
           <p class="error-at">{$t('scripts.error.at').replace('{place}', errorPlace($testRun, $t))}</p>
         {/if}
         <RunSteps steps={$testRun.steps} />
+      {/if}
+      <div class="runs-head">
+        <span class="label">{$t('scripts.runs.latest')}</span>
+        {#if !showAllRuns && scriptRuns.length > runsShown}
+          <button type="button" class="cal-btn" on:click={() => (showAllRuns = true)}>{$t('scripts.runs.showAll').replace('{n}', String(scriptRuns.length))}</button>
+        {/if}
+        {#if scriptRuns.length > 0}
+          <button type="button" class="cal-btn" on:click={() => void clearRuns(script.id, script.name)}>{$t('scripts.log.clearOf').replace('{name}', script.name)}</button>
+        {/if}
+      </div>
+      {#if scriptRuns.length === 0}
+        <p class="hint">{$t('scripts.log.empty')}</p>
+      {:else}
+        <div class="runs"><RunRows runs={showAllRuns ? scriptRuns : scriptRuns.slice(0, runsShown)} /></div>
       {/if}
     </fieldset>
   </div>
@@ -558,6 +578,22 @@
 
   .result.cancelled {
     color: var(--text-secondary);
+  }
+
+  .runs-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .runs-head .label {
+    flex: 1;
+  }
+
+  .runs {
+    margin: 0 calc(-1 * var(--pane-pad));
+    border-top: var(--hairline) solid var(--border-subtle);
   }
 
   .error-at {

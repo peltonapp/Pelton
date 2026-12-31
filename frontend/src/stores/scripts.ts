@@ -211,6 +211,7 @@ function showScript(id: number | null): void {
   if (id !== null) {
     selectedLibraryId.set(null)
     galleryOpen.set(false)
+    logOpen.set(false)
   }
   testRun.set(null)
   void loadRuns().catch((err) => toastError(errorMessage(err)))
@@ -337,6 +338,42 @@ export const selectedLibrary: Readable<ScriptLibrary | null> = derived(
 /** Whether the template gallery is open in the editor pane. */
 export const galleryOpen = writable(false)
 
+/** Whether the run log of every script is open in the editor pane. */
+export const logOpen = writable(false)
+
+/** Opens the run log of every script in the editor pane, after asking about unsaved changes. */
+export async function openRunLog(): Promise<void> {
+  if (!(await confirmLeave())) {
+    return
+  }
+  selectedScriptId.set(null)
+  selectedLibraryId.set(null)
+  galleryOpen.set(false)
+  logOpen.set(true)
+  testRun.set(null)
+  void loadRuns().catch((err) => toastError(errorMessage(err)))
+}
+
+/** Asks, then clears the runs of one script, or of every script with id 0, and reloads the log. */
+export async function clearRuns(scriptId: number, name: string): Promise<void> {
+  const say = get(t)
+  const ok = await askConfirm({
+    title: scriptId === 0 ? say('scripts.log.clearAll.title') : say('scripts.log.clearOf.title').replace('{name}', name),
+    body: say('scripts.log.clear.body'),
+    confirmLabel: say('scripts.log.clear'),
+    danger: true,
+  })
+  if (!ok) {
+    return
+  }
+  try {
+    await api.clearScriptRuns(scriptId)
+    await loadRuns()
+  } catch (err) {
+    toastError(errorMessage(err))
+  }
+}
+
 function replaceLibrary(l: ScriptLibrary): ScriptLibrary {
   libraries.update((list) => [...list.filter((x) => x.id !== l.id), l].sort((a, b) => a.name.localeCompare(b.name)))
   return l
@@ -360,6 +397,7 @@ function showLibrary(id: number | null): void {
   if (id !== null) {
     selectedScriptId.set(null)
     galleryOpen.set(false)
+    logOpen.set(false)
   }
 }
 
@@ -370,6 +408,7 @@ export async function openGallery(): Promise<void> {
   }
   selectedScriptId.set(null)
   selectedLibraryId.set(null)
+  logOpen.set(false)
   galleryOpen.set(true)
 }
 

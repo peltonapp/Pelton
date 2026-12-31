@@ -142,6 +142,17 @@ describe('leaving an editor with unsaved changes', () => {
     expect(get(store.editorDirty)).toBe(false)
   })
 
+  it('opens the run log of every script and closes it again when a script opens', async () => {
+    store.scripts.set([script({ id: 1 })])
+    store.selectedScriptId.set(1)
+    await store.openRunLog()
+    expect(get(store.logOpen)).toBe(true)
+    expect(get(store.selectedScriptId)).toBeNull()
+    expect(api.scriptRuns).toHaveBeenLastCalledWith(0, store.runLogLimit)
+    await store.selectScript(1)
+    expect(get(store.logOpen)).toBe(false)
+  })
+
   it('opens without asking when nothing is unsaved', async () => {
     store.scripts.set([script({ id: 1 })])
     store.editorDirty.set(false)

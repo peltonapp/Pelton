@@ -1,8 +1,8 @@
 <script lang="ts">
-  // the Automations space: scripts and libraries on the left, the open script,
-  // library or the template gallery in the middle and the run log on the
-  // right. a script file dropped on it opens the import dialog; "new"
-  // (compose) makes a script.
+  // the Automations space: the list on the left, and beside it the open
+  // automation, library, template gallery or the run log of every script.
+  // a script file dropped on it opens the import dialog; "new" (compose)
+  // asks which kind of automation to make.
   import { onDestroy, onMount } from 'svelte'
   import pickIcon from '@phosphor-icons/core/assets/duotone/cursor-click-duotone.svg?raw'
   import errorIcon from '@phosphor-icons/core/assets/duotone/warning-circle-duotone.svg?raw'
@@ -30,6 +30,7 @@
     libraries,
     libraryReview,
     loadCatalog,
+    logOpen,
     loadLibraries,
     loadRuns,
     loadScripts,
@@ -39,14 +40,11 @@
   } from '../../stores/scripts'
   import { errorMessage, toastError } from '../../stores/toast'
 
-  let width = 0
-  let narrowAt = 0
   let failed = ''
   let stopActions: (() => void) | null = null
   let space: HTMLElement | undefined
 
   onMount(async () => {
-    narrowAt = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--automation-narrow')) || 0
     stopActions = registerSpaceActions('automations', { compose: askNew }, { compose: 'scripts.new' })
     await load()
   })
@@ -113,7 +111,7 @@
   }
 </script>
 
-<section class="space" class:narrow={width > 0 && width < narrowAt} aria-label={$t('space.automations')} data-file-drop-target="automations" bind:clientWidth={width} bind:this={space}>
+<section class="space" aria-label={$t('space.automations')} data-file-drop-target="automations" bind:this={space}>
   {#if failed}
     <EmptyState kind="error" icon={errorIcon} title={$t('scripts.unavailable')} detail={failed} actionLabel={$t('common.errorState.retry')} onAction={() => void load()} />
   {:else if !$catalog}
@@ -127,12 +125,13 @@
         <LibraryEditor library={$selectedLibrary} catalog={$catalog} />
       {:else if $galleryOpen}
         <TemplateGallery catalog={$catalog} />
+      {:else if $logOpen}
+        <RunLog />
       {:else}
         <div class="placeholder">
           <EmptyState icon={pickIcon} title={$t('scripts.pick.title')} detail={$t('scripts.pick.detail')} />
         </div>
       {/if}
-      <RunLog />
     </div>
     {#if $approvalFor}
       <ApproveDialog script={$approvalFor} catalog={$catalog} on:close={() => approvalFor.set(null)} on:approve={() => void approve()} />
@@ -156,16 +155,8 @@
   .panes {
     flex: 1;
     display: grid;
-    grid-template-columns: var(--automation-list-width) minmax(0, 1fr) var(--automation-log-width);
-    min-height: 0;
-  }
-
-  .narrow .panes {
     grid-template-columns: var(--automation-list-width) minmax(0, 1fr);
-  }
-
-  .narrow .panes > :global(:last-child) {
-    display: none;
+    min-height: 0;
   }
 
   .placeholder {
