@@ -2,7 +2,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { get } from 'svelte/store'
-import { catalogFixture, scriptFixture } from '../../test/scriptfixtures'
+import { blockCatalog, catalogFixture, scriptFixture } from '../../test/scriptfixtures'
+
+// jsdom has no ResizeObserver, which the block editor's bind:clientWidth uses.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
 
 const api = vi.hoisted(() => ({
   setScriptEnabled: vi.fn(),
@@ -49,11 +56,14 @@ beforeEach(() => {
 })
 
 describe('ScriptList', () => {
-  it('shows the empty state with both kinds of new script', () => {
-    render(ScriptList)
-    expect(screen.getByText('No scripts yet')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'New block script' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'New Lua script' })).toBeInTheDocument()
+  it('shows the empty state with a new automation and a template way in', async () => {
+    const asked: number[] = []
+    render(ScriptList, { events: { new: () => asked.push(1) } })
+    expect(screen.getByText('No automations yet')).toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('button', { name: 'New automation' })[1])
+    expect(asked).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Start from a template' }))
+    expect(get(store.galleryOpen)).toBe(true)
   })
 
   it('lists scripts with their trigger and origin, and opens one', async () => {
@@ -64,6 +74,38 @@ describe('ScriptList', () => {
     expect(within(row).getByText(/Mail arrives/)).toBeInTheDocument()
     await userEvent.click(row)
     expect(get(store.selectedScriptId)).toBe(2)
+  })
+
+  it('filters the rows by name without regard to case', async () => {
+    store.scripts.set([scriptFixture({ id: 1, name: 'Archive invoices' }), scriptFixture({ id: 2, name: 'Newsletter rules' })])
+    render(ScriptList)
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Filter automations' }), 'NEWS')
+    expect(screen.queryByRole('button', { name: /Archive invoices/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Newsletter rules/ })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Filter automations' }), 'zzz')
+    expect(screen.getByText('No automation matches.')).toBeInTheDocument()
+  })
+
+  it('shows when each ran and flags a failed last run', () => {
+    store.scripts.set([
+      scriptFixture({ id: 1, name: 'Broken', lastRunAt: new Date().toISOString() }),
+      scriptFixture({ id: 2, name: 'Fine', lastRunAt: new Date().toISOString() }),
+      scriptFixture({ id: 3, name: 'Idle', lastRunAt: '' }),
+    ])
+    store.lastRunStatus.set({ 1: 'error', 2: 'ok' })
+    render(ScriptList)
+    expect(within(screen.getByRole('button', { name: /Broken/ })).getByRole('img', { name: 'The last run failed' })).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Fine/ })).queryByRole('img')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Idle/ })).getByText('Never run')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Fine/ })).getByText('Ran just now')).toBeInTheDocument()
+  })
+
+  it('folds the libraries into one disclosure with their count', () => {
+    store.libraries.set([{ id: 1, name: 'helpers', description: '', source: '', origin: 'user', createdAt: '', updatedAt: '' }])
+    store.scripts.set([scriptFixture()])
+    const { container } = render(ScriptList)
+    expect(screen.getByText('Libraries (1)')).toBeInTheDocument()
+    expect((container.querySelector('details.libraries') as HTMLDetailsElement).open).toBe(false)
   })
 
   it('asks for approval when switching on a script with unapproved permissions', async () => {
@@ -90,8 +132,19 @@ describe('PermissionList', () => {
       events: { change: (e: CustomEvent<string[]>) => changes.push(e.detail) },
     })
     expect(screen.getByRole('checkbox', { name: /Read mail/ })).toBeDisabled()
-    await userEvent.click(screen.getByRole('checkbox', { name: /Send mail/ }))
+    expect(screen.queryByRole('checkbox', { name: /Send mail/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('combobox', { name: 'Add permission' }))
+    await userEvent.click(screen.getByRole('option', { name: /Send mail/ }))
     expect(changes).toEqual([['mail.read', 'mail.send']])
+  })
+
+  it('lists only the declared and needed permissions, and offers the rest to add', () => {
+    render(PermissionList, { props: { catalog: catalogFixture, declared: ['mail.read'], needed: ['mail.send'], editable: true } })
+    expect(screen.getAllByRole('checkbox')).toHaveLength(2)
+    expect(screen.getByRole('checkbox', { name: /Send mail/ })).not.toBeChecked()
+    expect(screen.getByRole('checkbox', { name: /Read mail/ })).toBeChecked()
+    expect(catalogFixture.permissions).toHaveLength(3)
+    expect(screen.getByRole('combobox', { name: 'Add permission' })).toBeInTheDocument()
   })
 })
 
@@ -154,12 +207,11 @@ describe('ScriptEditor', () => {
     expect(api.updateScript).toHaveBeenCalledWith(1, expect.objectContaining({ name: 'Renamed' }))
   })
 
-  it('shows a block script as its mount point and the generated Lua', async () => {
-    const s = scriptFixture({ kind: 'blocks', source: '', permissions: ['mail.read'], blocks: '{"version":1,"blocks":[{"id":"a","kind":"action","type":"mail.flag"}]}' })
-    const { container } = render(ScriptEditor, { props: { script: s, catalog: catalogFixture } })
-    expect(container.querySelector('[data-block-editor-mount]')).not.toBeNull()
+  it('shows the block editor for a block script and what its blocks need', async () => {
+    const s = scriptFixture({ kind: 'blocks', source: '', permissions: ['mail.read'], blocks: '{"version":1,"blocks":[{"id":"a","kind":"action","type":"mail.move"}]}' })
+    render(ScriptEditor, { props: { script: s, catalog: blockCatalog } })
+    expect(screen.getByRole('toolbar')).toBeInTheDocument()
     expect(await screen.findByText(/The blocks also need: mail.modify/)).toBeInTheDocument()
-    expect(api.compileScriptBlocks).toHaveBeenCalledWith('{"version":1,"blocks":[{"id":"a","kind":"action","type":"mail.flag"}]}', 'mail.arrived')
   })
 
   it('runs a test and shows its steps', async () => {

@@ -7,7 +7,6 @@
 // keeps the tree in a script input's `blocks`, and calls `compileBlocks` to
 // show the generated Lua.
 
-import type { ComponentType } from 'svelte'
 import { derived, get, writable, type Readable } from 'svelte/store'
 import * as api from '../lib/api'
 import {
@@ -33,6 +32,7 @@ import {
   type PlacedItem,
   type PlacedScript,
   type PlacementConfig,
+  type RunStatus,
   type Script,
   type ScriptAsk,
   type ScriptCatalog,
@@ -46,6 +46,7 @@ import {
   type ScriptResult,
   type ScriptRun,
 } from '../lib/scripting'
+import { askConfirm } from './confirm'
 import { messageKeys, offerUndo, newestHistoryId, recordHistory } from './undohistory'
 import { errorMessage, push, toastError, toastInfo, toastSuccess } from './toast'
 
@@ -99,15 +100,6 @@ export const approvalFor = writable<Script | null>(null)
 
 /** Whether the scripts have been loaded once. */
 export const scriptsLoaded = writable(false)
-
-/**
- * The block editor's mount point. The editor pane of a block script renders
- * this component when one is set, with the props `tree` (BlockTree),
- * `catalog` (ScriptCatalog) and `trigger` (the trigger id), and listens for
- * its `change` event carrying the new BlockTree. Until a block editor sets
- * it, the pane shows the compiled Lua only.
- */
-export const blockEditor = writable<ComponentType | null>(null)
 
 function replace(s: Script): Script {
   scripts.update((list) => {
@@ -186,17 +178,61 @@ export async function loadCatalog(): Promise<ScriptCatalog> {
   return c
 }
 
-/** Loads the run log of the selected script, or of all of them with none selected. */
-export async function loadRuns(): Promise<void> {
-  runLog.set(await api.scriptRuns(get(selectedScriptId) ?? 0, runLogLimit))
+/** How each script's latest logged run ended, by script id, for the list. */
+export const lastRunStatus = writable<Record<number, RunStatus>>({})
+
+/** Whether a run ended in a failure rather than finishing, stopping or being cancelled. */
+export function failedRun(status: RunStatus | undefined): boolean {
+  return status === 'error' || status === 'denied' || status === 'timeout' || status === 'limit'
 }
 
-/** Opens a script in the editor and its runs in the log. */
-export function selectScript(id: number | null): void {
+function noteStatuses(runs: ScriptRun[]): void {
+  const latest: Record<number, RunStatus> = {}
+  for (const r of runs) {
+    if (!r.dry && r.status !== 'skipped' && !(r.scriptId in latest)) {
+      latest[r.scriptId] = r.status
+    }
+  }
+  lastRunStatus.update((m) => ({ ...m, ...latest }))
+}
+
+/** Loads the run log of the selected script, or of all of them with none selected. */
+export async function loadRuns(): Promise<void> {
+  const runs = await api.scriptRuns(get(selectedScriptId) ?? 0, runLogLimit)
+  runLog.set(runs)
+  noteStatuses(runs)
+}
+
+/** Whether the open script or library editor holds changes that are not saved. */
+export const editorDirty = writable(false)
+
+/** Resolves true when nothing unsaved is open, or when the user agrees to discard it. */
+export async function confirmLeave(): Promise<boolean> {
+  if (!get(editorDirty)) {
+    return true
+  }
+  const say = get(t)
+  const ok = await askConfirm({ title: say('scripts.discard.title'), body: say('scripts.discard.body'), confirmLabel: say('scripts.discard.confirm') })
+  if (ok) {
+    editorDirty.set(false)
+  }
+  return ok
+}
+
+/** Opens a script in the editor, after asking about unsaved changes, and its runs in the log. */
+export async function selectScript(id: number | null): Promise<void> {
+  if (get(selectedScriptId) !== id && !(await confirmLeave())) {
+    return
+  }
+  showScript(id)
+}
+
+function showScript(id: number | null): void {
   selectedScriptId.set(id)
   if (id !== null) {
     selectedLibraryId.set(null)
     galleryOpen.set(false)
+    logOpen.set(false)
   }
   testRun.set(null)
   void loadRuns().catch((err) => toastError(errorMessage(err)))
@@ -205,7 +241,7 @@ export function selectScript(id: number | null): void {
 /** Stores a new script and opens it. */
 export async function createScript(input: ScriptInput): Promise<Script> {
   const s = replace(await api.createScript(input))
-  selectScript(s.id)
+  showScript(s.id)
   return s
 }
 
@@ -219,7 +255,7 @@ export async function removeScript(id: number): Promise<void> {
   await api.deleteScript(id)
   scripts.update((list) => list.filter((s) => s.id !== id))
   if (get(selectedScriptId) === id) {
-    selectScript(null)
+    showScript(null)
   }
 }
 
@@ -237,6 +273,15 @@ export async function setEnabled(s: Script, enabled: boolean): Promise<void> {
     return
   }
   replace(await api.setScriptEnabled(s.id, enabled, []))
+}
+
+/** Switches a script on or off as the on/off switches do, reporting a refusal as a toast. */
+export async function switchScript(s: Script, on: boolean): Promise<void> {
+  try {
+    await setEnabled(s, on)
+  } catch (err) {
+    toastError(errorMessage(err))
+  }
 }
 
 /** How many problems the block editor finds in a block script, 0 for a Lua script or before the registry loaded. */
@@ -314,6 +359,43 @@ export const selectedLibrary: Readable<ScriptLibrary | null> = derived(
 /** Whether the template gallery is open in the editor pane. */
 export const galleryOpen = writable(false)
 
+/** Whether the run log of every script is open in the editor pane. */
+export const logOpen = writable(false)
+
+/** Opens the run log of every script in the editor pane, after asking about unsaved changes. */
+export async function openRunLog(): Promise<void> {
+  if (!(await confirmLeave())) {
+    return
+  }
+  selectedScriptId.set(null)
+  selectedLibraryId.set(null)
+  galleryOpen.set(false)
+  logOpen.set(true)
+  testRun.set(null)
+  void loadRuns().catch((err) => toastError(errorMessage(err)))
+}
+
+/** Asks, then clears the runs of one script, or of every script with id 0, and reloads the log. */
+export async function clearRuns(scriptId: number, name: string): Promise<void> {
+  const say = get(t)
+  const ok = await askConfirm({
+    title: scriptId === 0 ? say('scripts.log.clearAll.title') : say('scripts.log.clearOf.title').replace('{name}', name),
+    body: say('scripts.log.clear.body'),
+    confirmLabel: say('scripts.log.clear'),
+    danger: true,
+  })
+  if (!ok) {
+    return
+  }
+  try {
+    await api.clearScriptRuns(scriptId)
+    lastRunStatus.update((m) => (scriptId === 0 ? {} : Object.fromEntries(Object.entries(m).filter(([id]) => Number(id) !== scriptId))))
+    await loadRuns()
+  } catch (err) {
+    toastError(errorMessage(err))
+  }
+}
+
 function replaceLibrary(l: ScriptLibrary): ScriptLibrary {
   libraries.update((list) => [...list.filter((x) => x.id !== l.id), l].sort((a, b) => a.name.localeCompare(b.name)))
   return l
@@ -324,19 +406,31 @@ export async function loadLibraries(): Promise<void> {
   libraries.set(await api.listScriptLibraries())
 }
 
-/** Opens a library in the editor, or closes it with null. */
-export function selectLibrary(id: number | null): void {
+/** Opens a library in the editor, after asking about unsaved changes, or closes it with null. */
+export async function selectLibrary(id: number | null): Promise<void> {
+  if (get(selectedLibraryId) !== id && !(await confirmLeave())) {
+    return
+  }
+  showLibrary(id)
+}
+
+function showLibrary(id: number | null): void {
   selectedLibraryId.set(id)
   if (id !== null) {
     selectedScriptId.set(null)
     galleryOpen.set(false)
+    logOpen.set(false)
   }
 }
 
-/** Opens the template gallery in the editor pane. */
-export function openGallery(): void {
+/** Opens the template gallery in the editor pane, after asking about unsaved changes. */
+export async function openGallery(): Promise<void> {
+  if (!(await confirmLeave())) {
+    return
+  }
   selectedScriptId.set(null)
   selectedLibraryId.set(null)
+  logOpen.set(false)
   galleryOpen.set(true)
 }
 
@@ -361,7 +455,7 @@ async function afterLibraryChange(library: string, switchedOff: ScriptRef[]): Pr
 export async function createLibrary(input: ScriptLibraryInput): Promise<ScriptLibrary> {
   const saved = await api.createScriptLibrary(input)
   const l = replaceLibrary(saved.library)
-  selectLibrary(l.id)
+  showLibrary(l.id)
   await afterLibraryChange(l.name, saved.switchedOff)
   return l
 }
@@ -401,7 +495,7 @@ export async function exportLibrary(id: number): Promise<void> {
 export async function useTemplate(id: string): Promise<Script> {
   const s = replace(await api.useScriptTemplate(id))
   galleryOpen.set(false)
-  selectScript(s.id)
+  showScript(s.id)
   toastSuccess(get(t)('scripts.gallery.created').replace('{name}', s.name))
   return s
 }
@@ -452,6 +546,9 @@ export async function previewImport(path: string): Promise<void> {
 
 /** Asks for a script file and opens the import dialog on it. */
 export async function pickImport(): Promise<void> {
+  if (!(await confirmLeave())) {
+    return
+  }
   const path = await api.pickScriptFile()
   if (path) {
     await previewImport(path)
@@ -468,14 +565,14 @@ export async function confirmImport(): Promise<Script | null> {
     const saved = await api.importScriptLibrary(file.text)
     const l = replaceLibrary(saved.library)
     importPreview.set(null)
-    selectLibrary(l.id)
+    showLibrary(l.id)
     toastSuccess(get(t)('scripts.toast.imported').replace('{name}', l.name))
     await afterLibraryChange(l.name, saved.switchedOff)
     return null
   }
   const s = replace(await api.importScript(file.text))
   importPreview.set(null)
-  selectScript(s.id)
+  showScript(s.id)
   toastSuccess(get(t)('scripts.toast.imported').replace('{name}', s.name))
   return s
 }
@@ -532,6 +629,9 @@ export function startScriptEvents(): Unsubscribe {
         return
       }
       recordRun(run)
+      if (run.status !== 'skipped' && run.status !== 'running') {
+        lastRunStatus.update((m) => ({ ...m, [run.scriptId]: run.status }))
+      }
       if (inView(run)) {
         runLog.update((list) => [run, ...list.filter((r) => r.id !== run.id)].slice(0, runLogLimit))
       }

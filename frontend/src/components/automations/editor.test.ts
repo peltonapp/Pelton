@@ -1,10 +1,17 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen, within } from '@testing-library/svelte'
+import { render, screen, waitFor, within } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { get } from 'svelte/store'
 import type { BlockCond, ScriptCatalog, ScriptRun } from '../../lib/scripting'
 import { needs, permissionMet } from '../../lib/scripting'
 import { blockCatalog, catalogFixture, scriptFixture } from '../../test/scriptfixtures'
+
+// jsdom has no ResizeObserver, which the block editor's bind:clientWidth uses.
+globalThis.ResizeObserver ??= class {
+  observe(): void {}
+  unobserve(): void {}
+  disconnect(): void {}
+}
 import { expectAccessible } from '../../test/a11y'
 import { expectAxeClean } from '../../test/axe'
 import { onTestedMessage, testableOnMail } from './blocks/matchcond'
@@ -20,6 +27,8 @@ const api = vi.hoisted(() => ({
   testScriptMatch: vi.fn(),
   updateScriptLibrary: vi.fn(),
   scriptRuns: vi.fn(),
+  setScriptEnabled: vi.fn(),
+  clearScriptRuns: vi.fn(),
 }))
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -35,6 +44,8 @@ const { default: ScriptList } = await import('./ScriptList.svelte')
 const { default: LibraryEditor } = await import('./LibraryEditor.svelte')
 const store = await import('../../stores/scripts')
 const { prefs } = await import('../../stores/prefs')
+const { confirmRequest } = await import('../../stores/confirm')
+const { contextMenu } = await import('../../stores/contextmenu')
 
 const run: ScriptRun = {
   id: 0, scriptId: 1, scriptName: 'x', trigger: 'manual', dry: true, depth: 0, started: '', durationMs: 1,
@@ -44,6 +55,7 @@ const run: ScriptRun = {
 
 const aiCatalog: ScriptCatalog = {
   ...catalogFixture,
+  actions: [{ id: 'ai.draft_reply', labelKey: '', label: 'Draft a reply', descKey: '', category: 'ai', permissions: ['ai', 'mail.compose'], params: [], lua: 'ai.draft()' }],
   permissions: [
     ...catalogFixture.permissions,
     { id: 'ai', labelKey: '', label: 'Send to an AI service', descKey: '', category: 'ai', risk: 'high' },
@@ -74,6 +86,7 @@ beforeEach(() => {
   store.scripts.set([])
   store.libraries.set([])
   store.testRun.set(null)
+  store.runLog.set([])
   store.selectedScriptId.set(null)
   store.selectedLibraryId.set(null)
   store.galleryOpen.set(false)
@@ -88,6 +101,80 @@ describe('permissions', () => {
     expect(permissionMet('net:a.org', ['net'])).toBe(false)
     expect(needs({ permission: 'a', permissions: ['a', 'b'] })).toEqual(['a', 'b'])
     expect(needs({ permission: 'a' })).toEqual(['a'])
+  })
+})
+
+describe('ScriptEditor header', () => {
+  const manual = (over = {}) => scriptFixture({ trigger: { type: 'manual', params: {} }, permissions: [], approved: [], ...over })
+
+  it('shows Run now disabled with the reason while the script is off', () => {
+    render(ScriptEditor, { props: { script: manual({ enabled: false }), catalog: aiCatalog } })
+    const button = screen.getByRole('button', { name: 'Run now' })
+    expect(button).toBeDisabled()
+    expect(button.parentElement).toHaveAttribute('title', 'Switch the automation on to run it')
+  })
+
+  it('enables Run now for a script that is on and saved, and explains it once edited', async () => {
+    render(ScriptEditor, { props: { script: manual({ enabled: true }), catalog: aiCatalog } })
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'x')
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Run now' }).parentElement).toHaveAttribute('title', 'Save your changes before running it')
+    expect(screen.getByText('Unsaved')).toBeInTheDocument()
+  })
+
+  it('keeps Export and Delete under the more menu, after Test, Run now and Save', async () => {
+    render(ScriptEditor, { props: { script: manual({ enabled: true }), catalog: aiCatalog } })
+    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim())
+    const order = ['Run a test', 'Run now', 'Save', 'More actions'].map((n) => names.indexOf(n))
+    expect(order.every((i) => i >= 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    expect((get(contextMenu)?.entries as { label: string }[]).map((e) => e.label)).toEqual(['Export', 'Delete'])
+  })
+
+  it('folds permissions, settings, placement and catch-up into a closed Advanced disclosure', () => {
+    const { container } = render(ScriptEditor, { props: { script: manual({ trigger: { type: 'mail.arrived', params: {} } }), catalog: aiCatalog } })
+    const advanced = container.querySelector('details.advanced') as HTMLDetailsElement
+    expect(advanced.open).toBe(false)
+    for (const legend of ['Permissions', 'Mail that came while Pelton was closed', 'Settings', 'Where it shows up']) {
+      expect(within(advanced).getByText(legend)).toBeInTheDocument()
+    }
+    expect(container.querySelector('.group.code')?.closest('details')).toBeNull()
+  })
+
+  it('switches the script on from the header', async () => {
+    api.setScriptEnabled.mockResolvedValue(manual({ enabled: true }))
+    const s = manual({ enabled: false })
+    store.scripts.set([s])
+    render(ScriptEditor, { props: { script: s, catalog: aiCatalog } })
+    await userEvent.click(screen.getByRole('switch', { name: 'Switch on Archive invoices' }))
+    expect(api.setScriptEnabled).toHaveBeenCalledWith(1, true, [])
+  })
+})
+
+describe('ScriptEditor result section', () => {
+  const manual = scriptFixture({ trigger: { type: 'manual', params: {} }, permissions: [] })
+  const logged = (id: number, scriptId = 1): ScriptRun => ({ ...run, id, scriptId, dry: false, started: '2026-11-17T10:00:00Z' })
+
+  it('lists the five latest runs of this automation and the rest on Show all', async () => {
+    store.runLog.set([1, 2, 3, 4, 5, 6, 7].map((id) => logged(id)).concat([logged(8, 2)]))
+    render(ScriptEditor, { props: { script: manual, catalog: aiCatalog } })
+    const list = () => screen.getByRole('group', { name: 'Result' })
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(5)
+    await userEvent.click(screen.getByRole('button', { name: 'Show all (7)' }))
+    expect(within(list()).getAllByRole('listitem')).toHaveLength(7)
+    expect(screen.queryByRole('button', { name: /Show all/ })).not.toBeInTheDocument()
+  })
+
+  it('clears only the runs of this automation after asking', async () => {
+    api.clearScriptRuns.mockResolvedValue(undefined)
+    store.runLog.set([logged(1)])
+    render(ScriptEditor, { props: { script: manual, catalog: aiCatalog } })
+    await userEvent.click(screen.getByRole('button', { name: 'Clear runs of Archive invoices' }))
+    get(confirmRequest)?.resolve(true)
+    await waitFor(() => expect(api.clearScriptRuns).toHaveBeenCalledWith(1))
   })
 })
 

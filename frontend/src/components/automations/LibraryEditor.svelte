@@ -9,7 +9,7 @@
   import { t } from '../../lib/i18n'
   import { checkScriptLua } from '../../lib/api'
   import type { ScriptCatalog, ScriptLibrary, ScriptLibraryInput, ScriptRef } from '../../lib/scripting'
-  import { exportLibrary, libraries, libraryImpact, removeLibrary, runLog, saveLibrary, testRun } from '../../stores/scripts'
+  import { editorDirty, exportLibrary, libraries, libraryImpact, removeLibrary, runLog, saveLibrary, testRun } from '../../stores/scripts'
   import { askConfirm } from '../../stores/confirm'
   import { errorMessage, toastError, toastSuccess } from '../../stores/toast'
   import { syntaxErrorLine } from './lua/assist'
@@ -39,6 +39,7 @@
     syntax = ''
   }
   $: dirty = JSON.stringify(input) !== JSON.stringify(fromLibrary(library))
+  $: editorDirty.set(dirty)
   $: nameOk = /^[a-z][a-z0-9_]{0,63}$/.test(input.name)
   $: scheduleCheck(input.source)
   $: assist = {
@@ -61,7 +62,10 @@
     }, 400)
   }
 
-  onDestroy(() => clearTimeout(timer))
+  onDestroy(() => {
+    clearTimeout(timer)
+    editorDirty.set(false)
+  })
 
   function impactText(affected: ScriptRef[]): string {
     return $t(affected.length === 1 ? 'scripts.library.impact.body.one' : 'scripts.library.impact.body')
@@ -114,6 +118,7 @@
     <div class="actions">
       <button type="button" class="cal-btn" on:click={() => void exportLibrary(library.id).catch((err) => toastError(errorMessage(err)))}>{$t('scripts.export')}</button>
       <button type="button" class="cal-btn danger" on:click={() => void remove()}>{$t('scripts.delete')}</button>
+      {#if dirty}<span class="unsaved">{$t('scripts.unsaved')}</span>{/if}
       <button type="button" class="cal-btn primary" disabled={busy || !dirty || !nameOk} on:click={() => void save()}>{$t('scripts.save')}</button>
     </div>
   </header>
@@ -160,6 +165,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-1);
+  }
+
+  .unsaved {
+    align-self: center;
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
   }
 
   .scroll {

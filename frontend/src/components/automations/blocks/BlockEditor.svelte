@@ -77,8 +77,10 @@
   let narrowAt = 0
   let showLua = false
   let showPalette = true
+  let paletteOpen = false
   let insert: { anchor: HTMLElement; target: InsertTarget } | null = null
   let canvasEl: HTMLDivElement
+  let panelEl: HTMLDivElement | undefined
   let emptyEl: HTMLDivElement
   let moved = ''
   let lastPerms = ''
@@ -100,6 +102,9 @@
   $: scopeCtx.set({ catalog, trigger, settings })
   $: items = paletteItems(catalog, trigger, $t)
   $: narrow = width > 0 && narrowAt > 0 && width < narrowAt
+  $: if ($dragging) {
+    paletteOpen = false
+  }
   $: perms = neededPermissions(current, catalog, trigger)
   $: if (perms.join(',') !== lastPerms) {
     lastPerms = perms.join(',')
@@ -207,7 +212,22 @@
     return !!e && (e.tagName === 'INPUT' || e.tagName === 'TEXTAREA' || e.isContentEditable)
   }
 
+  function togglePalette(): void {
+    if (narrow) {
+      paletteOpen = !paletteOpen
+      void tick().then(() => panelEl?.querySelector('input')?.focus())
+    } else {
+      showPalette = !showPalette
+    }
+  }
+
   function onEditorKey(e: KeyboardEvent): void {
+    if (e.key === 'Escape' && narrow && paletteOpen) {
+      e.preventDefault()
+      e.stopPropagation()
+      paletteOpen = false
+      return
+    }
     const mod = e.metaKey || e.ctrlKey
     if (!mod || isEditable(e.target)) {
       return
@@ -407,6 +427,7 @@
   function addFromPalette(item: PaletteItem): void {
     if (!suppressClick) {
       insertAt(caret(), item)
+      paletteOpen = false
     }
   }
 
@@ -464,7 +485,7 @@
         {/if}
       {/if}
     </div>
-    <button type="button" class="icon-btn" class:on={showPalette} hidden={narrow} aria-pressed={showPalette} aria-label={$t('scripts.blocks.palette')} title={$t('scripts.blocks.palette')} on:click={() => (showPalette = !showPalette)}>
+    <button type="button" class="icon-btn" class:on={narrow ? paletteOpen : showPalette} aria-pressed={narrow ? paletteOpen : showPalette} aria-label={$t('scripts.blocks.palette')} title={$t('scripts.blocks.palette')} on:click={togglePalette}>
       <Ph svg={paletteIcon} size={15} />
     </button>
     <button type="button" class="icon-btn text" class:on={showLua} aria-pressed={showLua} on:click={() => (showLua = !showLua)}>
@@ -511,6 +532,11 @@
   <div class="body">
     {#if showPalette && !narrow}
       <Palette {items} on:add={(e) => addFromPalette(e.detail)} />
+    {/if}
+    {#if narrow && paletteOpen}
+      <div class="palette-panel" bind:this={panelEl}>
+        <Palette {items} on:add={(e) => addFromPalette(e.detail)} />
+      </div>
     {/if}
     <div class="canvas" bind:this={canvasEl} aria-label={$t('scripts.blocks')} role="region">
       {#if current.blocks.length === 0}
@@ -585,10 +611,6 @@
     color: var(--text-secondary);
     font-size: var(--fz-label);
     cursor: var(--cursor-action);
-  }
-
-  .icon-btn[hidden] {
-    display: none;
   }
 
   .icon-btn:hover:not(:disabled) {
@@ -698,6 +720,7 @@
   }
 
   .body {
+    position: relative;
     display: grid;
     grid-template-columns: var(--block-palette-width) minmax(0, 1fr);
     gap: var(--space-4);
@@ -726,6 +749,22 @@
     top: 0;
     align-self: start;
     max-height: calc(var(--control-height) * 18);
+  }
+
+  .palette-panel {
+    position: absolute;
+    z-index: 2;
+    inset-block-start: 0;
+    inset-inline-start: 0;
+    display: flex;
+    flex-direction: column;
+    width: var(--block-palette-width);
+    max-height: calc(var(--control-height) * 18);
+    padding: var(--space-2);
+    border: var(--hairline) solid var(--border-default);
+    border-radius: var(--radius-control);
+    background: var(--surface-overlay);
+    box-shadow: var(--shadow-overlay);
   }
 
   .canvas {

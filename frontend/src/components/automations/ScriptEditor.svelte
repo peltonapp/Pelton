@@ -3,14 +3,13 @@
   // code, permissions and run options, with saving, a test run that changes
   // nothing, running it now, export and delete. a Lua script is edited as
   // source with completion, docs, error marks, the API reference and the
-  // match tester; a block script shows the block editor (mounted from the
-  // store, see blockEditor) above the Lua its blocks compile to, read only.
-  // a script that uses AI picks its providers here and can test asking the
+  // match tester; a block script shows the block editor. a script that uses AI picks its providers here and can test asking the
   // model.
   import { onDestroy, tick } from 'svelte'
+  import { IconDots } from '@tabler/icons-svelte'
   import Select from '../common/Select.svelte'
   import ToggleSwitch from '../common/ToggleSwitch.svelte'
-  import LuaEditor from './LuaEditor.svelte'
+  import BlockEditor from './blocks/BlockEditor.svelte'
   import Live from './Live.svelte'
   import LuaWorkbench from './LuaWorkbench.svelte'
   import AiAccess from '../ai/AiAccess.svelte'
@@ -20,6 +19,7 @@
   import PermissionList from './PermissionList.svelte'
   import ScriptFolder from './ScriptFolder.svelte'
   import NetHosts from './NetHosts.svelte'
+  import RunRows from './RunRows.svelte'
   import RunSteps from './RunSteps.svelte'
   import SettingsForm from './SettingsForm.svelte'
   import SettingsSchemaEditor from './SettingsSchemaEditor.svelte'
@@ -43,16 +43,15 @@
     triggerTakesMessage,
     withTriggerPermission,
     type BlockTree,
-    type CompileResult,
     type Script,
     type ScriptCatalog,
     type ScriptInput,
   } from '../../lib/scripting'
   import {
-    blockEditor,
     blockProblems,
-    compileBlocks,
+    clearRuns,
     convertToLua,
+    editorDirty,
     errorPlace,
     exportToFile,
     libraries,
@@ -62,9 +61,11 @@
     runTest,
     saveScript,
     setAllowUnasked,
+    switchScript,
     testRun,
   } from '../../stores/scripts'
   import { askConfirm } from '../../stores/confirm'
+  import { openContextMenu } from '../../stores/contextmenu'
   import { visibleMessageId } from '../../stores/tabs'
   import { errorMessage, toastError, toastInfo, toastSuccess } from '../../stores/toast'
   import '../../theme/controls.css'
@@ -79,33 +80,34 @@
   let lastUpdated = script.updatedAt
   let busy = false
   let syntax = ''
-  let compiled: CompileResult | null = null
   let blockPerms: string[] | null = null
   let testOn: 'sample' | 'open' = 'sample'
   let askModel = false
+  let showAllRuns = false
+  let advancedOpen = false
+  const runsShown = 5
   let checkTimer: ReturnType<typeof setTimeout> | undefined
 
   $: if (script.id !== lastId || script.updatedAt !== lastUpdated) {
     lastId = script.id
     lastUpdated = script.updatedAt
     input = toInput(script)
-    compiled = null
+    showAllRuns = false
     blockPerms = null
     syntax = ''
   }
   $: dirty = inputsDiffer(input, toInput(script))
+  $: scriptRuns = $runLog.filter((r) => r.scriptId === script.id)
+  $: editorDirty.set(dirty)
+  $: runNowWhy = !script.enabled ? $t('scripts.runNow.off') : dirty ? $t('scripts.runNow.unsaved') : ''
   $: trigger = catalog.triggers.find((tr) => tr.id === input.trigger.type)
   $: triggerItems = groupTriggers(catalog)
   $: tree = input.kind === 'blocks' ? parseTree(input.blocks) : null
-  $: if (tree && !$blockEditor) {
-    void recompile(tree, input.trigger.type)
-  }
   $: if (input.kind === 'lua') {
     scheduleCheck(input.source)
   }
   $: testText = $testRun ? `${$t(`scripts.status.${$testRun.status}`)}${$testRun.error ? `: ${$testRun.error}` : ''}` : ''
-  $: compileText = (tree && !$blockEditor ? compiled?.errors ?? [] : []).map((e) => `${e.block ? `${e.block}: ` : ''}${e.message}`).join('. ')
-  $: missing =(blockPerms ?? compiled?.permissions ?? []).filter((p) => !permissionMet(p, input.permissions))
+  $: missing = (blockPerms ?? []).filter((p) => !permissionMet(p, input.permissions))
   $: ai = usesAI(input.permissions)
   $: assist = {
     catalog,
@@ -134,14 +136,6 @@
     return [...groups.entries()].map(([category, options]) => ({ label: $t(`scripts.category.${category}`), options }))
   }
 
-  async function recompile(next: BlockTree, triggerId: string): Promise<void> {
-    try {
-      compiled = await compileBlocks(next, triggerId)
-    } catch (err) {
-      compiled = { lua: '', errors: [{ block: '', message: errorMessage(err) }], permissions: [], lines: {} }
-    }
-  }
-
   function scheduleCheck(source: string): void {
     clearTimeout(checkTimer)
     checkTimer = setTimeout(() => {
@@ -151,7 +145,10 @@
     }, 400)
   }
 
-  onDestroy(() => clearTimeout(checkTimer))
+  onDestroy(() => {
+    clearTimeout(checkTimer)
+    editorDirty.set(false)
+  })
 
   function setTrigger(id: string): void {
     input = { ...input, trigger: { type: id, params: {} }, permissions: withTriggerPermission(catalog, id, input.permissions) }
@@ -204,14 +201,22 @@
   }
 
   async function remove(): Promise<void> {
-    const ok = await askConfirm({
-      title: $t('scripts.delete.title').replace('{name}', script.name),
-      body: $t('scripts.delete.body'),
-      confirmLabel: $t('scripts.delete'),
-      danger: true,
-    })
-    if (ok) {
-      await removeScript(script.id).catch((err) => toastError(errorMessage(err)))
+    if (busy) {
+      return
+    }
+    busy = true
+    try {
+      const ok = await askConfirm({
+        title: $t('scripts.delete.title').replace('{name}', script.name),
+        body: $t('scripts.delete.body'),
+        confirmLabel: $t('scripts.delete'),
+        danger: true,
+      })
+      if (ok) {
+        await removeScript(script.id).catch((err) => toastError(errorMessage(err)))
+      }
+    } finally {
+      busy = false
     }
   }
 
@@ -235,6 +240,14 @@
     }
   }
 
+  function openMore(e: MouseEvent): void {
+    const at = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    openContextMenu(at.right, at.bottom, [
+      { label: $t('scripts.export'), action: () => void exportToFile(script.id).catch((err) => toastError(errorMessage(err))) },
+      { label: $t('scripts.delete'), danger: true, action: () => void remove() },
+    ])
+  }
+
   async function allow(fn: string, on: boolean): Promise<void> {
     await setAllowUnasked(script.id, fn, on).catch((err) => toastError(errorMessage(err)))
   }
@@ -245,6 +258,7 @@
     if (!input.permissions.includes('net')) {
       input = { ...input, permissions: [...input.permissions, 'net'] }
     }
+    advancedOpen = true
     await tick()
     const field = document.getElementById('net-host')
     field?.scrollIntoView({ block: 'center' })
@@ -255,14 +269,36 @@
 <section class="editor" aria-label={$t('scripts.editor')}>
   <header class="bar">
     <input class="cal-field name" aria-label={$t('scripts.name')} bind:value={input.name} />
+    <ToggleSwitch
+      label={$t(script.enabled ? 'scripts.switchOff' : 'scripts.switchOn').replace('{name}', script.name)}
+      checked={script.enabled}
+      on:change={(e) => void switchScript(script, e.detail)}
+    />
     <div class="actions">
-      {#if script.enabled && script.trigger.type === 'manual'}
-        <button type="button" class="cal-btn" disabled={busy || dirty} on:click={() => void runNow(script, takesMessage ? ($visibleMessageId ?? 0) : 0)}>{$t('scripts.runNow')}</button>
+      {#if takesMessage}
+        <Select
+          ariaLabel={$t('scripts.test.on')}
+          value={testOn}
+          items={[
+            { value: 'sample', label: $t('scripts.test.sample') },
+            { value: 'open', label: $t('scripts.test.open'), disabled: $visibleMessageId === null },
+          ]}
+          on:change={(e) => (testOn = e.detail === 'open' ? 'open' : 'sample')}
+        />
       {/if}
-      <button type="button" class="cal-btn" on:click={() => void exportToFile(script.id).catch((err) => toastError(errorMessage(err)))}>{$t('scripts.export')}</button>
-      <button type="button" class="cal-btn danger" on:click={() => void remove()}>{$t('scripts.delete')}</button>
+      {#if ai}<AiTestToggle bind:checked={askModel} />{/if}
+      <button type="button" class="cal-btn" title={$t('scripts.test.hint')} disabled={busy} on:click={() => void test()}>{$t('scripts.test.run')}</button>
+      {#if script.trigger.type === 'manual'}
+        <span title={runNowWhy}>
+          <button type="button" class="cal-btn" disabled={busy || runNowWhy !== ''} on:click={() => void runNow(script, takesMessage ? ($visibleMessageId ?? 0) : 0)}>{$t('scripts.runNow')}</button>
+        </span>
+      {/if}
       {#if problems > 0}<span class="draft" title={$t('scripts.blocks.draftHint')}>{$t('scripts.blocks.draft')}</span>{/if}
+      {#if dirty}<span class="unsaved">{$t('scripts.unsaved')}</span>{/if}
       <button type="button" class="cal-btn primary" disabled={busy || !dirty} on:click={() => void save()}>{$t(problems > 0 ? 'scripts.saveDraft' : 'scripts.save')}</button>
+      <button type="button" class="cal-icon" aria-label={$t('scripts.more')} aria-haspopup="menu" on:click={openMore}>
+        <IconDots size={16} />
+      </button>
     </div>
   </header>
 
@@ -288,20 +324,6 @@
           </div>
         {/if}
       {/if}
-      {#if input.trigger.type === 'mail.arrived'}
-        <div class="params">
-          <div class="field">
-            <label class="label" for="catch-up">{$t('scripts.catchUp')}</label>
-            <Select id="catch-up" value={input.catchUp} items={catchUpItems} on:change={(e) => (input = { ...input, catchUp: e.detail as ScriptInput['catchUp'] })} />
-          </div>
-          {#if input.catchUp !== 'live'}
-            <div class="field">
-              <label class="label" for="catch-up-cap">{$t('scripts.catchUpCap')}</label>
-              <input id="catch-up-cap" class="cal-field" type="number" min="1" max="1000" bind:value={input.catchUpCap} />
-            </div>
-          {/if}
-        </div>
-      {/if}
     </fieldset>
 
     <fieldset class="group code">
@@ -311,113 +333,25 @@
         {#if syntax}<p class="error">{syntax}</p>{/if}
         <Live text={syntax} />
       {:else if tree}
-        <!-- the block editor mounts here; see blockEditor in stores/scripts.ts -->
-        <div class="blocks" data-block-editor-mount>
-          {#if $blockEditor}
-            <svelte:component
-              this={$blockEditor}
-              {tree}
-              {catalog}
-              trigger={input.trigger.type}
-              settings={input.settingsSchema}
-              on:change={(e) => setTree(e.detail)}
-              on:permissions={(e) => (blockPerms = e.detail)}
-              on:convert={() => void convert()}
-              on:addhost={() => void addHost()}
-              declared={input.permissions}
-            />
-          {:else}
-            <p class="hint">{$t('scripts.blocks.pending')}</p>
-          {/if}
-        </div>
-      {/if}
-      {#if tree && !$blockEditor}
-        <div class="generated-head">
-          <span class="label">{$t('scripts.generated')}</span>
-          <button type="button" class="cal-btn" disabled={dirty || (compiled?.errors.length ?? 0) > 0} on:click={() => void convert()}>{$t('scripts.convert')}</button>
-        </div>
-        {#if compiled && compiled.errors.length > 0}
-          <ul class="errors">
-            {#each compiled.errors as e, i (i)}
-              <li>{e.block ? `${e.block}: ` : ''}{e.message}</li>
-            {/each}
-          </ul>
-        {:else}
-          <div class="source generated">
-            <LuaEditor readonly label={$t('scripts.generated')} content={compiled?.lua ?? ''} />
-          </div>
-        {/if}
-      {/if}
-    </fieldset>
-
-    <fieldset class="group">
-      <legend>{$t('scripts.permissions')}</legend>
-      {#if missing.length > 0}
-        <p class="hint">
-          {$t('scripts.perm.blocksNeed').replace('{list}', missing.join(', '))}
-          <button type="button" class="cal-btn" on:click={() => (input = { ...input, permissions: [...input.permissions, ...missing] })}>{$t('scripts.perm.add')}</button>
-        </p>
-      {/if}
-      <PermissionList {catalog} declared={input.permissions} editable locked={trigger?.permission ?? ''} on:change={(e) => (input = { ...input, permissions: e.detail })} />
-      {#if input.permissions.some((p) => p === 'net' || p.startsWith('net:'))}<NetHosts declared={input.permissions} on:change={(e) => (input = { ...input, permissions: e.detail })} />{/if}
-      {#if ai}<AiAccess declared={input.permissions} on:change={(e) => setAIPermissions(e.detail)} />{/if}
-      {#if ai || usesAI(script.permissions)}
-        {#key script.id}<AiScriptOptions scriptId={script.id} />{/key}
-      {/if}
-      {#if script.permissions.some((p) => p.startsWith('files.'))}<ScriptFolder scriptId={script.id} />{/if}
-      {#if risky.length > 0}
-        <p class="label">{$t('scripts.allowUnasked')}</p>
-        <ul class="unasked">
-          {#each risky as fn (fn)}
-            <li>
-              <ToggleSwitch label={fn} checked={script.allowUnasked.includes(fn)} on:change={(e) => void allow(fn, e.detail)} />
-              <code>{fn}</code>
-            </li>
-          {/each}
-        </ul>
-      {/if}
-    </fieldset>
-
-    <fieldset class="group">
-      <legend>{$t('scripts.settings')}</legend>
-      {#if input.kind === 'blocks'}
-        <p class="hint">{$t('scripts.settings.declareBlocks')}</p>
-        <SettingsSchemaEditor schema={input.settingsSchema} {catalog} on:change={(e) => (input = { ...input, settingsSchema: e.detail })} />
-      {:else}
-        <p class="hint">{$t('scripts.settings.declareLua')}</p>
-      {/if}
-      {#if dirty && JSON.stringify(input.settingsSchema) !== JSON.stringify(script.settingsSchema)}
-        <p class="hint">{$t('scripts.settings.saveFirst')}</p>
-      {:else}
-        <SettingsForm {script} />
-      {/if}
-    </fieldset>
-
-    <fieldset class="group">
-      <legend>{$t('scripts.place')}</legend>
-      <PlacementEditor {script} {catalog} />
-    </fieldset>
-
-    <fieldset class="group">
-      <legend>{$t('scripts.test')}</legend>
-      <p class="hint">{$t('scripts.test.hint')}</p>
-      <div class="test-row">
-        {#if takesMessage}
-          <Select
-            ariaLabel={$t('scripts.test.on')}
-            value={testOn}
-            items={[
-              { value: 'sample', label: $t('scripts.test.sample') },
-              { value: 'open', label: $t('scripts.test.open'), disabled: $visibleMessageId === null },
-            ]}
-            on:change={(e) => (testOn = e.detail === 'open' ? 'open' : 'sample')}
+        <div class="blocks">
+          <BlockEditor
+            {tree}
+            {catalog}
+            trigger={input.trigger.type}
+            settings={input.settingsSchema}
+            on:change={(e) => setTree(e.detail)}
+            on:permissions={(e) => (blockPerms = e.detail)}
+            on:convert={() => void convert()}
+            on:addhost={() => void addHost()}
+            declared={input.permissions}
           />
-        {/if}
-        <button type="button" class="cal-btn" disabled={busy} on:click={() => void test()}>{$t('scripts.test.run')}</button>
-        {#if ai}<AiTestToggle bind:checked={askModel} />{/if}
-      </div>
+        </div>
+      {/if}
+    </fieldset>
+
+    <fieldset class="group">
+      <legend>{$t('scripts.result')}</legend>
       <Live text={testText} />
-      <Live text={compileText} assertive />
       {#if $testRun}
         <p class="result {$testRun.status}">{testText}</p>
         {#if $testRun.error && errorPlace($testRun, $t)}
@@ -425,7 +359,96 @@
         {/if}
         <RunSteps steps={$testRun.steps} />
       {/if}
+      <div class="runs-head">
+        <span class="label">{$t('scripts.runs.latest')}</span>
+        {#if !showAllRuns && scriptRuns.length > runsShown}
+          <button type="button" class="cal-btn" on:click={() => (showAllRuns = true)}>{$t('scripts.runs.showAll').replace('{n}', String(scriptRuns.length))}</button>
+        {/if}
+        {#if scriptRuns.length > 0}
+          <button type="button" class="cal-btn" on:click={() => void clearRuns(script.id, script.name)}>{$t('scripts.log.clearOf').replace('{name}', script.name)}</button>
+        {/if}
+      </div>
+      {#if scriptRuns.length === 0}
+        <p class="hint">{$t('scripts.log.empty')}</p>
+      {:else}
+        <div class="runs"><RunRows runs={showAllRuns ? scriptRuns : scriptRuns.slice(0, runsShown)} /></div>
+      {/if}
     </fieldset>
+
+    <details class="advanced" bind:open={advancedOpen}>
+      <summary>
+        {$t('scripts.advanced')}
+        {#if missing.length > 0}<span class="draft">{$t('scripts.advanced.missing').replace('{n}', String(missing.length))}</span>{/if}
+      </summary>
+
+      <fieldset class="group">
+        <legend>{$t('scripts.permissions')}</legend>
+        {#if missing.length > 0}
+          <p class="hint">
+            {$t('scripts.perm.blocksNeed').replace('{list}', missing.join(', '))}
+            <button type="button" class="cal-btn" on:click={() => (input = { ...input, permissions: [...input.permissions, ...missing] })}>{$t('scripts.perm.add')}</button>
+          </p>
+        {/if}
+        <PermissionList {catalog} declared={input.permissions} needed={blockPerms ?? []} editable locked={trigger?.permission ?? ''} on:change={(e) => (input = { ...input, permissions: e.detail })} />
+        {#if input.permissions.some((p) => p === 'net' || p.startsWith('net:'))}<NetHosts declared={input.permissions} on:change={(e) => (input = { ...input, permissions: e.detail })} />{/if}
+        {#if ai}<AiAccess declared={input.permissions} on:change={(e) => setAIPermissions(e.detail)} />{/if}
+        {#if ai || usesAI(script.permissions)}
+          {#key script.id}<AiScriptOptions scriptId={script.id} />{/key}
+        {/if}
+        {#if script.permissions.some((p) => p.startsWith('files.'))}<ScriptFolder scriptId={script.id} />{/if}
+      </fieldset>
+
+      {#if risky.length > 0}
+        <fieldset class="group">
+          <legend>{$t('scripts.allowUnasked')}</legend>
+          <ul class="unasked">
+            {#each risky as fn (fn)}
+              <li>
+                <ToggleSwitch label={fn} checked={script.allowUnasked.includes(fn)} on:change={(e) => void allow(fn, e.detail)} />
+                <code>{fn}</code>
+              </li>
+            {/each}
+          </ul>
+        </fieldset>
+      {/if}
+
+      {#if input.trigger.type === 'mail.arrived'}
+        <fieldset class="group">
+          <legend>{$t('scripts.catchUp')}</legend>
+          <div class="params">
+            <div class="field">
+              <Select ariaLabel={$t('scripts.catchUp')} value={input.catchUp} items={catchUpItems} on:change={(e) => (input = { ...input, catchUp: e.detail as ScriptInput['catchUp'] })} />
+            </div>
+            {#if input.catchUp !== 'live'}
+              <div class="field">
+                <label class="label" for="catch-up-cap">{$t('scripts.catchUpCap')}</label>
+                <input id="catch-up-cap" class="cal-field" type="number" min="1" max="1000" bind:value={input.catchUpCap} />
+              </div>
+            {/if}
+          </div>
+        </fieldset>
+      {/if}
+
+      <fieldset class="group">
+        <legend>{$t('scripts.settings')}</legend>
+        {#if input.kind === 'blocks'}
+          <p class="hint">{$t('scripts.settings.declareBlocks')}</p>
+          <SettingsSchemaEditor schema={input.settingsSchema} {catalog} on:change={(e) => (input = { ...input, settingsSchema: e.detail })} />
+        {:else}
+          <p class="hint">{$t('scripts.settings.declareLua')}</p>
+        {/if}
+        {#if dirty && JSON.stringify(input.settingsSchema) !== JSON.stringify(script.settingsSchema)}
+          <p class="hint">{$t('scripts.settings.saveFirst')}</p>
+        {:else}
+          <SettingsForm {script} />
+        {/if}
+      </fieldset>
+
+      <fieldset class="group">
+        <legend>{$t('scripts.place')}</legend>
+        <PlacementEditor {script} {catalog} />
+      </fieldset>
+    </details>
   </div>
 </section>
 
@@ -456,6 +479,8 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
     gap: var(--space-1);
   }
 
@@ -521,15 +546,6 @@
     font-size: var(--fz-label);
   }
 
-  .source {
-    display: flex;
-    min-height: calc(var(--control-height) * 10);
-  }
-
-  .source.generated {
-    min-height: calc(var(--control-height) * 6);
-  }
-
   .blocks {
     display: flex;
     flex-direction: column;
@@ -539,21 +555,10 @@
     border-radius: var(--radius-control);
   }
 
-  .generated-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-  }
-
-  .error,
-  .errors {
+  .error {
     margin: 0;
     font-size: var(--fz-meta);
     color: var(--danger);
-  }
-
-  .errors {
-    padding-inline-start: var(--space-4);
   }
 
   .unasked {
@@ -576,13 +581,6 @@
     font-family: var(--font-mono);
   }
 
-  .test-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    align-items: center;
-  }
-
   .result {
     margin: 0;
     font-size: var(--fz-label);
@@ -600,11 +598,57 @@
     color: var(--text-secondary);
   }
 
+  .advanced {
+    padding-top: var(--space-2);
+    border-top: var(--hairline) solid var(--border-subtle);
+  }
+
+  .advanced > :global(fieldset) {
+    margin-top: var(--space-4);
+  }
+
+  .advanced > summary {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    font-size: var(--fz-label);
+    font-weight: var(--fw-semibold);
+    color: var(--text-primary);
+    cursor: var(--cursor-action);
+  }
+
+  .advanced > summary:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .runs-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .runs-head .label {
+    flex: 1;
+  }
+
+  .runs {
+    margin: 0 calc(-1 * var(--pane-pad));
+    border-top: var(--hairline) solid var(--border-subtle);
+  }
+
   .error-at {
     margin: 0;
     font-family: var(--font-mono);
     font-size: var(--fz-meta);
     color: var(--danger);
+  }
+
+  .unsaved {
+    align-self: center;
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
   }
 
   .draft {
