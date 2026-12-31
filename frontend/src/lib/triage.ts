@@ -14,7 +14,7 @@ import { openMessageId } from '../stores/selection'
 import { clearSelection } from '../stores/listselect'
 import { closeTab } from '../stores/tabs'
 import { archivedEntry, recordArchivedBatch, type ArchivedMessage } from '../stores/undoarchive'
-import { errorMessage, toastError } from '../stores/toast'
+import { errorMessage, goneAlready, toastError } from '../stores/toast'
 import { dropFollowUp, dueFollowUps } from '../stores/followups'
 
 // folders whose mail a conversation's done leaves where it is: your own
@@ -123,7 +123,7 @@ export async function markDone(items: MessageSummary[], conversations?: Record<n
       }
     } catch (err) {
       // already moved or deleted from somewhere else: nothing is left to do.
-      if (errorMessage(err).includes('message not found')) {
+      if (goneAlready(err)) {
         continue
       }
       failure = errorMessage(err)

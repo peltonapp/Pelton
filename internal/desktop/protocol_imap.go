@@ -151,6 +151,9 @@ func (p imapProtocol) moveMessage(m *storage.Message, source, dest storage.Folde
 	if err != nil {
 		return ArchiveUndoDTO{}, err
 	}
+	if localErr == nil {
+		a.listAfterMove(account, dest)
+	}
 	return undo, localErr
 }
 
@@ -185,9 +188,13 @@ func (p imapProtocol) moveMessages(msgs []*storage.Message, source, dest storage
 		if err := client.MoveMessages(uids, dest.IMAPPath); err != nil {
 			return err
 		}
+		if err := stillInSource(client, uids); err != nil {
+			return err
+		}
 		for i := range msgs {
 			finish(i, raws[i], exportErrs[i])
 		}
+		a.listAfterMove(account, dest)
 		return nil
 	})
 }
@@ -255,6 +262,7 @@ func (p imapProtocol) moveBack(rfcMessageID string, from, dest storage.Folder, a
 		return fmt.Errorf("pelton: moved message not found to restore")
 	}
 	a.dropMovedCopy(account, from, moved, validity)
+	a.listAfterMove(account, dest)
 	a.emit(EventMailNew, MailNewEvent{AccountID: from.AccountID, FolderID: from.ID})
 	a.emit(EventMailNew, MailNewEvent{AccountID: dest.AccountID, FolderID: dest.ID, Count: 1})
 	return nil
@@ -312,10 +320,36 @@ func (a *App) moveRecordingUID(client mailClient, uid imap.UID, dest storage.Fol
 		return client.Move(uid, dest.IMAPPath)
 	}
 	destUID, validity, err := m.MoveUID(uid, dest.IMAPPath)
-	if err == nil && destUID != 0 && rfcMessageID != "" {
+	if err != nil {
+		return err
+	}
+	if destUID == 0 {
+		return stillInSource(client, []imap.UID{uid})
+	}
+	if rfcMessageID != "" {
 		a.movedUIDs.record(dest.ID, rfcMessageID, destUID, validity)
 	}
-	return err
+	return nil
+}
+
+// stillInSource is an error when any of uids is still in the selected
+// mailbox after a move the server answered OK without naming the copies: a
+// server may answer so and move nothing.
+func stillInSource(client mailClient, uids []imap.UID) error {
+	left, err := client.FetchHeaders(uids, &imap.FetchOptions{UID: true})
+	if err != nil || len(left) == 0 {
+		return nil
+	}
+	return fmt.Errorf("pelton: the server did not move %d message(s); they are still in this folder", len(left))
+}
+
+// listAfterMove lists dest again, so mail just moved there shows in it
+// without waiting for the folder's next sync.
+func (a *App) listAfterMove(account storage.Account, dest storage.Folder) {
+	if !a.listMoved || dest.SyncExcluded {
+		return
+	}
+	a.enqueueListPages(a.ctx, account, dest, a.stubPager(account.ID), false, uidMark{})
 }
 
 // movedCopies remembers, for the last moves, the UID each moved message got

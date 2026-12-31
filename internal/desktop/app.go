@@ -134,6 +134,9 @@ type App struct {
 	// connection. nil means pimap.Connect, which is what the app always uses.
 	// See imapseam.go.
 	newIMAPClient func(cfg pimap.Config) (mailClient, error)
+	// listMoved lists a move's destination again once the move is done. The
+	// app always has it on; a test that builds its own App leaves it off.
+	listMoved bool
 	// secrets reaches the os keyring and oauthAuthorize runs the browser
 	// consent flow. They are fields only so a test can drive the oauth
 	// bindings without either. nil means the real ones. See oauthseam.go.
@@ -395,6 +398,7 @@ func newApp(version, channel string) *App {
 		w.Buffer(devLogBufferLines)
 	}
 	a := &App{
+		listMoved:  true,
 		logWriter:  w,
 		log:        w.Logger(),
 		version:    version,

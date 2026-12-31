@@ -146,3 +146,12 @@ export function errorMessage(err: unknown): string {
   }
   return 'Something went wrong'
 }
+
+/**
+ * goneAlready reports an error that only says the message has no row any
+ * more: it was moved or deleted from somewhere else, so nothing is left to do
+ * and nothing to put back.
+ */
+export function goneAlready(err: unknown): boolean {
+  return errorMessage(err).includes('message not found')
+}

@@ -33,7 +33,7 @@ import { askConfirm } from '../stores/confirm'
 import { isVIPAddress, addVIP, removeVIP } from '../stores/vip'
 import { messageDetail } from '../stores/message'
 import { recordHistory, stateKey, subjectDetail, undoEntry, undoToastTTL, type HistoryKind } from '../stores/undohistory'
-import { errorMessage, pushAction, toastError, toastInfo, toastSuccess, withBusyToast } from '../stores/toast'
+import { errorMessage, goneAlready, pushAction, toastError, toastInfo, toastSuccess, withBusyToast } from '../stores/toast'
 import { sidebar } from '../stores/accounts'
 import { t } from './i18n'
 import { get } from 'svelte/store'
@@ -245,6 +245,10 @@ export async function trashMessage(item: MessageSummary): Promise<void> {
     recordDeleted(item)
     dropDeleted(item.id)
   } catch (err) {
+    if (goneAlready(err)) {
+      dropDeleted(item.id)
+      return
+    }
     toastError(errorMessage(err))
   }
 }
@@ -402,6 +406,10 @@ export async function bulkTrash(items: MessageSummary[], ask = true): Promise<vo
       deleted.push(item)
       dropDeleted(item.id, batch)
     } catch (err) {
+      if (goneAlready(err)) {
+        dropDeleted(item.id, batch)
+        continue
+      }
       toastError(errorMessage(err))
     }
   }
