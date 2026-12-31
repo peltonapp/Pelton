@@ -48,14 +48,19 @@
   onMount(async () => {
     narrowAt = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--automation-narrow')) || 0
     stopActions = registerSpaceActions('automations', { compose: askNew }, { compose: 'scripts.new' })
-    try {
-      await Promise.all([loadCatalog(), loadScripts(), loadRuns(), loadLibraries()])
-    } catch (err) {
-      failed = errorMessage(err)
-    }
+    await load()
   })
 
   onDestroy(() => stopActions?.())
+
+  async function load(): Promise<void> {
+    try {
+      await Promise.all([loadCatalog(), loadScripts(), loadRuns(), loadLibraries()])
+      failed = ''
+    } catch (err) {
+      failed = errorMessage(err)
+    }
+  }
 
   // the one menu every "new" entry point opens, under the list's New button.
   function askNew(): void {
@@ -110,7 +115,7 @@
 
 <section class="space" class:narrow={width > 0 && width < narrowAt} aria-label={$t('space.automations')} data-file-drop-target="automations" bind:clientWidth={width} bind:this={space}>
   {#if failed}
-    <EmptyState kind="error" icon={errorIcon} title={$t('scripts.unavailable')} detail={failed} />
+    <EmptyState kind="error" icon={errorIcon} title={$t('scripts.unavailable')} detail={failed} actionLabel={$t('common.errorState.retry')} onAction={() => void load()} />
   {:else if !$catalog}
     <div class="loading"><Spinner /></div>
   {:else}

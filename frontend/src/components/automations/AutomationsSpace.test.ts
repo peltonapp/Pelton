@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/svelte'
+import { render, screen, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import { get } from 'svelte/store'
 import { catalogFixture } from '../../test/scriptfixtures'
@@ -52,6 +52,15 @@ beforeEach(() => {
 })
 
 describe('AutomationsSpace', () => {
+  it('offers to try again when loading failed', async () => {
+    api.scriptRegistry.mockRejectedValueOnce(new Error('offline'))
+    render(AutomationsSpace)
+    expect(await screen.findByText('offline')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await waitFor(() => expect(screen.queryByText('offline')).not.toBeInTheDocument())
+    expect(api.scriptRegistry).toHaveBeenCalledTimes(2)
+  })
+
   it('asks which kind of automation to make from the list button', async () => {
     render(AutomationsSpace)
     const button = (await screen.findAllByRole('button', { name: 'New automation' }))[0]
