@@ -32,6 +32,7 @@ import {
   type PlacedItem,
   type PlacedScript,
   type PlacementConfig,
+  type RunStatus,
   type Script,
   type ScriptAsk,
   type ScriptCatalog,
@@ -177,9 +178,29 @@ export async function loadCatalog(): Promise<ScriptCatalog> {
   return c
 }
 
+/** How each script's latest logged run ended, by script id, for the list. */
+export const lastRunStatus = writable<Record<number, RunStatus>>({})
+
+/** Whether a run ended in a failure rather than finishing, stopping or being cancelled. */
+export function failedRun(status: RunStatus | undefined): boolean {
+  return status === 'error' || status === 'denied' || status === 'timeout' || status === 'limit'
+}
+
+function noteStatuses(runs: ScriptRun[]): void {
+  const latest: Record<number, RunStatus> = {}
+  for (const r of runs) {
+    if (!r.dry && r.status !== 'skipped' && !(r.scriptId in latest)) {
+      latest[r.scriptId] = r.status
+    }
+  }
+  lastRunStatus.update((m) => ({ ...m, ...latest }))
+}
+
 /** Loads the run log of the selected script, or of all of them with none selected. */
 export async function loadRuns(): Promise<void> {
-  runLog.set(await api.scriptRuns(get(selectedScriptId) ?? 0, runLogLimit))
+  const runs = await api.scriptRuns(get(selectedScriptId) ?? 0, runLogLimit)
+  runLog.set(runs)
+  noteStatuses(runs)
 }
 
 /** Whether the open script or library editor holds changes that are not saved. */
@@ -368,6 +389,7 @@ export async function clearRuns(scriptId: number, name: string): Promise<void> {
   }
   try {
     await api.clearScriptRuns(scriptId)
+    lastRunStatus.update((m) => (scriptId === 0 ? {} : Object.fromEntries(Object.entries(m).filter(([id]) => Number(id) !== scriptId))))
     await loadRuns()
   } catch (err) {
     toastError(errorMessage(err))
@@ -607,6 +629,9 @@ export function startScriptEvents(): Unsubscribe {
         return
       }
       recordRun(run)
+      if (run.status !== 'skipped' && run.status !== 'running') {
+        lastRunStatus.update((m) => ({ ...m, [run.scriptId]: run.status }))
+      }
       if (inView(run)) {
         runLog.update((list) => [run, ...list.filter((r) => r.id !== run.id)].slice(0, runLogLimit))
       }

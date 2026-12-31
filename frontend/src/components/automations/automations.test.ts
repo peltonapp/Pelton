@@ -76,6 +76,38 @@ describe('ScriptList', () => {
     expect(get(store.selectedScriptId)).toBe(2)
   })
 
+  it('filters the rows by name without regard to case', async () => {
+    store.scripts.set([scriptFixture({ id: 1, name: 'Archive invoices' }), scriptFixture({ id: 2, name: 'Newsletter rules' })])
+    render(ScriptList)
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Filter automations' }), 'NEWS')
+    expect(screen.queryByRole('button', { name: /Archive invoices/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Newsletter rules/ })).toBeInTheDocument()
+    await userEvent.type(screen.getByRole('searchbox', { name: 'Filter automations' }), 'zzz')
+    expect(screen.getByText('No automation matches.')).toBeInTheDocument()
+  })
+
+  it('shows when each ran and flags a failed last run', () => {
+    store.scripts.set([
+      scriptFixture({ id: 1, name: 'Broken', lastRunAt: new Date().toISOString() }),
+      scriptFixture({ id: 2, name: 'Fine', lastRunAt: new Date().toISOString() }),
+      scriptFixture({ id: 3, name: 'Idle', lastRunAt: '' }),
+    ])
+    store.lastRunStatus.set({ 1: 'error', 2: 'ok' })
+    render(ScriptList)
+    expect(within(screen.getByRole('button', { name: /Broken/ })).getByRole('img', { name: 'The last run failed' })).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Fine/ })).queryByRole('img')).not.toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Idle/ })).getByText('Never run')).toBeInTheDocument()
+    expect(within(screen.getByRole('button', { name: /Fine/ })).getByText('Ran just now')).toBeInTheDocument()
+  })
+
+  it('folds the libraries into one disclosure with their count', () => {
+    store.libraries.set([{ id: 1, name: 'helpers', description: '', source: '', origin: 'user', createdAt: '', updatedAt: '' }])
+    store.scripts.set([scriptFixture()])
+    const { container } = render(ScriptList)
+    expect(screen.getByText('Libraries (1)')).toBeInTheDocument()
+    expect((container.querySelector('details.libraries') as HTMLDetailsElement).open).toBe(false)
+  })
+
   it('asks for approval when switching on a script with unapproved permissions', async () => {
     const s = scriptFixture()
     store.scripts.set([s])
