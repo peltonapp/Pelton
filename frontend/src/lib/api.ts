@@ -2368,6 +2368,7 @@ export const SettingKeys = {
   sendDelay: 'send_delay_seconds',
   flagHighlight: 'flag_highlight',
   unreadEmphasis: 'unread_emphasis',
+  rememberSaveDir: 'remember_save_dir',
   shortcutHints: 'show_shortcut_hints',
   trackpadHaptics: 'trackpad_haptics',
   trackpadHapticsHover: 'trackpad_haptics_hover',
