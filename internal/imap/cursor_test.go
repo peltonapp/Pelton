@@ -13,7 +13,8 @@ func TestCursorRoundTrip(t *testing.T) {
 			t.Fatalf("parse(%q) accepted", bad)
 		}
 	}
-	if cursorFor(&Mailbox{UIDValidity: 9}) != "" {
-		t.Fatal("a mailbox without HIGHESTMODSEQ has no cursor")
+	plain := cursorFor(&Mailbox{UIDValidity: 9, UIDNext: 5, NumMessages: 4})
+	if got, ok := parseCursor(plain); !ok || got != (imapCursor{UIDValidity: 9, UIDNext: 5, Messages: 4}) {
+		t.Fatalf("a mailbox without HIGHESTMODSEQ has the cursor %q", plain)
 	}
 }

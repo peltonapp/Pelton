@@ -637,6 +637,15 @@ func (c *gatedListIMAP) FetchAllFlags() ([]pimap.MessageHeader, error) {
 	return c.oneMailIMAP.FetchAllFlags()
 }
 
+// A list after the first reads only the newest flags, on a server without
+// CONDSTORE such as this one; it counts as a listing too.
+func (c *gatedListIMAP) FetchHeaders(uids []imap.UID, opts *imap.FetchOptions) ([]pimap.MessageHeader, error) {
+	if opts != nil && opts.Flags && !opts.Envelope {
+		c.lists.Add(1)
+	}
+	return c.oneMailIMAP.FetchHeaders(uids, opts)
+}
+
 // A full check run beside a delta of the same folder would store the flags and
 // cursor it read before the delta's newer ones. It waits for a list already
 // running instead.

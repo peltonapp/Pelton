@@ -185,10 +185,15 @@ func flagHeaders(flags []MessageHeader) ([]psync.Header, map[string]int) {
 // the cost is one SELECT. Flag changes come from FETCH CHANGEDSINCE. When
 // UIDNEXT or MESSAGES moved, something arrived or was expunged, so every UID
 // is listed in Members (there is no QRESYNC VANISHED to name expunges). It
-// returns ErrNeedFullList without a cursor, without CONDSTORE, after a
-// UIDVALIDITY change, when HIGHESTMODSEQ went backwards (a restored mailbox
-// whose changes CHANGEDSINCE cannot name), or when SEARCH lists no UIDs for a
-// mailbox SELECT reports as not empty.
+// returns ErrNeedFullList without a cursor, after a UIDVALIDITY change, when
+// HIGHESTMODSEQ went backwards (a restored mailbox whose changes CHANGEDSINCE
+// cannot name), or when SEARCH lists no UIDs for a mailbox SELECT reports as
+// not empty.
+//
+// A server without CONDSTORE cannot name flag changes. While UIDNEXT and
+// MESSAGES match the cursor nothing arrived or left, and only the flags of
+// the newest messages are read again (recentFlagUIDs); an arrival or an
+// expunge asks for the full list, which reads every flag.
 func (a *Adapter) ListChanges(_ context.Context, box psync.RemoteMailbox, ensure []string) (psync.Delta, error) {
 	cur, ok := parseCursor(box.StateToken)
 	if !ok {
@@ -199,12 +204,16 @@ func (a *Adapter) ListChanges(_ context.Context, box psync.RemoteMailbox, ensure
 	if err != nil {
 		return psync.Delta{}, err
 	}
-	if mbox.HighestModSeq == 0 || mbox.UIDValidity != cur.UIDValidity || mbox.HighestModSeq < cur.HighestModSeq {
+	plain := mbox.HighestModSeq == 0 && cur.HighestModSeq == 0
+	if mbox.UIDValidity != cur.UIDValidity || (!plain && (mbox.HighestModSeq == 0 || mbox.HighestModSeq < cur.HighestModSeq)) {
 		return psync.Delta{}, psync.ErrNeedFullList
 	}
 	d := psync.Delta{Cursor: cursorFor(mbox)}
 	moved := uint32(mbox.UIDNext) != cur.UIDNext || mbox.NumMessages != cur.Messages
-	if !moved && mbox.HighestModSeq == cur.HighestModSeq && len(ensure) == 0 {
+	if plain && moved {
+		return psync.Delta{}, psync.ErrNeedFullList
+	}
+	if !plain && !moved && mbox.HighestModSeq == cur.HighestModSeq && len(ensure) == 0 {
 		a.colors[box.RemoteID] = map[string]int{}
 		a.notePins(box.RemoteID, mbox, nil)
 		d.Unchanged = true
@@ -212,6 +221,16 @@ func (a *Adapter) ListChanges(_ context.Context, box psync.RemoteMailbox, ensure
 	}
 
 	byUID := make(map[goimap.UID]MessageHeader)
+	if plain && mbox.NumMessages > 0 {
+		a.requests.Add(1)
+		recent, err := a.c.FetchHeaders(recentUIDs(mbox.UIDNext), &goimap.FetchOptions{Flags: true, UID: true})
+		if err != nil {
+			return psync.Delta{}, err
+		}
+		for _, h := range recent {
+			byUID[h.UID] = h
+		}
+	}
 	if mbox.HighestModSeq != cur.HighestModSeq {
 		a.requests.Add(1)
 		changed, err := a.c.FetchFlagsChangedSince(cur.HighestModSeq)
@@ -271,6 +290,21 @@ func (a *Adapter) ListChanges(_ context.Context, box psync.RemoteMailbox, ensure
 		}
 	}
 	return d, nil
+}
+
+// recentFlagUIDs is how many of the newest UIDs have their flags read again
+// on a pass of a mailbox whose server has no CONDSTORE.
+const recentFlagUIDs = 500
+
+// recentUIDs is the recentFlagUIDs UIDs below uidNext, newest first. UIDs
+// that no longer exist are left out by the server.
+func recentUIDs(uidNext goimap.UID) []goimap.UID {
+	n := min(uint32(uidNext)-1, recentFlagUIDs)
+	uids := make([]goimap.UID, 0, n)
+	for i := uint32(1); i <= n; i++ {
+		uids = append(uids, uidNext-goimap.UID(i))
+	}
+	return uids
 }
 
 // Bounds of ListBelow's look below the floor: the first UID range spans n
