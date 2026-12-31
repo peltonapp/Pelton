@@ -61,9 +61,21 @@ export async function loadCard(id: number): Promise<MessageDetail> {
     return cached
   }
   const detail = await getMessage(id)
-  cardDetails.update((m) => new Map(m).set(id, detail))
+  cardDetails.update((m) => {
+    const next = new Map(m).set(id, detail)
+    for (const oldest of next.keys()) {
+      if (next.size <= maxCards) {
+        break
+      }
+      next.delete(oldest)
+    }
+    return next
+  })
   return detail
 }
+
+/** Full messages kept at once; the ones opened longest ago go first. */
+export const maxCards = 200
 
 /**
  * refreshCard reads a cached card again, after its body arrived: a card that
