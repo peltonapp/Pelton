@@ -54,6 +54,8 @@
   let conflict: { disk: string; diskHash: string } | null = null
   let gone = false
   let saving: Promise<void> | null = null
+  let pending = false
+  let words = 0
   let timer: ReturnType<typeof setTimeout> | null = null
   let completion: CompletionState | null = null
   let completionAt: { left: number; top: number } | null = null
@@ -103,6 +105,7 @@
             refreshCompletion()
           }
           if (u.docChanged) {
+            countWords()
             dispatch('headings')
           }
         }),
@@ -112,6 +115,10 @@
 
   function text(): string {
     return view ? view.state.sliceDoc() : ''
+  }
+
+  function countWords(): void {
+    words = text().match(/\S+/g)?.length ?? 0
   }
 
   async function load(): Promise<void> {
@@ -124,6 +131,7 @@
       readOnly = file.readOnly
       await tick()
       view = new EditorView({ state: makeState(file.content), parent: host })
+      countWords()
       restorePlace(file.content)
     } catch (err) {
       loadError = errorMessage(err)
@@ -184,8 +192,10 @@
     if (timer) {
       clearTimeout(timer)
     }
+    pending = true
     timer = setTimeout(() => {
       timer = null
+      pending = false
       void save()
     }, saveDelay)
   }
@@ -195,6 +205,7 @@
     if (timer) {
       clearTimeout(timer)
       timer = null
+      pending = false
       await save()
     } else if (saving) {
       await saving
@@ -247,6 +258,7 @@
     view.setState(makeState(content))
     view.dispatch({ selection: EditorSelection.cursor(Math.min(head, view.state.doc.length)), annotations: fromDisk.of(true) })
     view.scrollDOM.scrollTop = scroll
+    countWords()
     refreshCompletion()
     dispatch('headings')
   }
@@ -422,6 +434,14 @@
     <p class="load-error" role="alert">{loadError}</p>
   {/if}
   <div class="host" class:loading bind:this={host}></div>
+  {#if !loading && !loadError}
+    <div class="status">
+      {#if !readOnly && !conflict && !gone}
+        <span>{pending || saving ? $t('notes.status.saving') : $t('notes.status.saved')}</span>
+      {/if}
+      <span class="words">{words === 1 ? $t('notes.status.oneWord') : $t('notes.status.words').replace('{n}', String(words))}</span>
+    </div>
+  {/if}
 </div>
 
 {#if completion && completionAt && view}
@@ -460,6 +480,17 @@
 
   .host.loading {
     opacity: 0;
+  }
+
+  .status {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--space-4);
+    padding: var(--space-1) var(--space-4);
+    border-top: var(--hairline) solid var(--border-subtle);
+    color: var(--text-tertiary);
+    font-size: var(--fz-meta);
+    font-variant-numeric: tabular-nums;
   }
 
   .bar {

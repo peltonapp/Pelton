@@ -36,6 +36,8 @@
   export let contexts: Map<string, string> = new Map()
   /** A text search is running. */
   export let searching = false
+  /** A search has hits outside the current scope. */
+  export let hitsOutside = false
   /** Shows the button that opens the sidebar drawer. */
   export let showSidebarButton = false
   /** Whether the sidebar drawer is open. */
@@ -47,6 +49,7 @@
     query: string
     sort: NoteSort
     newNote: void
+    searchAll: void
     sidebar: void
   }>()
 
@@ -120,8 +123,8 @@
       type="search"
       bind:this={filterInput}
       value={query}
-      placeholder={$t('notes.filter')}
-      aria-label={$t('notes.filter')}
+      placeholder={$t('notes.searchIn').replace('{scope}', title)}
+      aria-label={$t('notes.searchIn').replace('{scope}', title)}
       on:input={(e) => dispatch('query', e.currentTarget.value)}
       on:keydown={(e) => {
         if (e.key === 'Escape' && query) {
@@ -146,8 +149,10 @@
         icon={searchIcon}
         title={$t('notes.noMatches')}
         detail={$t('notes.noMatchesDetail')}
-        actionLabel={$t('common.clearSearch')}
-        onAction={() => dispatch('query', '')}
+        actionLabel={hitsOutside ? $t('notes.searchAll') : $t('common.clearSearch')}
+        onAction={() => (hitsOutside ? dispatch('searchAll') : dispatch('query', ''))}
+        secondaryLabel={hitsOutside ? $t('common.clearSearch') : ''}
+        onSecondary={() => dispatch('query', '')}
       />
     {:else}
       <EmptyState
@@ -239,7 +244,6 @@
 
   .filter {
     flex: 1;
-    height: calc(var(--control-height) - 2px);
     font-size: var(--fz-label);
   }
 

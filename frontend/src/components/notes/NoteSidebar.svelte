@@ -1,11 +1,10 @@
 <script lang="ts">
   // the left pane of the notes space: the notes folder with its actions, the
-  // daily notes calendar, starred and recent notes, the folder tree, the tags
+  // daily notes calendar, the starred scope, the folder tree, the tags
   // and the projects notes belong to. a folder, tag or project chosen here
   // fills the note list. notes and folders dragged onto a folder move there,
   // links following.
   import { createEventDispatcher } from 'svelte'
-  import plusIcon from '@phosphor-icons/core/assets/regular/plus.svg?raw'
   import folderPlusIcon from '@phosphor-icons/core/assets/duotone/folder-simple-plus-duotone.svg?raw'
   import folderIcon from '@phosphor-icons/core/assets/duotone/folder-simple-duotone.svg?raw'
   import folderOpenIcon from '@phosphor-icons/core/assets/duotone/folder-open-duotone.svg?raw'
@@ -13,7 +12,6 @@
   import caretDown from '@phosphor-icons/core/assets/regular/caret-down.svg?raw'
   import hashIcon from '@phosphor-icons/core/assets/duotone/hash-duotone.svg?raw'
   import starIcon from '@phosphor-icons/core/assets/duotone/star-duotone.svg?raw'
-  import recentIcon from '@phosphor-icons/core/assets/duotone/clock-counter-clockwise-duotone.svg?raw'
   import notesIcon from '@phosphor-icons/core/assets/duotone/notebook-duotone.svg?raw'
   import noteIcon from '@phosphor-icons/core/assets/duotone/note-duotone.svg?raw'
   import sunIcon from '@phosphor-icons/core/assets/duotone/sun-duotone.svg?raw'
@@ -24,12 +22,11 @@
   import EmptyState from '../common/EmptyState.svelte'
   import MiniMonth from '../calendar/MiniMonth.svelte'
   import { folderCounts, folderRows, type NoteScope } from '../../lib/notelist'
-  import { noteTitle } from '../../lib/notemd'
   import { projectOfNote } from '../../lib/noteprojects'
   import { projectColor } from '../../lib/projectlogic'
   import { dailyNoteDate } from '../../lib/notetemplate'
   import { dayKey } from '../../lib/caldate'
-  import { vaultIndex, vaultNotes, noteTags, starredNotes, recentNotes, notesByPath } from '../../stores/notes'
+  import { vaultIndex, vaultNotes, noteTags, starredNotes, notesByPath } from '../../stores/notes'
   import { projects } from '../../stores/projects'
   import { prefs } from '../../stores/prefs'
   import type { Project, VaultNote } from '../../lib/types'
@@ -39,8 +36,6 @@
   export let scope: NoteScope
   /** The day the calendar is on. */
   export let day: Date = new Date()
-  /** The note open in the editor. */
-  export let active: string | null = null
   /** The graph view is showing. */
   export let graphOpen = false
   /** First day of the week, 0 for Sunday. */
@@ -48,30 +43,25 @@
 
   const dispatch = createEventDispatcher<{
     scope: NoteScope
-    open: string
-    newNote: string
     newFolder: string
     today: void
     day: Date
     template: void
     graph: void
     folderMenu: { path: string; x: number; y: number }
-    noteMenu: { path: string; x: number; y: number }
     drop: { from: string; folder: string }
   }>()
 
   let expanded = new Set<string>()
-  let showRecent = true
   let showTags = true
   let showProjects = true
-  let showDaily = true
+  let showDaily = false
   let dragOver: string | null = null
 
   $: rows = folderRows($vaultIndex?.folders ?? [], expanded)
   $: counts = folderCounts($vaultNotes)
   $: busy = dailyDays($vaultNotes.map((n) => n.path), $prefs.notesDailyFolder, $prefs.notesDailyFormat)
   $: starred = $starredNotes.filter((p) => $notesByPath.has(p))
-  $: recent = $recentNotes.filter((p) => $notesByPath.has(p)).slice(0, 6)
   $: currentFolder = scope.kind === 'folder' ? scope.path : ''
   $: folderName = ($vaultIndex?.folder ?? '').split(/[\\/]/).filter(Boolean).pop() ?? $t('space.notes')
 
@@ -176,9 +166,6 @@
       <Ph svg={notesIcon} size={16} />
       <span class="vault-name">{folderName}</span>
     </span>
-    <button type="button" class="cal-icon" aria-label={$t('notes.newNote')} title={$t('notes.newNote')} on:click={() => dispatch('newNote', currentFolder)}>
-      <Ph svg={plusIcon} size={16} />
-    </button>
     <button type="button" class="cal-icon" aria-label={$t('notes.newFolder')} title={$t('notes.newFolder')} on:click={() => dispatch('newFolder', currentFolder)}>
       <Ph svg={folderPlusIcon} size={16} />
     </button>
@@ -222,47 +209,6 @@
       <span class="name">{$t('notes.starred')}</span>
       {#if starred.length}<span class="count">{starred.length}</span>{/if}
     </button>
-
-    {#if starred.length}
-      <ul class="notes" aria-label={$t('notes.starred')}>
-        {#each starred as p (p)}
-          <li>
-            <button
-              type="button"
-              class="row note"
-              class:current={p === active}
-              draggable="true"
-              on:dragstart={(e) => onDragStart(e, p)}
-              on:click={() => dispatch('open', p)}
-              on:contextmenu|preventDefault={(e) => dispatch('noteMenu', { path: p, x: e.clientX, y: e.clientY })}
-            >
-              <span class="name">{noteTitle(p)}</span>
-            </button>
-          </li>
-        {/each}
-      </ul>
-    {/if}
-
-    {#if recent.length}
-      <section class="group">
-        <button type="button" class="group-head" aria-expanded={showRecent} on:click={() => (showRecent = !showRecent)}>
-          <Ph svg={showRecent ? caretDown : caretRight} size={12} />
-          <span>{$t('notes.recent')}</span>
-        </button>
-        {#if showRecent}
-          <ul class="notes">
-            {#each recent as p (p)}
-              <li>
-                <button type="button" class="row note" class:current={p === active} on:click={() => dispatch('open', p)}>
-                  <Ph svg={recentIcon} size={13} />
-                  <span class="name">{noteTitle(p)}</span>
-                </button>
-              </li>
-            {/each}
-          </ul>
-        {/if}
-      </section>
-    {/if}
 
     <section class="group">
       <div class="group-head static">
@@ -523,20 +469,6 @@
   .row.over {
     outline: var(--hairline) solid var(--accent);
     background: var(--selection-bg);
-  }
-
-  .row.note {
-    padding-inline-start: calc(var(--space-6) + var(--space-1));
-    color: var(--text-secondary);
-  }
-
-  .row.note.current {
-    color: var(--text-primary);
-    font-weight: var(--fw-medium);
-  }
-
-  .row.note :global(.ph) {
-    color: var(--text-tertiary);
   }
 
   .row :global(.ph) {

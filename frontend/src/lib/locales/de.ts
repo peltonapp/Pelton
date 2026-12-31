@@ -1,4 +1,12 @@
 const de: Record<string, string> = {
+  'notes.searchIn': 'In {scope} suchen',
+  'notes.searchAll': 'In allen Notizen suchen',
+  'notes.status.saved': 'Gespeichert',
+  'notes.status.saving': 'Wird gespeichert...',
+  'notes.status.words': '{n} Wörter',
+  'notes.status.oneWord': '1 Wort',
+  'notes.panel.hide': 'Notizinfos ausblenden',
+  'notes.panel.toggle': 'Notizinfos einblenden',
   'menu.preferences': 'Einstellungen',
   'menu.compose': 'Verfassen',
   'menu.sync': 'Jetzt synchronisieren',

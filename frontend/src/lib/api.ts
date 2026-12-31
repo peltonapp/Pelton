@@ -2541,6 +2541,7 @@ export const SettingKeys = {
   notesStarred: 'notes_starred',
   notesRecent: 'notes_recent',
   notesSort: 'notes_sort',
+  notesPanel: 'notes_panel',
 } as const
 
 // listSystemFonts returns the installed font family names for the body font

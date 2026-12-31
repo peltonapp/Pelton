@@ -1,9 +1,10 @@
 <script lang="ts">
   // the Notes space of the new design: a folder of Markdown files shown in
   // three panes like mail. the sidebar holds the folder tree, tags, projects,
-  // starred and recent notes and the daily notes calendar; the list shows the notes of
+  // the starred scope and the daily notes calendar; the list shows the notes of
   // what the sidebar chose; the editor shows open notes in tabs, with a panel
-  // beside it for backlinks, the outline, outgoing links and the local graph.
+  // beside it, closed until asked for, for backlinks, the outline, outgoing
+  // links and the local graph.
   // the graph of the whole folder takes the editor's place when asked for.
   // panes fold in a narrow window: the panel first slides over the editor,
   // then the list does, then the sidebar becomes a drawer. it is code-split
@@ -30,6 +31,7 @@
   import NoteEditor from './NoteEditor.svelte'
   import NotePanel from './NotePanel.svelte'
   import NoteGraph from './NoteGraph.svelte'
+  import { moveTabFocus } from './tabnav'
   import NoteSwitcher from './NoteSwitcher.svelte'
   import NoteProjectChip from './NoteProjectChip.svelte'
   import type { FollowedLink, PreviewMode } from './editor/context'
@@ -60,7 +62,7 @@
     vaultSwitched,
     vaultNotes,
   } from '../../stores/notes'
-  import { getSetting, setSetting, SettingKeys, vaultChooseFolder, vaultRescan, vaultSearch } from '../../lib/api'
+  import { getSetting, setSetting, SettingKeys, vaultBacklinks, vaultChooseFolder, vaultRescan, vaultSearch } from '../../lib/api'
   import { onVaultChanged } from '../../lib/events'
   import { noteEditorContext } from '../../lib/noteeditorcontext'
   import { buildGraph, defaultGraphOptions, type GraphOptions } from '../../lib/notegraph'
@@ -91,7 +93,8 @@
   let width = 0
   let sideOpen = false
   let listOpen = false
-  let panelOpen = true
+  let panelOpen = false
+  let backlinkCount = 0
   let panelTab: 'backlinks' | 'outline' | 'links' | 'graph' = 'backlinks'
   let graphOpen = false
   let graphOptions: GraphOptions = { ...defaultGraphOptions }
@@ -121,6 +124,7 @@
   $: foldPanel = width > 0 && width < narrowPanel
   $: foldList = width > 0 && width < narrowList
   $: foldSide = width > 0 && width < narrowSide
+  $: closePanelOnFold(foldPanel)
   $: if (!foldSide) {
     sideOpen = false
   }
@@ -140,6 +144,8 @@
   $: dailyDate = active ? dailyNoteDate(active, $prefs.notesDailyFolder, $prefs.notesDailyFormat) : null
   $: scoped = notesInScope($vaultNotes, scope, $starredNotes)
   $: shown = searchHits ? orderByHits(scoped, searchHits) : sortNotes(scoped, sort)
+  $: hitsOutside = searchHits !== null && scope.kind !== 'all' && searchHits.some((p) => $notesByPath.has(p) && !scoped.some((n) => n.path === p))
+  $: void loadBacklinkCount(active, revision)
   $: listTitle = scopeTitle(scope)
   $: graph = graphOpen ? buildGraph($vaultNotes, graphOptions) : { nodes: [], edges: [] }
   $: noteFont = bodyFontStack($prefs.bodyFont) ?? 'var(--font-ui)'
@@ -167,6 +173,38 @@
         return s.path.split('/').pop() || $t('notes.allNotes')
       case 'project':
         return s.name
+    }
+  }
+
+  function closePanelOnFold(folded: boolean): void {
+    if (folded) {
+      panelOpen = false
+    }
+  }
+
+  function setPanel(next: boolean): void {
+    panelOpen = next
+    if (!foldPanel) {
+      setSetting(SettingKeys.notesPanel, next ? 'open' : 'closed').catch((err) => toastError(errorMessage(err)))
+    }
+  }
+
+  let backlinkToken = 0
+  async function loadBacklinkCount(path: string | null, _rev: number): Promise<void> {
+    const mine = ++backlinkToken
+    if (!path) {
+      backlinkCount = 0
+      return
+    }
+    try {
+      const found = await vaultBacklinks(path)
+      if (mine === backlinkToken) {
+        backlinkCount = new Set(found.map((m) => m.source)).size
+      }
+    } catch {
+      if (mine === backlinkToken) {
+        backlinkCount = 0
+      }
     }
   }
 
@@ -212,6 +250,8 @@
         if (s.found && noteSorts.includes(s.value as NoteSort)) {
           sort = s.value as NoteSort
         }
+        const p = await getSetting(SettingKeys.notesPanel)
+        panelOpen = p.found && p.value === 'open' && !foldPanel
       } catch (err) {
         toastError(errorMessage(err))
       } finally {
@@ -508,7 +548,7 @@
 
   function setSort(next: NoteSort): void {
     sort = next
-    void setSetting(SettingKeys.notesSort, next)
+    setSetting(SettingKeys.notesSort, next).catch((err) => toastError(errorMessage(err)))
   }
 
   async function pickTemplate(path: string): Promise<void> {
@@ -634,7 +674,6 @@
       <NoteSidebar
         {scope}
         {day}
-        {active}
         {graphOpen}
         {weekStart}
         on:scope={(e) => {
@@ -644,15 +683,12 @@
           if (foldList) listOpen = true
           if (foldSide) sideOpen = false
         }}
-        on:open={(e) => open(e.detail)}
-        on:newNote={(e) => void newNote(e.detail)}
         on:newFolder={(e) => (prompt = { kind: 'folder', path: e.detail, value: '' })}
         on:today={() => void today()}
         on:day={(e) => void goDay(e.detail)}
         on:template={() => (switcher = 'template')}
         on:graph={() => (graphOpen = !graphOpen)}
         on:folderMenu={(e) => folderMenu(e.detail.path, e.detail.x, e.detail.y)}
-        on:noteMenu={(e) => noteMenu(e.detail.path, e.detail.x, e.detail.y)}
         on:drop={(e) => void dropOnFolder(e.detail.from, e.detail.folder)}
       />
     </div>
@@ -673,6 +709,7 @@
         {sort}
         {contexts}
         {searching}
+        {hitsOutside}
         showSidebarButton={foldSide}
         sidebarOpen={sideOpen}
         on:open={(e) => open(e.detail.path, e.detail.newTab)}
@@ -680,6 +717,7 @@
         on:query={(e) => (query = e.detail)}
         on:sort={(e) => setSort(e.detail)}
         on:newNote={() => void newNote(currentFolder())}
+        on:searchAll={() => (scope = { kind: 'all' })}
         on:sidebar={() => (sideOpen = !sideOpen)}
       />
     </div>
@@ -687,7 +725,8 @@
 
   <div class="main" class:hidden={foldList && !active && !graphOpen}>
     {#if $openNotes.length > 0 && !graphOpen}
-      <div class="tabs" role="tablist" aria-label={$t('notes.tabs')}>
+      <!-- svelte-ignore a11y-interactive-supports-focus -->
+      <div class="tabs" role="tablist" aria-label={$t('notes.tabs')} tabindex="-1" on:keydown={moveTabFocus}>
         {#if foldList}
           <button type="button" class="cal-icon" aria-label={$t('notes.showList')} on:click={() => (listOpen = !listOpen)}>
             <Ph svg={listIcon} size={16} />
@@ -700,6 +739,7 @@
               role="tab"
               class="tab-name"
               aria-selected={p === active}
+              tabindex={p === active ? 0 : -1}
               title={p}
               on:click={() => openNote(p)}
               on:auxclick={(e) => e.button === 1 && closeNote(p)}
@@ -764,11 +804,14 @@
         {/if}
         <span class="spacer"></span>
         <Segmented value={mode} options={modeOptions} label={$t('notes.mode')} on:change={(e) => setMode(e.detail as PreviewMode)} />
-        <button type="button" class="cal-icon" class:starred={$starredNotes.includes(active)} aria-pressed={$starredNotes.includes(active)} aria-label={$t('notes.menu.star')} on:click={() => active && toggleStar(active)}>
+        <button type="button" class="cal-icon" class:starred={$starredNotes.includes(active)} aria-pressed={$starredNotes.includes(active)} aria-label={$starredNotes.includes(active) ? $t('notes.menu.unstar') : $t('notes.menu.star')} title={$starredNotes.includes(active) ? $t('notes.menu.unstar') : $t('notes.menu.star')} on:click={() => active && toggleStar(active)}>
           <Ph svg={starIcon} size={16} />
         </button>
-        <button type="button" class="cal-icon" aria-pressed={panelOpen} aria-label={$t('notes.panel.toggle')} on:click={() => (panelOpen = !panelOpen)}>
+        <button type="button" class="cal-icon panel-toggle" aria-pressed={panelOpen} aria-label={panelOpen ? $t('notes.panel.hide') : $t('notes.panel.toggle')} title={panelOpen ? $t('notes.panel.hide') : $t('notes.panel.toggle')} on:click={() => setPanel(!panelOpen)}>
           <Ph svg={panelIcon} size={16} />
+          {#if backlinkCount > 0}
+            <span class="badge" aria-hidden="true">{backlinkCount}</span>
+          {/if}
         </button>
         <button type="button" class="cal-icon" aria-label={$t('notes.more')} on:click={moreMenu}>
           <Ph svg={moreIcon} size={16} />
@@ -788,7 +831,7 @@
               tab={panelTab}
               {revision}
               on:tab={(e) => (panelTab = e.detail)}
-              on:close={() => (panelOpen = false)}
+              on:close={() => setPanel(false)}
               on:open={(e) => open(e.detail.path, e.detail.newTab, e.detail.line)}
               on:line={(e) => editor?.goToLine(e.detail)}
               on:follow={(e) => void follow({ kind: e.detail.kind, target: e.detail.target, subpath: '' }, false)}
@@ -1037,7 +1080,6 @@
 
   .graph-filter {
     width: calc(var(--cal-sidebar-width) * 0.8);
-    height: calc(var(--control-height) - 2px);
     font-size: var(--fz-label);
   }
 
@@ -1085,6 +1127,25 @@
 
   .spacer {
     flex: 1;
+  }
+
+  .panel-toggle {
+    position: relative;
+  }
+
+  .badge {
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    min-width: var(--chip-height);
+    padding: 0 var(--space-1);
+    border-radius: var(--radius-control);
+    background: var(--surface-sunken);
+    color: var(--text-secondary);
+    font-size: var(--fz-meta);
+    line-height: var(--space-4);
+    text-align: center;
+    font-variant-numeric: tabular-nums;
   }
 
   .cal-icon.starred {

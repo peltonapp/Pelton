@@ -70,7 +70,7 @@ vi.stubGlobal(
 
 import NotesScreen from './NotesScreen.svelte'
 import NoteSwitcher from './NoteSwitcher.svelte'
-import { activeNote, openNotes, vaultIndex, vaultInfo } from '../../stores/notes'
+import { activeNote, openNote, openNotes, vaultIndex, vaultInfo } from '../../stores/notes'
 import { projects } from '../../stores/projects'
 import { runSpaceAction } from '../../stores/space'
 import { spaceSearchProviders } from '../../lib/spacesearch'
@@ -135,7 +135,56 @@ describe('NotesScreen', () => {
     expect(get(activeNote)).toBe('Projects/Alpha.md')
     expect(await screen.findByRole('textbox', { name: 'Note name' })).toHaveValue('Alpha')
     await waitFor(() => expect(api.vaultRead).toHaveBeenCalledWith('Projects/Alpha.md'))
+    expect(screen.queryByText('Links to [[Alpha]]')).not.toBeInTheDocument()
+    await userEvent.click(await screen.findByRole('button', { name: 'Show the panel' }))
     expect(await screen.findByText('Links to [[Alpha]]')).toBeInTheDocument()
+    expect(api.setSetting).toHaveBeenCalledWith('notes_panel', 'open')
+    await userEvent.click(screen.getByRole('button', { name: 'Hide the panel' }))
+    expect(api.setSetting).toHaveBeenCalledWith('notes_panel', 'closed')
+  })
+
+  it('shows the backlink count on the panel button and reopens the saved panel', async () => {
+    api.getSetting.mockImplementation((key: string) => Promise.resolve(key === 'notes_panel' ? { value: 'open', found: true } : { value: '', found: false }))
+    render(NotesScreen)
+    const list = await screen.findByRole('listbox', { name: 'All notes' })
+    await userEvent.click(within(list).getByText('Alpha'))
+    const toggle = await screen.findByRole('button', { name: 'Hide the panel' })
+    await waitFor(() => expect(toggle).toHaveTextContent('1'))
+  })
+
+  it('labels the star button by its state', async () => {
+    render(NotesScreen)
+    const list = await screen.findByRole('listbox', { name: 'All notes' })
+    await userEvent.click(within(list).getByText('Alpha'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Star' }))
+    expect(await screen.findByRole('button', { name: 'Remove star' })).toBeInTheDocument()
+  })
+
+  it('offers to search all notes when the hits lie outside the folder', async () => {
+    api.vaultSearch.mockResolvedValue([{ path: 'Beta.md', title: 'Beta', context: 'Beta text' }])
+    render(NotesScreen)
+    await screen.findByRole('listbox', { name: 'All notes' })
+    await userEvent.click(within(screen.getByRole('list', { name: 'Folders' })).getByText('Projects'))
+    const field = await screen.findByRole('searchbox', { name: 'Search in Projects' })
+    await userEvent.type(field, 'beta')
+    await userEvent.click(await screen.findByRole('button', { name: 'Search all notes' }))
+    const all = await screen.findByRole('listbox', { name: 'All notes' })
+    expect(within(all).getByText('Beta')).toBeInTheDocument()
+    expect(screen.getByRole('searchbox', { name: 'Search in All notes' })).toHaveValue('beta')
+  })
+
+  it('moves between the open tabs with the arrow keys', async () => {
+    render(NotesScreen)
+    const list = await screen.findByRole('listbox', { name: 'All notes' })
+    await userEvent.click(within(list).getByText('Alpha'))
+    openNote('Beta.md', { newTab: true })
+    await waitFor(() => expect(screen.getAllByRole('tab', { name: /Alpha|Beta/ })).toHaveLength(2))
+    const tabs = screen.getAllByRole('tab', { name: /Alpha|Beta/ })
+    tabs[1].focus()
+    await userEvent.keyboard('{Home}')
+    expect(get(activeNote)).toBe('Projects/Alpha.md')
+    expect(tabs[0]).toHaveAttribute('tabindex', '0')
+    expect(tabs[1]).toHaveAttribute('tabindex', '-1')
   })
 
   it('narrows the list to a tag', async () => {
