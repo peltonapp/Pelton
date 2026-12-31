@@ -2159,7 +2159,7 @@
 
   // reviewScript opens a script an assistant created or proposed a change to.
   function reviewScript(id: number): void {
-    selectScript(id)
+    void selectScript(id)
     if (classic) {
       automationsOpen = !settingsOpen && !onboardingOpen && !wizardOpen
     } else {

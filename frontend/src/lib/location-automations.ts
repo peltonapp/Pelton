@@ -20,7 +20,7 @@ registerLocationProvider('automations', {
       return false
     }
     openSpace('automations')
-    selectScript(loc.script ?? null)
+    await selectScript(loc.script ?? null)
     return true
   },
   refines(from, to) {

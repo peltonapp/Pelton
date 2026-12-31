@@ -2100,6 +2100,14 @@ const de: Record<string, string> = {
   'scripts.discard.title': 'Änderungen verwerfen?',
   'scripts.discard.body': 'Die geöffnete Automatisierung hat Änderungen, die nicht gespeichert sind.',
   'scripts.discard.confirm': 'Verwerfen',
+  'scripts.new': 'Neue Automatisierung',
+  'scripts.new.blocks': 'Regelbaukasten (Blöcke)',
+  'scripts.new.blocksHint': 'Aus Schritten zusammenbauen, ohne Code',
+  'scripts.new.lua': 'Lua-Skript',
+  'scripts.new.luaHint': 'Als Code schreiben',
+  'scripts.empty.title': 'Noch keine Automatisierungen',
+  'scripts.empty.detail': 'Automatisierungen sortieren Mails beim Eintreffen, laufen nach Zeitplan oder auf Knopfdruck.',
+  'scripts.empty.template': 'Mit einer Vorlage beginnen',
 }
 
 export default de

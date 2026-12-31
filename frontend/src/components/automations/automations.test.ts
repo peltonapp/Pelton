@@ -49,11 +49,14 @@ beforeEach(() => {
 })
 
 describe('ScriptList', () => {
-  it('shows the empty state with both kinds of new script', () => {
-    render(ScriptList)
-    expect(screen.getByText('No scripts yet')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'New block script' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'New Lua script' })).toBeInTheDocument()
+  it('shows the empty state with a new automation and a template way in', async () => {
+    const asked: number[] = []
+    render(ScriptList, { events: { new: () => asked.push(1) } })
+    expect(screen.getByText('No automations yet')).toBeInTheDocument()
+    await userEvent.click(screen.getAllByRole('button', { name: 'New automation' })[1])
+    expect(asked).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Start from a template' }))
+    expect(get(store.galleryOpen)).toBe(true)
   })
 
   it('lists scripts with their trigger and origin, and opens one', async () => {

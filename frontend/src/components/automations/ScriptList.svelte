@@ -27,7 +27,7 @@
   import { errorMessage, toastError } from '../../stores/toast'
   import '../../theme/controls.css'
 
-  const dispatch = createEventDispatcher<{ create: 'lua' | 'blocks'; import: void; library: void }>()
+  const dispatch = createEventDispatcher<{ new: void; import: void; library: void }>()
 
   function triggerName(s: Script): string {
     const def = $catalog?.triggers.find((tr) => tr.id === s.trigger.type)
@@ -48,11 +48,11 @@
     <h2 class="title">{$t('space.automations')}</h2>
     <div class="actions">
       <button type="button" class="cal-btn" on:click={() => dispatch('import')}>{$t('scripts.import')}</button>
-      <button type="button" class="cal-btn primary" on:click={() => dispatch('create', 'lua')}>{$t('scripts.new')}</button>
+      <button type="button" class="cal-btn primary" data-new-automation on:click={() => dispatch('new')}>{$t('scripts.new')}</button>
     </div>
   </header>
   <div class="scroll">
-    <button type="button" class="gallery" class:active={$galleryOpen} on:click={openGallery}>
+    <button type="button" class="gallery" class:active={$galleryOpen} on:click={() => void openGallery()}>
       <Ph svg={galleryIcon} size={15} />{$t('scripts.gallery.open')}
     </button>
     {#if $scripts.length === 0}
@@ -60,16 +60,16 @@
         icon={emptyIcon}
         title={$t('scripts.empty.title')}
         detail={$t('scripts.empty.detail')}
-        actionLabel={$t('scripts.newBlocks')}
-        onAction={() => dispatch('create', 'blocks')}
-        secondaryLabel={$t('scripts.newLua')}
-        onSecondary={() => dispatch('create', 'lua')}
+        actionLabel={$t('scripts.new')}
+        onAction={() => dispatch('new')}
+        secondaryLabel={$t('scripts.empty.template')}
+        onSecondary={() => void openGallery()}
       />
     {:else}
       <ul class="rows">
         {#each $scripts as s (s.id)}
           <li class="row" class:active={$selectedScriptId === s.id}>
-            <button type="button" class="pick" aria-current={$selectedScriptId === s.id ? 'true' : undefined} on:click={() => selectScript(s.id)}>
+            <button type="button" class="pick" aria-current={$selectedScriptId === s.id ? 'true' : undefined} on:click={() => void selectScript(s.id)}>
               <span class="name">{s.name}</span>
               <span class="meta">
                 {triggerName(s)}
@@ -96,7 +96,7 @@
       <ul class="rows" aria-label={$t('scripts.libraries')}>
         {#each $libraries as l (l.id)}
           <li class="row" class:active={$selectedLibraryId === l.id}>
-            <button type="button" class="pick" aria-current={$selectedLibraryId === l.id ? 'true' : undefined} on:click={() => selectLibrary(l.id)}>
+            <button type="button" class="pick" aria-current={$selectedLibraryId === l.id ? 'true' : undefined} on:click={() => void selectLibrary(l.id)}>
               <span class="name mono">{l.name}</span>
               <span class="meta">
                 {l.description || $t('scripts.library.kind')}
