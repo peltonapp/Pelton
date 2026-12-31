@@ -308,7 +308,7 @@ var vaultExempt = map[string]string{
 	"CheckSieveScript": "server filters", "RecheckSieve": "server filters", "RestoreSievePrevious": "server filters",
 	"SaveSieveRules": "server filters", "SaveSieveScript": "server filters", "SaveSieveVacation": "server filters",
 	"SetSieveConnection": "server filters", "SieveState": "server filters",
-	"ConfirmThemeImport": "themes", "GetThemeDraft": "themes", "ListThemes": "themes", "PreviewThemeImport": "themes",
+	"ConfirmThemeImport": "themes", "GetThemeDraft": "themes", "ListThemes": "themes", "PreviewThemeImport": "themes", "PreviewThemeFile": "themes",
 	"SaveCustomTheme": "themes", "CompileScriptBlocks": "script source", "ScriptLibraryNote": "script source",
 	"ScriptRegistry": "script list", "ListSnippets": "the user's snippets", "SaveSnippet": "the user's snippets",
 	"CreateProjectNote": "the user's notes", "CreateProjectVaultNote": "the user's notes", "ListProjectNotes": "the user's notes",

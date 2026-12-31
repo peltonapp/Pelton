@@ -2630,6 +2630,12 @@ export function previewThemeImport(): Promise<ThemeImportPreview> {
   return App.PreviewThemeImport() as Promise<ThemeImportPreview>
 }
 
+// previewThemeFile is previewThemeImport for a file already chosen, such as
+// one dropped on the themes page.
+export function previewThemeFile(path: string): Promise<ThemeImportPreview> {
+  return App.PreviewThemeFile(path) as Promise<ThemeImportPreview>
+}
+
 // confirmThemeImport installs a previewed container. allowRemote keeps the
 // css's network references; false strips them before anything hits disk.
 // importTokens and importCSS are the parts choice: a deselected part is

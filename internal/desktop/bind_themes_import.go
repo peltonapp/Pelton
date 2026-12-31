@@ -48,6 +48,19 @@ func (a *App) PreviewThemeImport() (ThemeImportPreviewDTO, error) {
 	if path == "" {
 		return ThemeImportPreviewDTO{Canceled: true}, nil
 	}
+	return a.previewThemeFile(path)
+}
+
+// PreviewThemeFile is PreviewThemeImport for a file the user already chose,
+// such as one dropped on the themes page.
+func (a *App) PreviewThemeFile(path string) (ThemeImportPreviewDTO, error) {
+	if err := a.ready(); err != nil {
+		return ThemeImportPreviewDTO{}, err
+	}
+	return a.previewThemeFile(path)
+}
+
+func (a *App) previewThemeFile(path string) (ThemeImportPreviewDTO, error) {
 	p, err := a.readContainerFile(path)
 	if err != nil {
 		return ThemeImportPreviewDTO{}, err

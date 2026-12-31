@@ -3,10 +3,11 @@
   // every installed .peltontheme, with import/export/delete. activating a
   // card applies immediately; the import flow goes through ThemeImportModal
   // (read-before-import, remote-reference choice).
-  import { onMount } from 'svelte'
+  import { onDestroy, onMount } from 'svelte'
+  import { onFilesDropped } from '../../lib/events'
   import { IconFileImport, IconRefresh, IconTrash, IconUpload, IconAlertTriangle, IconWorld, IconWorldWww, IconPlus, IconPencil, IconFolderOpen } from '@tabler/icons-svelte'
   import { openURL } from '../../lib/browser'
-  import { listThemes, previewThemeImport, deleteTheme, exportTheme, getThemeApply, getThemeDraft, openThemesFolder } from '../../lib/api'
+  import { listThemes, previewThemeFile, previewThemeImport, deleteTheme, exportTheme, getThemeApply, getThemeDraft, openThemesFolder } from '../../lib/api'
   import type { ThemeInfo, ThemeImportPreview, ThemePref } from '../../lib/types'
   import { prefs, setThemeId } from '../../stores/prefs'
   import { applyUserTheme } from '../../theme/usertheme'
@@ -59,6 +60,28 @@
       toastError(errorMessage(err))
     }
   }
+
+  // a theme file dropped on the page goes through the same read-before-import
+  // step as one picked in the dialog.
+  async function importDropped(paths: string[]): Promise<void> {
+    const path = paths.find((p) => p.toLowerCase().endsWith('.peltontheme'))
+    if (!path) {
+      toastError($t('themes.dropWrongFile'))
+      return
+    }
+    try {
+      importPreview = await previewThemeFile(path)
+    } catch (err) {
+      toastError(errorMessage(err))
+    }
+  }
+
+  const stopDrop = onFilesDropped((e) => {
+    if (e.target === 'themes' && !importPreview && !editorSeed) {
+      void importDropped(e.paths)
+    }
+  })
+  onDestroy(stopDrop)
 
   async function onInstalled(event: CustomEvent<ThemeInfo>): Promise<void> {
     importPreview = null
@@ -160,7 +183,8 @@
   }
 </script>
 
-<p class="hint">{$t('themes.hint')}</p>
+<div class="themes" data-file-drop-target="themes">
+<p class="hint">{$t('themes.hint')} {$t('themes.dropHint')}</p>
 
 <div class="toolbar">
   <button type="button" class="action-btn" on:click={createTheme}>
@@ -253,6 +277,16 @@
       </div>
     </div>
   {/each}
+
+  <button type="button" class="card more" on:click={() => openURL(galleryURL)}>
+    <div class="swatch more-swatch"><IconWorldWww size={22} stroke={1.5} /></div>
+    <div class="meta">
+      <span class="name">{$t('themes.getMore')}</span>
+      <span class="sub">{$t('themes.getMoreHint')}</span>
+    </div>
+  </button>
+</div>
+<div class="drop-veil" aria-hidden="true">{$t('themes.dropVeil')}</div>
 </div>
 
 {#if importPreview}
@@ -281,8 +315,50 @@
     line-height: 1.5;
   }
 
+  .themes {
+    position: relative;
+  }
+
+  .drop-veil {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border: var(--hairline) dashed var(--accent);
+    border-radius: var(--radius-card);
+    background: color-mix(in srgb, var(--surface-base) 88%, transparent);
+    color: var(--text-primary);
+    font-size: var(--fz-body);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .themes:global(.file-drop-target-active) > .drop-veil {
+    opacity: 1;
+  }
+
+  .card.more {
+    border-style: dashed;
+    background: none;
+  }
+
+  .card.more:hover {
+    background: var(--surface-hover);
+  }
+
+  .more-swatch {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: none;
+    color: var(--text-tertiary);
+  }
+
   .toolbar {
     display: flex;
+    flex-wrap: wrap;
     gap: var(--space-2);
     margin-bottom: var(--space-4);
   }
