@@ -52,12 +52,13 @@ The full, unmodified text of the Developer Certificate of Origin 1.1 is in [DCO.
 
 ### Why
 
-Two things matter when you send code to Pelton:
+Three things matter when you send code to Pelton:
 
 1. You actually wrote it, or you have the right to submit it under the project's GPL-3.0 license. Code copied from a GPL project, code owned by your employer, or AI-generated code can't be accepted unless the permissions check out.
 2. You're fine with it being GPL-3.0 from that point on. Once it's merged it stays under that license.
+3. You're fine with it being covered by the [additional permission for app stores](./LICENSE-APP-STORE.md), which lets Pelton be published in stores like the App Store and Google Play. It takes nothing away from the GPL-3.0.
 
-The DCO is how you confirm both, in one line, per commit.
+The DCO is how you confirm all of it, in one line, per commit.
 
 ### How to sign off
 
