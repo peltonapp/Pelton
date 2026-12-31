@@ -20,6 +20,7 @@
     setSenderPanel,
     setMailDates,
     setProjectSuggestions,
+    setRememberSaveDir,
     setHtmlColors,
   } from '../../../stores/prefs'
   import Segmented from '../ui/Segmented.svelte'
@@ -201,6 +202,9 @@
   </Row>
   <Row id="project-suggestions" label={$t('projects.settings.suggestions')} hint={$t('projects.settings.suggestionsHint')}>
     <ToggleSwitch checked={$prefs.projectSuggestions} label={$t('projects.settings.suggestions')} on:change={(e) => setProjectSuggestions(e.detail)} />
+  </Row>
+  <Row id="remember-save-dir" label={$t('settingsPanel.toggle.rememberSaveDir')} hint={$t('settingsPanel.hint.rememberSaveDir')}>
+    <ToggleSwitch checked={$prefs.rememberSaveDir} label={$t('settingsPanel.toggle.rememberSaveDir')} on:change={(e) => setRememberSaveDir(e.detail)} />
   </Row>
 </Card>
 

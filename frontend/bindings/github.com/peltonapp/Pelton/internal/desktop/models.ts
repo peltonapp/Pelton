@@ -15227,6 +15227,12 @@ export class UIPrefsDTO {
     "unreadEmphasis": boolean;
 
     /**
+     * RememberSaveDir opens the dialog for saving attachments in the folder
+     * used last. On by default.
+     */
+    "rememberSaveDir": boolean;
+
+    /**
      * ShowShortcutHints shows inline keyboard shortcut chips in the ui. Off by
      * default to keep the interface clean.
      */
@@ -16025,6 +16031,9 @@ export class UIPrefsDTO {
         }
         if (!("unreadEmphasis" in $$source)) {
             this["unreadEmphasis"] = false;
+        }
+        if (!("rememberSaveDir" in $$source)) {
+            this["rememberSaveDir"] = false;
         }
         if (!("showShortcutHints" in $$source)) {
             this["showShortcutHints"] = false;

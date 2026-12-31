@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"path/filepath"
 	"strings"
 	"time"
 
@@ -671,9 +672,13 @@ func (a *App) SaveAttachment(messageID, attachmentID int64) (string, error) {
 	dest, err := a.saveFileDialog(saveDialogOptions{
 		DefaultFilename: target.Filename,
 		Title:           "Save attachment",
+		Directory:       a.lastSaveDir(),
 	})
 	if err != nil {
 		return "", err
+	}
+	if !onMobile && dest != "" {
+		a.rememberSaveDir(filepath.Dir(dest))
 	}
 	if dest == "" {
 		return "", nil

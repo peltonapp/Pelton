@@ -1407,6 +1407,8 @@ const en: Record<string, string> = {
   'settingsPanel.label.flaggedHighlight': 'Flagged highlight',
   'settingsPanel.toggle.unreadEmphasis': 'Make unread mail stand out',
   'settingsPanel.hint.unreadEmphasis': 'Tints unread rows in the list and sets their subject in bold.',
+  'settingsPanel.toggle.rememberSaveDir': 'Remember the folder for saved attachments',
+  'settingsPanel.hint.rememberSaveDir': 'The save dialog opens in the folder you saved to last.',
   'settingsPanel.hint.barIconFlag': '"Bar + icon" shows a left edge bar together with the flag icon.',
   'settingsPanel.toggle.showMailboxEmail': 'Show mailbox email instead of name',
   'settingsPanel.hint.multiSelect': 'Cmd/Ctrl-click or Shift-click rows to select several at once. From the keyboard, Shift+Up/Down extends the selection and Space adds or removes the highlighted row.',

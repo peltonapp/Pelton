@@ -1,6 +1,10 @@
 package desktop
 
-import "github.com/wailsapp/wails/v3/pkg/application"
+import (
+	"os"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+)
 
 // fileFilter is one entry of a file dialog's type list: a label and a
 // semicolon separated list of patterns, e.g. "*.pem;*.crt".
@@ -22,6 +26,34 @@ type saveDialogOptions struct {
 	Title           string
 	DefaultFilename string
 	Filters         []fileFilter
+	// Directory is where the dialog opens, empty for the system's choice.
+	Directory string
+}
+
+// settingLastSaveDir holds the folder attachments were last saved to.
+const settingLastSaveDir = "last_save_dir"
+
+// lastSaveDir is the folder a save dialog for attachments opens in: the one
+// used last, while the setting is on and the folder still exists.
+func (a *App) lastSaveDir() string {
+	if !a.boolSetting(settingRememberSaveDir, true) {
+		return ""
+	}
+	dir := a.stringSetting(settingLastSaveDir, "")
+	if info, err := os.Stat(dir); dir == "" || err != nil || !info.IsDir() {
+		return ""
+	}
+	return dir
+}
+
+// rememberSaveDir keeps dir as the folder the next save dialog opens in.
+func (a *App) rememberSaveDir(dir string) {
+	if dir == "" || a.store == nil || !a.boolSetting(settingRememberSaveDir, true) {
+		return
+	}
+	if err := a.store.Set(a.ctx, settingLastSaveDir, dir); err != nil {
+		a.log.Error("remember save folder", "err", err)
+	}
 }
 
 // The dialog helpers below return an empty path (or no paths) and no error
@@ -64,6 +96,7 @@ func (a *App) saveFileDialog(o saveDialogOptions) (string, error) {
 		Title:                o.Title,
 		Filename:             o.DefaultFilename,
 		Filters:              o.Filters,
+		Directory:            o.Directory,
 		CanCreateDirectories: true,
 	}
 	if a.win != nil {

@@ -939,6 +939,8 @@ export interface UIPrefs {
   flagHighlight: string
   // unreadEmphasis tints unread rows in the list. Off by default.
   unreadEmphasis: boolean
+  // rememberSaveDir opens the save dialog for attachments in the last folder.
+  rememberSaveDir: boolean
   // showShortcutHints toggles the keyboard shortcut shown beside a context-menu
   // entry that has one. On by default.
   showShortcutHints: boolean
