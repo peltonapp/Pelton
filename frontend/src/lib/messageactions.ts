@@ -23,7 +23,7 @@ import {
 } from './api'
 import type { ArchiveUndo } from './api'
 import type { MessageSummary, Folder } from './types'
-import { patchInList, removeFromList, neighbourInList, newestFirst } from '../stores/messages'
+import { messageList, patchInList, removeFromList, restoreToList, neighbourInList, newestFirst } from '../stores/messages'
 import { prefs } from '../stores/prefs'
 import { openMessageId } from '../stores/selection'
 import { clearSelection } from '../stores/listselect'
@@ -238,19 +238,28 @@ export function dropDeleted(id: number, alsoDeleting?: ReadonlySet<number>): voi
   leaveList([id], alsoDeleting, true)
 }
 
-/** Deletes one message, recording it for undo and moving the pane on if it was open. */
+/**
+ * Deletes one message. Its row leaves the list and the pane moves on before
+ * the delete is stored, so the next message is on screen at once; a delete
+ * that fails puts the row back.
+ */
 export async function trashMessage(item: MessageSummary): Promise<void> {
+  const row = listRow(item.id) ?? item
+  dropDeleted(item.id)
   try {
     await deleteMessage(item.id)
     recordDeleted(item)
-    dropDeleted(item.id)
   } catch (err) {
     if (goneAlready(err)) {
-      dropDeleted(item.id)
       return
     }
+    restoreToList(row)
     toastError(errorMessage(err))
   }
+}
+
+function listRow(id: number): MessageSummary | undefined {
+  return get(messageList).data?.items.find((m) => m.id === id)
 }
 
 /**
@@ -398,18 +407,22 @@ export async function bulkTrash(items: MessageSummary[], ask = true): Promise<vo
     return
   }
   clearSelection()
-  const batch = new Set(items.map((m) => m.id))
+  const rows = items.map((item) => listRow(item.id) ?? item)
+  leaveList(
+    items.map((m) => m.id),
+    undefined,
+    true,
+  )
   const deleted: MessageSummary[] = []
-  for (const item of items) {
+  for (const [i, item] of items.entries()) {
     try {
       await deleteMessage(item.id)
       deleted.push(item)
-      dropDeleted(item.id, batch)
     } catch (err) {
       if (goneAlready(err)) {
-        dropDeleted(item.id, batch)
         continue
       }
+      restoreToList(rows[i])
       toastError(errorMessage(err))
     }
   }

@@ -101,7 +101,6 @@
     SettingKeys,
     exportMessagePrintView,
     setWindowTitle,
-    deleteMessage,
     getMessage,
     archiveMessage,
     setMailActionsEnabled,
@@ -166,7 +165,6 @@
   import { bindings, activeBindings, recording, initShortcuts } from './stores/shortcuts'
   import { currentMessageItems, runAt } from './lib/scriptplacements'
   import { initMenuBar } from './stores/menubar'
-  import { recordDeleted } from './stores/undodelete'
   import { historyOpen, redoOrSay, undoOrSay } from './stores/undohistory'
   import './lib/palette-history'
   import { openMessageId, openMessage } from './stores/selection'
@@ -227,7 +225,6 @@
     bulkArchive,
     exportEml,
     reportArchiveExport,
-    dropDeleted,
     leaveList,
     toggleSpam,
   } from './lib/messageactions'
@@ -1367,10 +1364,8 @@
           await setOffline(msg, true)
           break
         case 'delete-message':
-          await deleteMessage(msg.id)
-          recordDeleted(msg)
           closeTab(msg.id)
-          dropDeleted(msg.id)
+          await trashMessage(msg)
           break
         case 'unsubscribe': {
           const detail = await getMessage(msg.id)
