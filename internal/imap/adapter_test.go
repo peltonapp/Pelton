@@ -178,8 +178,8 @@ func TestAdapterMapsRemoteIDs(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ListMessages: %v", err)
 	}
-	if stateToken != "" {
-		t.Errorf("stateToken = %q, want empty", stateToken)
+	if want := (imapCursor{UIDValidity: 9}).String(); stateToken != want {
+		t.Errorf("stateToken = %q, want %q", stateToken, want)
 	}
 	if generation != "9" {
 		t.Errorf("generation = %q, want 9", generation)
@@ -484,6 +484,44 @@ func TestListChangesNeedsFullList(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			ad := newAdapter(&fakeSyncClient{mailbox: tt.mailbox})
 			_, err := ad.ListChanges(context.Background(), psync.RemoteMailbox{RemoteID: "INBOX", StateToken: tt.token}, nil)
+			if !errors.Is(err, psync.ErrNeedFullList) {
+				t.Fatalf("err = %v, want ErrNeedFullList", err)
+			}
+		})
+	}
+}
+
+// plainCursor is the stored cursor of an INBOX on a server without CONDSTORE,
+// with 3 messages and UIDNEXT 4.
+var plainCursor = imapCursor{UIDValidity: 9, UIDNext: 4, Messages: 3}.String()
+
+func TestListChangesWithoutCondstoreReadsOnlyRecentFlags(t *testing.T) {
+	fake := &fakeSyncClient{
+		mailbox: &Mailbox{Name: "INBOX", UIDValidity: 9, UIDNext: 4, NumMessages: 3},
+		flags:   []MessageHeader{{UID: 3, Flags: []goimap.Flag{goimap.FlagSeen}}},
+	}
+	d, err := newAdapter(fake).ListChanges(context.Background(), psync.RemoteMailbox{RemoteID: "INBOX", StateToken: plainCursor}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if fake.searchCalls != 0 || fake.changedCalls != 0 {
+		t.Fatalf("full work on an unmoved mailbox: search=%d changed=%d", fake.searchCalls, fake.changedCalls)
+	}
+	if len(fake.headerFetches) != 1 || !slices.Equal(fake.headerFetches[0].uids, []goimap.UID{3, 2, 1}) {
+		t.Fatalf("header fetches %+v, want one of UIDs 3, 2, 1", fake.headerFetches)
+	}
+	if d.Cursor != plainCursor || d.Members != nil || len(d.Changed) != 3 || d.Changed[0].RemoteID != "3" || d.Changed[0].Flags != storage.FlagSeen {
+		t.Fatalf("delta %+v", d)
+	}
+}
+
+func TestListChangesWithoutCondstoreListsInFullWhenMailMoved(t *testing.T) {
+	for name, mbox := range map[string]*Mailbox{
+		"arrival": {Name: "INBOX", UIDValidity: 9, UIDNext: 5, NumMessages: 4},
+		"expunge": {Name: "INBOX", UIDValidity: 9, UIDNext: 4, NumMessages: 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			_, err := newAdapter(&fakeSyncClient{mailbox: mbox}).ListChanges(context.Background(), psync.RemoteMailbox{RemoteID: "INBOX", StateToken: plainCursor}, nil)
 			if !errors.Is(err, psync.ErrNeedFullList) {
 				t.Fatalf("err = %v, want ErrNeedFullList", err)
 			}

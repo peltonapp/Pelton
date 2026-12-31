@@ -54,10 +54,12 @@ func parseCursor(s string) (imapCursor, bool) {
 	return imapCursor{UIDValidity: uint32(validity), HighestModSeq: modSeq, UIDNext: uint32(next), Messages: uint32(messages)}, true
 }
 
-// cursorFor is the cursor for a freshly selected mailbox, or "" when the
-// server reports no HIGHESTMODSEQ and so cannot answer CHANGEDSINCE.
+// cursorFor is the cursor for a freshly selected mailbox. A server without
+// CONDSTORE reports no HIGHESTMODSEQ, and its cursor carries 0 for it: the
+// other three numbers still tell an arrival or an expunge. A mailbox that
+// names no UIDVALIDITY has no cursor.
 func cursorFor(m *Mailbox) string {
-	if m == nil || m.HighestModSeq == 0 {
+	if m == nil || m.UIDValidity == 0 {
 		return ""
 	}
 	return imapCursor{UIDValidity: m.UIDValidity, HighestModSeq: m.HighestModSeq, UIDNext: uint32(m.UIDNext), Messages: m.NumMessages}.String()
