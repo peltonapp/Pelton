@@ -1963,6 +1963,7 @@ const de: Record<string, string> = {
   'phoneTransfer.title': 'Auf dem Telefon einrichten',
   'reader.actions': 'Aktionen für die Nachricht',
   'reader.moreMessages': '{count} ältere Nachrichten',
+  'reader.close': 'Nachricht schließen',
   'search.results.title': 'Suchergebnisse',
   'setup.mailbox.another': 'Weiteres Postfach hinzufügen',
   'thread.count': '{count} Nachrichten in dieser Unterhaltung',

@@ -6390,6 +6390,7 @@ const en: Record<string, string> = {
   'thread.replied': 'Replied',
   'thread.forwarded': 'Forwarded',
   'reader.more': 'More actions',
+  'reader.close': 'Close message',
   'reader.actions': 'Message actions',
   'reader.count': '{count} messages',
   'reader.moreMessages': '{count} older messages',

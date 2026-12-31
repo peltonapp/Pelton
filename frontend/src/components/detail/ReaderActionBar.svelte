@@ -210,6 +210,9 @@
   .bar {
     display: inline-flex;
     align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+    max-width: calc(100% - 2 * var(--space-3));
     gap: var(--space-1);
     margin-bottom: var(--space-4);
     padding: var(--space-1);
