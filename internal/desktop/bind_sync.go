@@ -5,9 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/emersion/go-imap/v2"
 
 	"github.com/peltonapp/Pelton/internal/desktop/syncsched"
 	pimap "github.com/peltonapp/Pelton/internal/imap"
@@ -446,14 +449,27 @@ func (t *accountTransmitter) Transmit(ctx context.Context, m outbox.Message) err
 // not only in Pelton (#451). It is a fast-lane task on the account's pool;
 // SMTP itself stays outside the pool.
 //
+// A folder the user picked by hand as Sent wins over the one the client would
+// detect on the server.
+//
 // The copy is appended to the server and not written locally: the folder's next
 // sync pulls it down like any other message, which keeps one path for how mail
 // arrives in the store.
 func (a *App) appendToSent(account storage.Account, raw []byte) (string, error) {
+	folders, err := a.store.ListFolders(a.ctx, account.ID)
+	if err != nil {
+		return "", err
+	}
 	var folder string
-	err := a.runNow(a.ctx, account, syncsched.KindSentCopy, 0, func(_ context.Context, client mailClient) error {
+	if i := slices.IndexFunc(folders, func(f storage.Folder) bool { return f.RoleOverride == roleSent }); i >= 0 {
+		folder = folders[i].IMAPPath
+	}
+	err = a.runNow(a.ctx, account, syncsched.KindSentCopy, 0, func(_ context.Context, client mailClient) error {
 		unlock := a.lockMutations(account.ID)
 		defer unlock()
+		if folder != "" {
+			return client.AppendMessage(folder, raw, []imap.Flag{imap.FlagSeen}, time.Time{})
+		}
 		var err error
 		folder, err = client.AppendToSent(raw)
 		return err
