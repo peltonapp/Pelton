@@ -21,3 +21,4 @@ here by name, feel free to add yourself in the same PR or a follow-up one.
 - [Bitlitas](https://github.com/Bitlitas) fixed sending through servers that
   only offer SMTP AUTH LOGIN.
 - [snowlander](https://github.com/snowlander) full translated into Russian, bug detection, improvement ideas.
+- [s7ivill](https://github.com/s7ivill) translated Pelton into Japanese.
