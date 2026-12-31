@@ -22,9 +22,8 @@
     selectedScriptId,
     selectLibrary,
     selectScript,
-    setEnabled,
+    switchScript,
   } from '../../stores/scripts'
-  import { errorMessage, toastError } from '../../stores/toast'
   import '../../theme/controls.css'
 
   const dispatch = createEventDispatcher<{ new: void; import: void; library: void }>()
@@ -34,13 +33,6 @@
     return def ? entryLabel($t, def) : s.trigger.type
   }
 
-  async function toggle(s: Script, on: boolean): Promise<void> {
-    try {
-      await setEnabled(s, on)
-    } catch (err) {
-      toastError(errorMessage(err))
-    }
-  }
 </script>
 
 <section class="list" aria-label={$t('scripts.list')}>
@@ -80,7 +72,7 @@
             <ToggleSwitch
               label={$t(s.enabled ? 'scripts.switchOff' : 'scripts.switchOn').replace('{name}', s.name)}
               checked={s.enabled}
-              on:change={(e) => void toggle(s, e.detail)}
+              on:change={(e) => void switchScript(s, e.detail)}
             />
           </li>
         {/each}

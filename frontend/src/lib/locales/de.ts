@@ -2096,6 +2096,8 @@ const de: Record<string, string> = {
   'whatsnew.group.reading': 'Lesen und Navigation',
   'whatsnew.group.calendar': 'Kalender und Kontakte',
   'whatsnew.group.privacy': 'Datenschutz und Sicherheit',
+  'scripts.runNow.off': 'Schalte die Automatisierung ein, um sie auszuführen',
+  'scripts.runNow.unsaved': 'Speichere deine Änderungen, bevor du sie ausführst',
   'scripts.unsaved': 'Nicht gespeichert',
   'scripts.discard.title': 'Änderungen verwerfen?',
   'scripts.discard.body': 'Die geöffnete Automatisierung hat Änderungen, die nicht gespeichert sind.',

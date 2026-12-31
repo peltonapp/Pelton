@@ -94,15 +94,20 @@
     }
   }
 
+  let approving = false
+
   async function approve(): Promise<void> {
     const s = $approvalFor
-    if (!s) {
+    if (!s || approving) {
       return
     }
+    approving = true
     try {
       await approveAndEnable(s)
     } catch (err) {
       toastError(errorMessage(err))
+    } finally {
+      approving = false
     }
   }
 </script>

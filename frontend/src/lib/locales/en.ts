@@ -3442,6 +3442,8 @@ const en: Record<string, string> = {
   'scripts.delete': 'Delete',
   'scripts.cancel': 'Cancel',
   'scripts.runNow': 'Run now',
+  'scripts.runNow.off': 'Switch the automation on to run it',
+  'scripts.runNow.unsaved': 'Save your changes before running it',
   'scripts.unsaved': 'Unsaved',
   'scripts.discard.title': 'Discard changes?',
   'scripts.discard.body': 'The open automation has changes that are not saved.',

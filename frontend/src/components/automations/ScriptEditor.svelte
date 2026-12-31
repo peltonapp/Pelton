@@ -63,6 +63,7 @@
     runTest,
     saveScript,
     setAllowUnasked,
+    switchScript,
     testRun,
   } from '../../stores/scripts'
   import { askConfirm } from '../../stores/confirm'
@@ -96,6 +97,7 @@
   }
   $: dirty = inputsDiffer(input, toInput(script))
   $: editorDirty.set(dirty)
+  $: runNowWhy = !script.enabled ? $t('scripts.runNow.off') : dirty ? $t('scripts.runNow.unsaved') : ''
   $: trigger = catalog.triggers.find((tr) => tr.id === input.trigger.type)
   $: triggerItems = groupTriggers(catalog)
   $: tree = input.kind === 'blocks' ? parseTree(input.blocks) : null
@@ -209,14 +211,22 @@
   }
 
   async function remove(): Promise<void> {
-    const ok = await askConfirm({
-      title: $t('scripts.delete.title').replace('{name}', script.name),
-      body: $t('scripts.delete.body'),
-      confirmLabel: $t('scripts.delete'),
-      danger: true,
-    })
-    if (ok) {
-      await removeScript(script.id).catch((err) => toastError(errorMessage(err)))
+    if (busy) {
+      return
+    }
+    busy = true
+    try {
+      const ok = await askConfirm({
+        title: $t('scripts.delete.title').replace('{name}', script.name),
+        body: $t('scripts.delete.body'),
+        confirmLabel: $t('scripts.delete'),
+        danger: true,
+      })
+      if (ok) {
+        await removeScript(script.id).catch((err) => toastError(errorMessage(err)))
+      }
+    } finally {
+      busy = false
     }
   }
 
@@ -260,12 +270,19 @@
 <section class="editor" aria-label={$t('scripts.editor')}>
   <header class="bar">
     <input class="cal-field name" aria-label={$t('scripts.name')} bind:value={input.name} />
+    <ToggleSwitch
+      label={$t(script.enabled ? 'scripts.switchOff' : 'scripts.switchOn').replace('{name}', script.name)}
+      checked={script.enabled}
+      on:change={(e) => void switchScript(script, e.detail)}
+    />
     <div class="actions">
-      {#if script.enabled && script.trigger.type === 'manual'}
-        <button type="button" class="cal-btn" disabled={busy || dirty} on:click={() => void runNow(script, takesMessage ? ($visibleMessageId ?? 0) : 0)}>{$t('scripts.runNow')}</button>
+      {#if script.trigger.type === 'manual'}
+        <span title={runNowWhy}>
+          <button type="button" class="cal-btn" disabled={busy || runNowWhy !== ''} on:click={() => void runNow(script, takesMessage ? ($visibleMessageId ?? 0) : 0)}>{$t('scripts.runNow')}</button>
+        </span>
       {/if}
       <button type="button" class="cal-btn" on:click={() => void exportToFile(script.id).catch((err) => toastError(errorMessage(err)))}>{$t('scripts.export')}</button>
-      <button type="button" class="cal-btn danger" on:click={() => void remove()}>{$t('scripts.delete')}</button>
+      <button type="button" class="cal-btn danger" disabled={busy} on:click={() => void remove()}>{$t('scripts.delete')}</button>
       {#if problems > 0}<span class="draft" title={$t('scripts.blocks.draftHint')}>{$t('scripts.blocks.draft')}</span>{/if}
       {#if dirty}<span class="unsaved">{$t('scripts.unsaved')}</span>{/if}
       <button type="button" class="cal-btn primary" disabled={busy || !dirty} on:click={() => void save()}>{$t(problems > 0 ? 'scripts.saveDraft' : 'scripts.save')}</button>

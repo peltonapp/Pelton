@@ -263,6 +263,15 @@ export async function setEnabled(s: Script, enabled: boolean): Promise<void> {
   replace(await api.setScriptEnabled(s.id, enabled, []))
 }
 
+/** Switches a script on or off as the on/off switches do, reporting a refusal as a toast. */
+export async function switchScript(s: Script, on: boolean): Promise<void> {
+  try {
+    await setEnabled(s, on)
+  } catch (err) {
+    toastError(errorMessage(err))
+  }
+}
+
 /** How many problems the block editor finds in a block script, 0 for a Lua script or before the registry loaded. */
 export function blockProblems(s: Pick<Script, 'kind' | 'blocks' | 'trigger' | 'settingsSchema'>): number {
   const c = get(catalog)

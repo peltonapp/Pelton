@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
   testScriptMatch: vi.fn(),
   updateScriptLibrary: vi.fn(),
   scriptRuns: vi.fn(),
+  setScriptEnabled: vi.fn(),
 }))
 
 vi.mock('../../lib/api', async (importOriginal) => ({
@@ -88,6 +89,35 @@ describe('permissions', () => {
     expect(permissionMet('net:a.org', ['net'])).toBe(false)
     expect(needs({ permission: 'a', permissions: ['a', 'b'] })).toEqual(['a', 'b'])
     expect(needs({ permission: 'a' })).toEqual(['a'])
+  })
+})
+
+describe('ScriptEditor header', () => {
+  const manual = (over = {}) => scriptFixture({ trigger: { type: 'manual', params: {} }, permissions: [], approved: [], ...over })
+
+  it('shows Run now disabled with the reason while the script is off', () => {
+    render(ScriptEditor, { props: { script: manual({ enabled: false }), catalog: aiCatalog } })
+    const button = screen.getByRole('button', { name: 'Run now' })
+    expect(button).toBeDisabled()
+    expect(button.parentElement).toHaveAttribute('title', 'Switch the automation on to run it')
+  })
+
+  it('enables Run now for a script that is on and saved, and explains it once edited', async () => {
+    render(ScriptEditor, { props: { script: manual({ enabled: true }), catalog: aiCatalog } })
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeEnabled()
+    await userEvent.type(screen.getByRole('textbox', { name: 'Name' }), 'x')
+    expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Run now' }).parentElement).toHaveAttribute('title', 'Save your changes before running it')
+    expect(screen.getByText('Unsaved')).toBeInTheDocument()
+  })
+
+  it('switches the script on from the header', async () => {
+    api.setScriptEnabled.mockResolvedValue(manual({ enabled: true }))
+    const s = manual({ enabled: false })
+    store.scripts.set([s])
+    render(ScriptEditor, { props: { script: s, catalog: aiCatalog } })
+    await userEvent.click(screen.getByRole('switch', { name: 'Switch on Archive invoices' }))
+    expect(api.setScriptEnabled).toHaveBeenCalledWith(1, true, [])
   })
 })
 
