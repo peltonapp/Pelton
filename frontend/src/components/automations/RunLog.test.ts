@@ -1,8 +1,13 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
+import { get } from 'svelte/store'
+import type { ScriptRun } from '../../lib/scripting'
+import { scriptFixture } from '../../test/scriptfixtures'
 
 const api = vi.hoisted(() => ({
+  clearScriptRuns: vi.fn(),
+  scriptRuns: vi.fn(),
   scriptLogDays: vi.fn(),
   setScriptLogDays: vi.fn(),
   scriptAskSeconds: vi.fn(),
@@ -16,6 +21,7 @@ vi.mock('../../lib/api', async (importOriginal) => ({
 
 const { default: RunLog } = await import('./RunLog.svelte')
 const store = await import('../../stores/scripts')
+const { confirmRequest } = await import('../../stores/confirm')
 
 beforeEach(() => {
   Object.values(api).forEach((f) => f.mockReset())
@@ -23,6 +29,50 @@ beforeEach(() => {
   api.scriptAskSeconds.mockResolvedValue(120)
   api.setScriptAskSeconds.mockResolvedValue(undefined)
   store.runLog.set([])
+})
+
+const oneRun: ScriptRun = {
+  id: 5, scriptId: 1, scriptName: 'Archive invoices', trigger: 'manual', dry: false, depth: 0, started: '2026-11-17T10:00:00Z',
+  durationMs: 3, status: 'ok', error: '', steps: [], changes: 1, cancelled: false, cancelReason: '', logTruncated: false,
+  undoable: false, messages: [], errorLine: 0, errorBlock: '', notReached: [],
+}
+
+describe('RunLog clearing and retention', () => {
+  beforeEach(() => {
+    api.clearScriptRuns.mockResolvedValue(undefined)
+    api.scriptRuns.mockResolvedValue([])
+    store.runLog.set([oneRun])
+    store.scripts.set([scriptFixture({ id: 1, name: 'Archive invoices' })])
+    store.selectedScriptId.set(null)
+  })
+
+  it('names what Clear clears and asks first', async () => {
+    render(RunLog)
+    await userEvent.click(screen.getByRole('button', { name: 'Clear all runs' }))
+    expect(get(confirmRequest)?.title).toBe('Clear all runs?')
+    get(confirmRequest)?.resolve(false)
+    await Promise.resolve()
+    expect(api.clearScriptRuns).not.toHaveBeenCalled()
+  })
+
+  it('clears the runs of the selected automation once confirmed', async () => {
+    store.selectedScriptId.set(1)
+    render(RunLog)
+    await userEvent.click(screen.getByRole('button', { name: 'Clear runs of Archive invoices' }))
+    get(confirmRequest)?.resolve(true)
+    await waitFor(() => expect(api.clearScriptRuns).toHaveBeenCalledWith(1))
+  })
+
+  it('puts the saved number of days back when the input is invalid', async () => {
+    render(RunLog)
+    const field = screen.getByRole<HTMLInputElement>('spinbutton', { name: 'Keep runs for this many days' })
+    await waitFor(() => expect(field.value).toBe('30'))
+    await userEvent.clear(field)
+    await userEvent.type(field, '999')
+    await userEvent.tab()
+    expect(api.setScriptLogDays).not.toHaveBeenCalled()
+    expect(field.value).toBe('30')
+  })
 })
 
 describe('RunLog question timeout', () => {

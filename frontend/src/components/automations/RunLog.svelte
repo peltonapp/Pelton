@@ -11,7 +11,8 @@
   import { formatRelative } from '../../lib/format'
   import { entryLabel, type ScriptRun } from '../../lib/scripting'
   import { clearScriptRuns, scriptAskSeconds, scriptLogDays, setScriptAskSeconds, setScriptLogDays, undoScriptRun } from '../../lib/api'
-  import { catalog, errorPlace, loadRuns, runLog, selectedScriptId } from '../../stores/scripts'
+  import { catalog, errorPlace, loadRuns, runLog, scripts, selectedScriptId } from '../../stores/scripts'
+  import { askConfirm } from '../../stores/confirm'
   import { errorMessage, toastError, toastInfo } from '../../stores/toast'
   import '../../theme/controls.css'
 
@@ -65,7 +66,19 @@
     return def ? entryLabel($t, def) : id
   }
 
+  $: owner = $scripts.find((s) => s.id === $selectedScriptId)?.name ?? ''
+  $: clearLabel = $selectedScriptId === null ? $t('scripts.log.clearAll') : $t('scripts.log.clearOf').replace('{name}', owner)
+
   async function clear(): Promise<void> {
+    const ok = await askConfirm({
+      title: $selectedScriptId === null ? $t('scripts.log.clearAll.title') : $t('scripts.log.clearOf.title').replace('{name}', owner),
+      body: $t('scripts.log.clear.body'),
+      confirmLabel: $t('scripts.log.clear'),
+      danger: true,
+    })
+    if (!ok) {
+      return
+    }
     try {
       await clearScriptRuns($selectedScriptId ?? 0)
       await loadRuns()
@@ -74,15 +87,17 @@
     }
   }
 
-  async function saveDays(value: string): Promise<void> {
-    const n = Math.round(Number(value))
+  async function saveDays(field: HTMLInputElement): Promise<void> {
+    const n = Math.round(Number(field.value))
     if (!Number.isFinite(n) || n < 1 || n > 365) {
+      field.value = String(days)
       return
     }
     try {
       await setScriptLogDays(n)
       days = n
     } catch (err) {
+      field.value = String(days)
       toastError(errorMessage(err))
     }
   }
@@ -103,7 +118,7 @@
   <header class="bar">
     <h2 class="title">{$t('scripts.log.title')}</h2>
     {#if $runLog.length > 0}
-      <button type="button" class="cal-btn" on:click={() => void clear()}>{$t('scripts.log.clear')}</button>
+      <button type="button" class="cal-btn" on:click={() => void clear()}>{clearLabel}</button>
     {/if}
   </header>
   {#if $runLog.length === 0}
@@ -134,7 +149,7 @@
   {/if}
   <footer class="foot">
     <label for="script-log-days">{$t('scripts.log.keep')}</label>
-    <input id="script-log-days" class="cal-field days" type="number" min="1" max="365" value={days} on:change={(e) => void saveDays(e.currentTarget.value)} />
+    <input id="script-log-days" class="cal-field days" type="number" min="1" max="365" value={days} on:change={(e) => void saveDays(e.currentTarget)} />
   </footer>
   <div class="foot ask">
     <label for="script-ask-wait">{$t('scripts.log.askWait')}</label>
