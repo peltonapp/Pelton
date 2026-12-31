@@ -3684,6 +3684,16 @@ export function PreviewSummaryAvailable(): $CancellablePromise<boolean> {
 }
 
 /**
+ * PreviewThemeFile is PreviewThemeImport for a file the user already chose,
+ * such as one dropped on the themes page.
+ */
+export function PreviewThemeFile(path: string): $CancellablePromise<$models.ThemeImportPreviewDTO> {
+    return $Call.ByID(1221791565, path).then(($result: any) => {
+        return $$createType225($result);
+    });
+}
+
+/**
  * PreviewThemeImport opens a file dialog for a .peltontheme container and
  * returns everything the import modal shows. The file is parsed and fully
  * validated but not installed; ConfirmThemeImport does that after the user
