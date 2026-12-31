@@ -53,6 +53,7 @@ vi.mock('../lib/events', async (importOriginal) => {
 const store = await import('./scripts')
 const { history, clearHistory, undoLatest } = await import('./undohistory')
 const { toasts } = await import('./toast')
+const { confirmRequest } = await import('./confirm')
 
 function script(over: Partial<Script> = {}): Script {
   return {
@@ -121,6 +122,33 @@ beforeEach(() => {
   store.runLog.set([])
   clearHistory()
   toasts.set([])
+})
+
+describe('leaving an editor with unsaved changes', () => {
+  it('stays put when the user keeps editing and goes on when they discard', async () => {
+    store.scripts.set([script({ id: 1 }), script({ id: 2, name: 'B' })])
+    store.selectedScriptId.set(1)
+    store.editorDirty.set(true)
+    const pending = store.selectScript(2)
+    get(confirmRequest)?.resolve(false)
+    await pending
+    expect(get(store.selectedScriptId)).toBe(1)
+
+    const again = store.selectScript(2)
+    expect(get(confirmRequest)?.title).toBe('Discard changes?')
+    get(confirmRequest)?.resolve(true)
+    await again
+    expect(get(store.selectedScriptId)).toBe(2)
+    expect(get(store.editorDirty)).toBe(false)
+  })
+
+  it('opens without asking when nothing is unsaved', async () => {
+    store.scripts.set([script({ id: 1 })])
+    store.editorDirty.set(false)
+    await store.selectScript(1)
+    expect(get(confirmRequest)).toBeNull()
+    expect(get(store.selectedScriptId)).toBe(1)
+  })
 })
 
 describe('loading and editing', () => {

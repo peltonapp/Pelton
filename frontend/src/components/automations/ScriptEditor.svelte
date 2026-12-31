@@ -53,6 +53,7 @@
     blockProblems,
     compileBlocks,
     convertToLua,
+    editorDirty,
     errorPlace,
     exportToFile,
     libraries,
@@ -94,6 +95,7 @@
     syntax = ''
   }
   $: dirty = inputsDiffer(input, toInput(script))
+  $: editorDirty.set(dirty)
   $: trigger = catalog.triggers.find((tr) => tr.id === input.trigger.type)
   $: triggerItems = groupTriggers(catalog)
   $: tree = input.kind === 'blocks' ? parseTree(input.blocks) : null
@@ -151,7 +153,10 @@
     }, 400)
   }
 
-  onDestroy(() => clearTimeout(checkTimer))
+  onDestroy(() => {
+    clearTimeout(checkTimer)
+    editorDirty.set(false)
+  })
 
   function setTrigger(id: string): void {
     input = { ...input, trigger: { type: id, params: {} }, permissions: withTriggerPermission(catalog, id, input.permissions) }
@@ -262,6 +267,7 @@
       <button type="button" class="cal-btn" on:click={() => void exportToFile(script.id).catch((err) => toastError(errorMessage(err)))}>{$t('scripts.export')}</button>
       <button type="button" class="cal-btn danger" on:click={() => void remove()}>{$t('scripts.delete')}</button>
       {#if problems > 0}<span class="draft" title={$t('scripts.blocks.draftHint')}>{$t('scripts.blocks.draft')}</span>{/if}
+      {#if dirty}<span class="unsaved">{$t('scripts.unsaved')}</span>{/if}
       <button type="button" class="cal-btn primary" disabled={busy || !dirty} on:click={() => void save()}>{$t(problems > 0 ? 'scripts.saveDraft' : 'scripts.save')}</button>
     </div>
   </header>
@@ -605,6 +611,12 @@
     font-family: var(--font-mono);
     font-size: var(--fz-meta);
     color: var(--danger);
+  }
+
+  .unsaved {
+    align-self: center;
+    font-size: var(--fz-meta);
+    color: var(--text-tertiary);
   }
 
   .draft {

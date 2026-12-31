@@ -46,6 +46,7 @@ import {
   type ScriptResult,
   type ScriptRun,
 } from '../lib/scripting'
+import { askConfirm } from './confirm'
 import { messageKeys, offerUndo, newestHistoryId, recordHistory } from './undohistory'
 import { errorMessage, push, toastError, toastInfo, toastSuccess } from './toast'
 
@@ -191,8 +192,31 @@ export async function loadRuns(): Promise<void> {
   runLog.set(await api.scriptRuns(get(selectedScriptId) ?? 0, runLogLimit))
 }
 
-/** Opens a script in the editor and its runs in the log. */
-export function selectScript(id: number | null): void {
+/** Whether the open script or library editor holds changes that are not saved. */
+export const editorDirty = writable(false)
+
+/** Resolves true when nothing unsaved is open, or when the user agrees to discard it. */
+export async function confirmLeave(): Promise<boolean> {
+  if (!get(editorDirty)) {
+    return true
+  }
+  const say = get(t)
+  const ok = await askConfirm({ title: say('scripts.discard.title'), body: say('scripts.discard.body'), confirmLabel: say('scripts.discard.confirm') })
+  if (ok) {
+    editorDirty.set(false)
+  }
+  return ok
+}
+
+/** Opens a script in the editor, after asking about unsaved changes, and its runs in the log. */
+export async function selectScript(id: number | null): Promise<void> {
+  if (get(selectedScriptId) !== id && !(await confirmLeave())) {
+    return
+  }
+  showScript(id)
+}
+
+function showScript(id: number | null): void {
   selectedScriptId.set(id)
   if (id !== null) {
     selectedLibraryId.set(null)
@@ -205,7 +229,7 @@ export function selectScript(id: number | null): void {
 /** Stores a new script and opens it. */
 export async function createScript(input: ScriptInput): Promise<Script> {
   const s = replace(await api.createScript(input))
-  selectScript(s.id)
+  showScript(s.id)
   return s
 }
 
@@ -219,7 +243,7 @@ export async function removeScript(id: number): Promise<void> {
   await api.deleteScript(id)
   scripts.update((list) => list.filter((s) => s.id !== id))
   if (get(selectedScriptId) === id) {
-    selectScript(null)
+    showScript(null)
   }
 }
 
@@ -324,8 +348,15 @@ export async function loadLibraries(): Promise<void> {
   libraries.set(await api.listScriptLibraries())
 }
 
-/** Opens a library in the editor, or closes it with null. */
-export function selectLibrary(id: number | null): void {
+/** Opens a library in the editor, after asking about unsaved changes, or closes it with null. */
+export async function selectLibrary(id: number | null): Promise<void> {
+  if (get(selectedLibraryId) !== id && !(await confirmLeave())) {
+    return
+  }
+  showLibrary(id)
+}
+
+function showLibrary(id: number | null): void {
   selectedLibraryId.set(id)
   if (id !== null) {
     selectedScriptId.set(null)
@@ -333,8 +364,11 @@ export function selectLibrary(id: number | null): void {
   }
 }
 
-/** Opens the template gallery in the editor pane. */
-export function openGallery(): void {
+/** Opens the template gallery in the editor pane, after asking about unsaved changes. */
+export async function openGallery(): Promise<void> {
+  if (!(await confirmLeave())) {
+    return
+  }
   selectedScriptId.set(null)
   selectedLibraryId.set(null)
   galleryOpen.set(true)
@@ -361,7 +395,7 @@ async function afterLibraryChange(library: string, switchedOff: ScriptRef[]): Pr
 export async function createLibrary(input: ScriptLibraryInput): Promise<ScriptLibrary> {
   const saved = await api.createScriptLibrary(input)
   const l = replaceLibrary(saved.library)
-  selectLibrary(l.id)
+  showLibrary(l.id)
   await afterLibraryChange(l.name, saved.switchedOff)
   return l
 }
@@ -401,7 +435,7 @@ export async function exportLibrary(id: number): Promise<void> {
 export async function useTemplate(id: string): Promise<Script> {
   const s = replace(await api.useScriptTemplate(id))
   galleryOpen.set(false)
-  selectScript(s.id)
+  showScript(s.id)
   toastSuccess(get(t)('scripts.gallery.created').replace('{name}', s.name))
   return s
 }
@@ -452,6 +486,9 @@ export async function previewImport(path: string): Promise<void> {
 
 /** Asks for a script file and opens the import dialog on it. */
 export async function pickImport(): Promise<void> {
+  if (!(await confirmLeave())) {
+    return
+  }
   const path = await api.pickScriptFile()
   if (path) {
     await previewImport(path)
@@ -468,14 +505,14 @@ export async function confirmImport(): Promise<Script | null> {
     const saved = await api.importScriptLibrary(file.text)
     const l = replaceLibrary(saved.library)
     importPreview.set(null)
-    selectLibrary(l.id)
+    showLibrary(l.id)
     toastSuccess(get(t)('scripts.toast.imported').replace('{name}', l.name))
     await afterLibraryChange(l.name, saved.switchedOff)
     return null
   }
   const s = replace(await api.importScript(file.text))
   importPreview.set(null)
-  selectScript(s.id)
+  showScript(s.id)
   toastSuccess(get(t)('scripts.toast.imported').replace('{name}', s.name))
   return s
 }

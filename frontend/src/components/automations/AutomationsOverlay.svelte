@@ -6,6 +6,7 @@
   import AutomationsSpace from './AutomationsSpace.svelte'
   import { t } from '../../lib/i18n'
   import { popupIsOpen } from '../../lib/popups'
+  import { confirmLeave } from '../../stores/scripts'
   import '../../theme/controls.css'
 
   const dispatch = createEventDispatcher<{ close: void }>()
@@ -17,9 +18,15 @@
     return popupIsOpen() || [...document.querySelectorAll('[role="dialog"]')].some((d) => d !== overlay)
   }
 
+  async function close(): Promise<void> {
+    if (await confirmLeave()) {
+      dispatch('close')
+    }
+  }
+
   function onKey(e: KeyboardEvent): void {
     if (e.key === 'Escape' && !innerLayerOpen()) {
-      dispatch('close')
+      void close()
     }
   }
 
@@ -70,7 +77,7 @@
 <div class="overlay" role="dialog" aria-modal="true" aria-labelledby="automations-overlay-title" tabindex="-1" bind:this={overlay}>
   <header class="head">
     <h1 class="title" id="automations-overlay-title">{$t('space.automations')}</h1>
-    <button type="button" class="cal-icon" aria-label={$t('modal.close')} on:click={() => dispatch('close')}>
+    <button type="button" class="cal-icon" aria-label={$t('modal.close')} on:click={() => void close()}>
       <IconX size={16} />
     </button>
   </header>
