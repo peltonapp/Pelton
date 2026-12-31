@@ -101,10 +101,11 @@ func (a *App) SaveAllAttachments(messageID int64) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	dir, err := a.openDirectoryDialog(openDialogOptions{Title: "Save all attachments to folder"})
+	dir, err := a.openDirectoryDialog(openDialogOptions{Title: "Save all attachments to folder", Directory: a.lastSaveDir()})
 	if err != nil {
 		return "", err
 	}
+	a.rememberSaveDir(dir)
 	if dir == "" {
 		return "", nil
 	}

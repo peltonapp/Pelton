@@ -71,6 +71,7 @@ export const phoneHiddenSettings: ReadonlySet<string> = new Set([
   'open-on-arrow',
   'sender-panel',
   'project-suggestions',
+  'remember-save-dir',
   'compose-open-in',
   'smooth-caret',
   'vim-editor',

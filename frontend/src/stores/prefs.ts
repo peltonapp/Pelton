@@ -31,6 +31,7 @@ const defaults: UIPrefs = {
   sendDelaySeconds: 0,
   flagHighlight: 'flag',
   unreadEmphasis: false,
+  rememberSaveDir: true,
   showShortcutHints: true,
   trackpadHaptics: true,
   trackpadHapticsHover: false,
@@ -1137,6 +1138,12 @@ export function setUnreadEmphasis(value: boolean): void {
   prefs.update((p) => ({ ...p, unreadEmphasis: value }))
   applyUnreadEmphasis(value)
   void setSetting(SettingKeys.unreadEmphasis, String(value))
+}
+
+// setRememberSaveDir turns opening the save dialog in the last folder on or off.
+export function setRememberSaveDir(value: boolean): void {
+  prefs.update((p) => ({ ...p, rememberSaveDir: value }))
+  void setSetting(SettingKeys.rememberSaveDir, String(value))
 }
 
 // setShortcutHints toggles the inline keyboard shortcut chips.

@@ -320,10 +320,11 @@ func (a *App) SaveAttachmentsTo(refs []AttachmentRefDTO) (string, error) {
 	if len(refs) == 0 {
 		return "", nil
 	}
-	dir, err := a.openDirectoryDialog(openDialogOptions{Title: "Save attachments to folder"})
+	dir, err := a.openDirectoryDialog(openDialogOptions{Title: "Save attachments to folder", Directory: a.lastSaveDir()})
 	if err != nil || dir == "" {
 		return "", err
 	}
+	a.rememberSaveDir(dir)
 	total := len(refs)
 	defer a.emit(EventAttachmentProgress, AttachmentProgressEvent{Running: false, FilesDone: total, FilesTotal: total})
 	for i, ref := range refs {
