@@ -2104,6 +2104,7 @@ const de: Record<string, string> = {
   'scripts.log.clearOf.title': 'Läufe von {name} löschen?',
   'scripts.log.clear.body': 'Die Protokolleinträge werden entfernt. Änderungen, die die Läufe an deiner Mail gemacht haben, bleiben.',
   'scripts.result': 'Ergebnis',
+  'scripts.more': 'Weitere Aktionen',
   'scripts.runs.latest': 'Letzte Läufe',
   'scripts.runs.showAll': 'Alle anzeigen ({n})',
   'scripts.unsaved': 'Nicht gespeichert',

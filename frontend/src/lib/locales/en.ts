@@ -3497,6 +3497,7 @@ const en: Record<string, string> = {
   'scripts.risk.medium': 'Changes things',
   'scripts.risk.high': 'High risk',
   'scripts.result': 'Result',
+  'scripts.more': 'More actions',
   'scripts.runs.latest': 'Latest runs',
   'scripts.runs.showAll': 'Show all ({n})',
   'scripts.test.hint': 'Runs the script as written without changing anything, and lists what it would do.',

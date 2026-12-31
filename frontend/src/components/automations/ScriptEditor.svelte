@@ -6,6 +6,7 @@
   // match tester; a block script shows the block editor. a script that uses AI picks its providers here and can test asking the
   // model.
   import { onDestroy, tick } from 'svelte'
+  import { IconDots } from '@tabler/icons-svelte'
   import Select from '../common/Select.svelte'
   import ToggleSwitch from '../common/ToggleSwitch.svelte'
   import BlockEditor from './blocks/BlockEditor.svelte'
@@ -64,6 +65,7 @@
     testRun,
   } from '../../stores/scripts'
   import { askConfirm } from '../../stores/confirm'
+  import { openContextMenu } from '../../stores/contextmenu'
   import { visibleMessageId } from '../../stores/tabs'
   import { errorMessage, toastError, toastInfo, toastSuccess } from '../../stores/toast'
   import '../../theme/controls.css'
@@ -237,6 +239,14 @@
     }
   }
 
+  function openMore(e: MouseEvent): void {
+    const at = (e.currentTarget as HTMLElement).getBoundingClientRect()
+    openContextMenu(at.right, at.bottom, [
+      { label: $t('scripts.export'), action: () => void exportToFile(script.id).catch((err) => toastError(errorMessage(err))) },
+      { label: $t('scripts.delete'), danger: true, action: () => void remove() },
+    ])
+  }
+
   async function allow(fn: string, on: boolean): Promise<void> {
     await setAllowUnasked(script.id, fn, on).catch((err) => toastError(errorMessage(err)))
   }
@@ -263,16 +273,30 @@
       on:change={(e) => void switchScript(script, e.detail)}
     />
     <div class="actions">
+      {#if takesMessage}
+        <Select
+          ariaLabel={$t('scripts.test.on')}
+          value={testOn}
+          items={[
+            { value: 'sample', label: $t('scripts.test.sample') },
+            { value: 'open', label: $t('scripts.test.open'), disabled: $visibleMessageId === null },
+          ]}
+          on:change={(e) => (testOn = e.detail === 'open' ? 'open' : 'sample')}
+        />
+      {/if}
+      {#if ai}<AiTestToggle bind:checked={askModel} />{/if}
+      <button type="button" class="cal-btn" title={$t('scripts.test.hint')} disabled={busy} on:click={() => void test()}>{$t('scripts.test.run')}</button>
       {#if script.trigger.type === 'manual'}
         <span title={runNowWhy}>
           <button type="button" class="cal-btn" disabled={busy || runNowWhy !== ''} on:click={() => void runNow(script, takesMessage ? ($visibleMessageId ?? 0) : 0)}>{$t('scripts.runNow')}</button>
         </span>
       {/if}
-      <button type="button" class="cal-btn" on:click={() => void exportToFile(script.id).catch((err) => toastError(errorMessage(err)))}>{$t('scripts.export')}</button>
-      <button type="button" class="cal-btn danger" disabled={busy} on:click={() => void remove()}>{$t('scripts.delete')}</button>
       {#if problems > 0}<span class="draft" title={$t('scripts.blocks.draftHint')}>{$t('scripts.blocks.draft')}</span>{/if}
       {#if dirty}<span class="unsaved">{$t('scripts.unsaved')}</span>{/if}
       <button type="button" class="cal-btn primary" disabled={busy || !dirty} on:click={() => void save()}>{$t(problems > 0 ? 'scripts.saveDraft' : 'scripts.save')}</button>
+      <button type="button" class="cal-icon" aria-label={$t('scripts.more')} aria-haspopup="menu" on:click={openMore}>
+        <IconDots size={16} />
+      </button>
     </div>
   </header>
 
@@ -387,22 +411,6 @@
 
     <fieldset class="group">
       <legend>{$t('scripts.result')}</legend>
-      <p class="hint">{$t('scripts.test.hint')}</p>
-      <div class="test-row">
-        {#if takesMessage}
-          <Select
-            ariaLabel={$t('scripts.test.on')}
-            value={testOn}
-            items={[
-              { value: 'sample', label: $t('scripts.test.sample') },
-              { value: 'open', label: $t('scripts.test.open'), disabled: $visibleMessageId === null },
-            ]}
-            on:change={(e) => (testOn = e.detail === 'open' ? 'open' : 'sample')}
-          />
-        {/if}
-        <button type="button" class="cal-btn" disabled={busy} on:click={() => void test()}>{$t('scripts.test.run')}</button>
-        {#if ai}<AiTestToggle bind:checked={askModel} />{/if}
-      </div>
       <Live text={testText} />
       {#if $testRun}
         <p class="result {$testRun.status}">{testText}</p>
@@ -456,6 +464,8 @@
   .actions {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
     gap: var(--space-1);
   }
 
@@ -554,13 +564,6 @@
 
   .unasked code {
     font-family: var(--font-mono);
-  }
-
-  .test-row {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--space-2);
-    align-items: center;
   }
 
   .result {

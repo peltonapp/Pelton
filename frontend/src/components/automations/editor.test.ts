@@ -45,6 +45,7 @@ const { default: LibraryEditor } = await import('./LibraryEditor.svelte')
 const store = await import('../../stores/scripts')
 const { prefs } = await import('../../stores/prefs')
 const { confirmRequest } = await import('../../stores/confirm')
+const { contextMenu } = await import('../../stores/contextmenu')
 
 const run: ScriptRun = {
   id: 0, scriptId: 1, scriptName: 'x', trigger: 'manual', dry: true, depth: 0, started: '', durationMs: 1,
@@ -120,6 +121,17 @@ describe('ScriptEditor header', () => {
     expect(screen.getByRole('button', { name: 'Run now' })).toBeDisabled()
     expect(screen.getByRole('button', { name: 'Run now' }).parentElement).toHaveAttribute('title', 'Save your changes before running it')
     expect(screen.getByText('Unsaved')).toBeInTheDocument()
+  })
+
+  it('keeps Export and Delete under the more menu, after Test, Run now and Save', async () => {
+    render(ScriptEditor, { props: { script: manual({ enabled: true }), catalog: aiCatalog } })
+    const names = screen.getAllByRole('button').map((b) => b.getAttribute('aria-label') ?? b.textContent?.trim())
+    const order = ['Run a test', 'Run now', 'Save', 'More actions'].map((n) => names.indexOf(n))
+    expect(order.every((i) => i >= 0)).toBe(true)
+    expect([...order].sort((a, b) => a - b)).toEqual(order)
+    expect(screen.queryByRole('button', { name: 'Delete' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'More actions' }))
+    expect((get(contextMenu)?.entries as { label: string }[]).map((e) => e.label)).toEqual(['Export', 'Delete'])
   })
 
   it('switches the script on from the header', async () => {
