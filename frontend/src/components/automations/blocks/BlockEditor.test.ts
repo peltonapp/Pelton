@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, screen, within, waitFor } from '@testing-library/svelte'
 import userEvent from '@testing-library/user-event'
 import type { Block, BlockTree, ScriptRun } from '../../../lib/scripting'
@@ -6,12 +6,18 @@ import { blockCatalog } from '../../../test/scriptfixtures'
 import { expectAccessible } from '../../../test/a11y'
 import { expectAxeClean } from '../../../test/axe'
 
-// jsdom has no ResizeObserver, which bind:clientWidth uses.
-globalThis.ResizeObserver ??= class {
-  observe(): void {}
+// jsdom has no ResizeObserver, which bind:clientWidth uses; this one reports
+// once on observe, and the width jsdom never computes comes from fakeWidth.
+let fakeWidth = 0
+Object.defineProperty(HTMLElement.prototype, 'clientWidth', { configurable: true, get: () => fakeWidth })
+globalThis.ResizeObserver = class {
+  constructor(private cb: (entries: unknown[]) => void) {}
+  observe(target: Element): void {
+    this.cb([{ target, borderBoxSize: [{ inlineSize: fakeWidth, blockSize: 0 }] }])
+  }
   unobserve(): void {}
   disconnect(): void {}
-}
+} as unknown as typeof ResizeObserver
 
 const api = vi.hoisted(() => ({
   compileScriptBlocks: vi.fn(),
@@ -63,6 +69,33 @@ describe('BlockEditor announcements', () => {
     first.focus()
     await user.keyboard('{Alt>}{ArrowDown}{/Alt}')
     await waitFor(() => expect(screen.getAllByRole('status').some((r) => /position 2 of 2/.test(r.textContent ?? ''))).toBe(true))
+  })
+})
+
+describe('BlockEditor palette in a narrow column', () => {
+  beforeEach(() => {
+    document.documentElement.style.setProperty('--block-narrow', '720px')
+    fakeWidth = 500
+  })
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty('--block-narrow')
+    fakeWidth = 0
+  })
+
+  it('keeps the toggle and opens the palette over the canvas, closing on Escape and on a choice', async () => {
+    const { user, last } = setup(treeOf([]))
+    expect(screen.queryByRole('complementary', { name: 'Blocks to add' })).not.toBeInTheDocument()
+    const toggle = screen.getByRole('button', { name: 'Blocks to add' })
+    await user.click(toggle)
+    expect(screen.getByRole('complementary', { name: 'Blocks to add' })).toBeInTheDocument()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('complementary', { name: 'Blocks to add' })).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    await user.click(within(screen.getByRole('complementary', { name: 'Blocks to add' })).getByRole('button', { name: 'Move' }))
+    expect(screen.queryByRole('complementary', { name: 'Blocks to add' })).not.toBeInTheDocument()
+    expect(last().blocks).toHaveLength(1)
   })
 })
 
