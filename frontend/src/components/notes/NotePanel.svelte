@@ -10,6 +10,7 @@
   import EmptyState from '../common/EmptyState.svelte'
   import Select from '../common/Select.svelte'
   import NoteGraph from './NoteGraph.svelte'
+  import { moveTabFocus } from './tabnav'
   import { vaultBacklinks, vaultLinkMention, vaultUnlinkedMentions } from '../../lib/api'
   import { localGraph } from '../../lib/notegraph'
   import { noteTitle } from '../../lib/notemd'
@@ -125,9 +126,19 @@
 
 <aside class="panel" aria-label={$t('notes.panel')}>
   <header class="head">
-    <div class="tabs" role="tablist">
+    <!-- svelte-ignore a11y-interactive-supports-focus -->
+    <div class="tabs" role="tablist" aria-label={$t('notes.panel')} tabindex="-1" on:keydown={moveTabFocus}>
       {#each tabs as key (key)}
-        <button type="button" role="tab" class="tab" aria-selected={tab === key} on:click={() => dispatch('tab', key)}>{$t(`notes.panel.${key}`)}</button>
+        <button
+          type="button"
+          role="tab"
+          class="tab"
+          id={`note-panel-tab-${key}`}
+          aria-selected={tab === key}
+          aria-controls="note-panel-body"
+          tabindex={tab === key ? 0 : -1}
+          on:click={() => dispatch('tab', key)}
+        >{$t(`notes.panel.${key}`)}</button>
       {/each}
     </div>
     <button type="button" class="cal-icon" aria-label={$t('notes.panel.close')} on:click={() => dispatch('close')}>
@@ -135,7 +146,7 @@
     </button>
   </header>
 
-  <div class="body" role="tabpanel">
+  <div class="body" role="tabpanel" id="note-panel-body" aria-labelledby={`note-panel-tab-${tab}`}>
     {#if tab === 'backlinks'}
       {#if loading && !linked.length}
         <div class="loading"><PieProgress label={$t('notes.loading')} /></div>
