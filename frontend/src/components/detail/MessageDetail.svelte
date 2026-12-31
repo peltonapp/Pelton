@@ -22,8 +22,8 @@
   import { visibleMessageId, hasTabs, activeTabId, tabs, markTabStale, labelTab, closeTab } from '../../stores/tabs'
   import { messageDetail, bodyLoading, loadMessage, clearMessage } from '../../stores/message'
   import { bodyFetchFailed, retryBodyFetch } from '../../stores/bodyfetch'
-  import { deleteMessage, archiveMessage, scanMessage, openMessageWindow } from '../../lib/api'
-  import { reportArchiveExport, dropDeleted, leaveList, exportEml, markFlagged, markSeen } from '../../lib/messageactions'
+  import { archiveMessage, scanMessage, openMessageWindow } from '../../lib/api'
+  import { reportArchiveExport, leaveList, exportEml, markFlagged, markSeen, trashMessage } from '../../lib/messageactions'
   import { editNote, toggleMute, togglePin } from '../../lib/organize'
   import {
     virusTotal,
@@ -34,7 +34,6 @@
     putAttachmentVerdict,
     currentVerdictMessage,
   } from '../../stores/virustotal'
-  import { recordDeleted } from '../../stores/undodelete'
   import { recordArchived } from '../../stores/undoarchive'
   import { openReply, openForward } from '../../stores/compose'
   import { errorMessage, toastError } from '../../stores/toast'
@@ -267,17 +266,11 @@
   }
 
   async function remove(detail: MessageDetail): Promise<void> {
-    try {
-      await deleteMessage(detail.id)
-      recordDeleted(detail)
-      // a deleted message hands the pane to the row that took its place rather
-      // than leaving it empty, so deleting down a mailbox never goes back to
-      // the list between messages.
-      closeTab(detail.id)
-      dropDeleted(detail.id)
-    } catch (err) {
-      toastError(errorMessage(err))
-    }
+    // a deleted message hands the pane to the row that took its place rather
+    // than leaving it empty, so deleting down a mailbox never goes back to
+    // the list between messages.
+    closeTab(detail.id)
+    await trashMessage(detail)
   }
 
   // archive moves the message to the account's Archive folder via the imap move
